@@ -1,0 +1,218 @@
+// PRIVATE (never on the public fork): the local update web handlers (webServer.cpp): who may upload a
+// release or set the update key (S11, S13), and which versions are installed (S14, downgrades).
+#include <unity.h>
+#define IOTAWATT_HOST_WEB
+#include "host_web_deps.h"
+#include "IotaLog.cpp"
+#include "IotaScript.cpp"
+#include "timeRules.cpp"
+#include "utilities.cpp"
+#include "jsonSplit.cpp"                       // JsonSummary: the config+1 upload reads the device name
+#include "xurl.cpp"
+#include "splitstr.cpp"
+#include "iotaInputChannel.cpp"
+#include "uploaders/Uploader.cpp"
+#include "uploaders/influxBase.cpp"
+#include "uploaders/influxDB_uploader.cpp"
+#include "CSVquery.cpp"
+#include "webGuard.cpp"
+#include "webServer.cpp"
+#include "graphSave.cpp"
+#include "webui.cpp"
+
+        // auth() as auth.cpp decides it: local clients first when localAccess is on, then the Digest login,
+        // which a request can pass once: checking the same Authorization again is a replay (its nc is used).
+static bool hostLoggedIn = true;
+static int  hostAuthChecks = 0;                  // Digest checks of the current request
+bool auth(authLevel){
+  authByDigest = false;
+  if(localAccess) return true;
+  if( ! hostLoggedIn) return false;
+  if(++hostAuthChecks > 1) return false;         // replayed
+  authByDigest = true;
+  return true;
+}
+
+static uint8_t adminHash[16];
+
+void setUp(void){
+  server.reset(); hostLog.clear(); SD.reset(); ESP.restarts = 0;
+  hostLocalUnpacks.clear(); hostLocalUnpackResult = false;
+  adminH1 = adminHash; hostLoggedIn = true; localAccess = false;
+}
+void tearDown(void){ adminH1 = nullptr; }
+
+static std::string release(const char* version){                // header + some bytes (unpack is stubbed)
+  return std::string("IotaWatt") + version + std::string(200, 'x');
+}
+
+        // One POST /update/upload as the core runs it: START, WRITE chunks, END (or ABORTED), then the
+        // done handler. file = nullptr: a request without a file part (only the done handler runs).
+
+static int hostRequestNumber = 0;                // each request gets its own Authorization
+static void upload(const std::string* file, bool header = true, const char* older = nullptr, bool abort = false){
+  server.reset(); hostAuthChecks = 0;
+  server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);   // each request its own
+  server._uri = "/update/upload"; server._method = HTTP_POST;
+  if(header) server.reqHeaders["X-IotaWatt-Update"] = "1";
+  if(older) server.argv["older"] = older;
+  if(file){
+    HTTPUpload& u = server.upload();
+    u.status = UPLOAD_FILE_START; handleUpdateUpload();
+    for(size_t at = 0; at < file->size(); at += sizeof u.buf){
+      u.currentSize = std::min(sizeof u.buf, file->size() - at);
+      memcpy(u.buf, file->data() + at, u.currentSize);
+      u.status = UPLOAD_FILE_WRITE; handleUpdateUpload();
+    }
+    u.status = abort ? UPLOAD_FILE_ABORTED : UPLOAD_FILE_END; handleUpdateUpload();
+  }
+  handleUpdateUploadDone();
+}
+static int lastCode(){ TEST_ASSERT_FALSE(server.responses.empty()); return server.responses.back().code; }
+
+static void test_upload_installs_with_login_and_header(void){
+  std::string r = release("02_09_d9");
+  upload(&r);
+  TEST_ASSERT_EQUAL_INT(1, (int)hostLocalUnpacks.size());
+  TEST_ASSERT_EQUAL_STRING("02_09_d9", hostLocalUnpacks[0].c_str());
+  TEST_ASSERT_EQUAL_INT(400, lastCode());                       // stub: not accepted
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
+}
+
+// S11: no admin password means any page a browser on the network opens could post here.
+static void test_upload_needs_admin_password(void){
+  adminH1 = nullptr;
+  std::string r = release("02_09_d9");
+  upload(&r);
+  TEST_ASSERT_EQUAL_INT(403, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  TEST_ASSERT_FALSE(SD.exists("/download/upload.tmp"));
+}
+
+// S11: "local access without a password" doesn't count for updates; a real login is needed.
+static void test_upload_ignores_local_access(void){
+  hostLoggedIn = false; localAccess = true;
+  std::string r = release("02_09_d9");
+  upload(&r);
+  TEST_ASSERT_EQUAL_INT(401, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  TEST_ASSERT_TRUE(localAccess);                                 // restored
+}
+
+// S11: a cross-site form can't add the header; without it nothing is installed.
+static void test_upload_needs_header(void){
+  std::string r = release("02_09_d9");
+  upload(&r, false);
+  TEST_ASSERT_EQUAL_INT(403, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+}
+
+// S13: an authorised upload that never reached the done handler must not authorise the next request.
+static void test_stale_authorisation_not_reused(void){
+  std::string r = release("02_09_d9");
+  server.reset(); hostAuthChecks = 0; server.reqHeaders["X-IotaWatt-Update"] = "1";
+  server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);
+  HTTPUpload& u = server.upload();
+  u.status = UPLOAD_FILE_START; handleUpdateUpload();
+  u.currentSize = r.size(); memcpy(u.buf, r.data(), r.size());
+  u.status = UPLOAD_FILE_WRITE; handleUpdateUpload();
+  u.status = UPLOAD_FILE_END; handleUpdateUpload();             // the core then skipped the done handler
+  hostLoggedIn = false;
+  upload(nullptr);                                               // someone else, no file part, no login
+  TEST_ASSERT_EQUAL_INT(401, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  hostLoggedIn = true;
+  upload(nullptr);                                               // logged in, but no file in this request
+  TEST_ASSERT_EQUAL_INT(400, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+}
+
+static void test_aborted_upload_not_installed(void){
+  std::string r = release("02_09_d9");
+  upload(&r, true, nullptr, true);
+  TEST_ASSERT_EQUAL_INT(400, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  TEST_ASSERT_FALSE(SD.exists("/download/upload.tmp"));
+}
+
+// S14: the version must be NN_NN_xx; older than the running firmware only when asked.
+static void test_versions(void){
+  std::string bad = release("iotawatt");
+  upload(&bad);
+  TEST_ASSERT_EQUAL_INT(400, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  std::string old = release("02_08_03");                        // running: IOTAWATT_VERSION 02_08_04 (shim)
+  upload(&old);
+  TEST_ASSERT_EQUAL_INT(409, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  upload(&old, true, "yes");
+  TEST_ASSERT_EQUAL_INT(1, (int)hostLocalUnpacks.size());
+  std::string same = release(IOTAWATT_VERSION);                 // reinstalling the same version is fine
+  upload(&same);
+  TEST_ASSERT_EQUAL_INT(2, (int)hostLocalUnpacks.size());
+}
+
+// S16: an upload larger than a release can be, or one the card can't hold, isn't stored or installed.
+static void test_upload_limits(void){
+  std::string big = release("02_09_d9") + std::string(2000000, 'y');
+  upload(&big);
+  TEST_ASSERT_EQUAL_INT(413, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  TEST_ASSERT_FALSE(SD.exists("/download/upload.tmp"));
+  std::string r = release("02_09_d9");
+  hostSDSpace = 100;
+  upload(&r);
+  hostSDSpace = -1;
+  TEST_ASSERT_EQUAL_INT(413, lastCode());
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  upload(&r);                                                    // and the next upload is fine
+  TEST_ASSERT_EQUAL_INT(1, (int)hostLocalUnpacks.size());
+}
+
+static void keyRequest(const char* key, bool header = true){
+  server.reset(); server._uri = "/update/key"; server._method = HTTP_POST; hostAuthChecks = 0;
+  auth(authAdmin);                                               // the router's serverOn(authAdmin) check
+  if(header) server.reqHeaders["X-IotaWatt-Update"] = "1";
+  server.argv["key"] = key;
+  handleUpdateKey();
+}
+static void putKey(const char* hex){
+  auto k = SD.create("/iotawatt/update.key"); k->writeAt(0, (const uint8_t*)hex, strlen(hex)); k->size = strlen(hex);
+}
+
+// S11: the update key is what unsigned uploads are checked with: same rules as an upload.
+static void test_update_key_rules(void){
+  putKey("old");
+  keyRequest("a long enough key", false);
+  TEST_ASSERT_EQUAL_INT(403, lastCode());
+  TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
+  adminH1 = nullptr; keyRequest("a long enough key");
+  TEST_ASSERT_EQUAL_INT(403, lastCode());
+  adminH1 = adminHash; hostLoggedIn = false; localAccess = true; keyRequest("a long enough key");
+  TEST_ASSERT_EQUAL_INT(401, lastCode());
+  TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
+  hostLoggedIn = true; localAccess = false;
+  keyRequest("short");                                           // S17: a rejected key keeps the old one
+  TEST_ASSERT_EQUAL_INT(400, lastCode());
+  TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
+  keyRequest("a long enough key");
+  TEST_ASSERT_EQUAL_INT(200, lastCode());
+  TEST_ASSERT_EQUAL_INT(64, (int)SD.data("/iotawatt/update.key")->size);
+  keyRequest("");
+  TEST_ASSERT_EQUAL_INT(200, lastCode());
+  TEST_ASSERT_FALSE(SD.exists("/iotawatt/update.key"));
+}
+
+int main(int, char**){
+  UNITY_BEGIN();
+  RUN_TEST(test_upload_installs_with_login_and_header);
+  RUN_TEST(test_upload_needs_admin_password);
+  RUN_TEST(test_upload_ignores_local_access);
+  RUN_TEST(test_upload_needs_header);
+  RUN_TEST(test_stale_authorisation_not_reused);
+  RUN_TEST(test_aborted_upload_not_installed);
+  RUN_TEST(test_versions);
+  RUN_TEST(test_upload_limits);
+  RUN_TEST(test_update_key_rules);
+  return UNITY_END();
+}
