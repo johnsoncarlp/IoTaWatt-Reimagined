@@ -8,6 +8,7 @@
 #endif
 #include "webGuard.h"
 #include "wifiSwitch.h"
+#include "sdPath.h"
 
 
 /*
@@ -189,12 +190,18 @@ bool loadFromSdCard(String path){
   
   if(path.endsWith(F(".src"))) path = path.substring(0, path.lastIndexOf("."));
   else dataType = contentType(path, dataType);
+  if( ! sdPathSafe(path.c_str())){                  // S20: what the checks below see is what SdFat opens
+    returnFail("BAD PATH", 400);
+    return true;
+  }
 
   if(path.startsWith(F("/esp_spiffs/"))){
     return loadFromSpiffs(path.substring(11), dataType);
   }
 
-  if(path == F(IOTA_AUTH_PATH)){
+  String lowerPath = path;              // S3: the SD card (FAT) ignores case, so must these checks
+  lowerPath.toLowerCase();
+  if(lowerPath == F(IOTA_AUTH_PATH)){
     returnFail("Protected", 403);
     return true;                          // B107: answered (false made the caller add a 404)
   }
@@ -211,10 +218,12 @@ bool loadFromSdCard(String path){
           // otherwise require admin.
 
   authLevel level = authAdmin;
-  if(! path.startsWith(F("/config")) &&
-     (path.startsWith(F("/user/")) ||
-     path.startsWith(F("/graphs/")) ||
-     path.substring(1).indexOf('/') == -1) 
+  lowerPath = path;
+  lowerPath.toLowerCase();
+  if(! lowerPath.startsWith(F("/config")) &&
+     (lowerPath.startsWith(F("/user/")) ||
+     lowerPath.startsWith(F("/graphs/")) ||
+     lowerPath.substring(1).indexOf('/') == -1) 
      ){
     level = authUser;
   }
@@ -341,6 +350,10 @@ void handleFileUpload(){
     upload.filename.toLowerCase();
     if(!upload.filename.startsWith("/")){
       upload.filename = "/" + upload.filename;
+    }
+    if( ! sdPathSafe(upload.filename.c_str())){      // S20
+      returnFail("BAD PATH", 400);
+      return;
     }
     if(upload.filename.equals(F(IOTA_CONFIG_PATH)) ||
        upload.filename.startsWith(F(IOTA_SYSTEM_DIR))){
@@ -497,6 +510,7 @@ void handleDelete(){
   trace(T_WEB,9); 
   if(server.args() == 0) return returnFail("BAD ARGS");
   String path = server.arg(0);
+  if( ! sdPathSafe(path.c_str())) return returnFail("BAD PATH", 400);     // S20
   if(path.startsWith(F("/esp_spiffs"))){
     if( ! spiffsRemove(path.substring(11).c_str())) return returnFail("BAD PATH", 400);   // as for the SD card
     returnOK();
@@ -507,10 +521,13 @@ void handleDelete(){
     return;
   }
 
-  if(path == F(IOTA_CONFIG_PATH) || 
-     path == (F(IOTA_CURRENT_LOG_PATH)) ||
-     path == (F(IOTA_HISTORY_LOG_PATH)) ||
-     path == (F(IOTA_AUTH_PATH)))
+  String lowerPath = path;              // the SD card (FAT) ignores case, so must this check
+  lowerPath.toLowerCase();
+  if(lowerPath == F(IOTA_CONFIG_PATH) || 
+     lowerPath == (F(IOTA_CURRENT_LOG_PATH)) ||
+     lowerPath == (F(IOTA_HISTORY_LOG_PATH)) ||
+     lowerPath == (F(IOTA_AUTH_PATH)) ||
+     lowerPath == F("/iotawatt") || lowerPath == F(IOTA_SYSTEM_DIR))   // the directory holding all of them
   {
     returnFail("Restricted File", 403);
     return;
@@ -523,6 +540,7 @@ void handleCreate(){
   trace(T_WEB,10); 
   if(server.args() == 0) return returnFail("BAD ARGS");
   String path = server.arg(0);
+  if( ! sdPathSafe(path.c_str())) return returnFail("BAD PATH", 400);     // S20
 
   if(path.startsWith(F("/esp_spiffs"))){
     if(spiffsFileExists(path.substring(11).c_str())) return returnFail("BAD PATH");
@@ -553,6 +571,7 @@ void printDirectory() {
   if(!server.hasArg("dir")) return returnFail("BAD ARGS");
   String response;
   String path = server.arg("dir");
+  if( ! sdPathSafe(path.c_str())) return returnFail("BAD PATH", 400);     // S20
   if(path.startsWith("/esp_spiffs")){
     response = spiffsDirectory(path.substring(11));
   }
