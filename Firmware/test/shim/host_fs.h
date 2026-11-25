@@ -62,6 +62,7 @@ struct HostFileData {
 };
 
 class File;
+inline int64_t hostSDSpace = -1;                  // bytes the card can still take; -1 = unlimited (a full card)
 struct HostDirEntry { std::string name; bool isDir; };
 std::vector<HostDirEntry> hostListDir(const std::string& path);
 File hostOpenChild(const std::string& dir, const HostDirEntry& e);
@@ -81,6 +82,8 @@ class File {
   }
   size_t write(const uint8_t* buf, size_t len) {
     if (!_d || !_writable) return 0;
+    if (hostSDSpace >= 0) { if ((int64_t)len > hostSDSpace) len = (size_t)hostSDSpace; hostSDSpace -= len; }
+    if (len == 0) return 0;
     _d->writeAt(_pos, buf, len); _pos += len; if (_pos > _d->size) _d->size = _pos; writes++; return len;
   }
   size_t write(const char* buf, size_t len) { return write((const uint8_t*)buf, len); }
@@ -176,7 +179,7 @@ class SDClass {
   // test helpers
   std::shared_ptr<HostFileData> data(const char* path) { auto it = _files.find(norm(path)); return it == _files.end() ? nullptr : it->second; }
   std::shared_ptr<HostFileData> create(const char* path) { return _files[norm(path)] = std::make_shared<HostFileData>(); }
-  void reset() { _files.clear(); _dirs.clear(); failCreate = false; }
+  void reset() { _files.clear(); _dirs.clear(); failCreate = false; hostSDSpace = -1; }
   bool failCreate = false;
  private:
   // FAT matches names case-insensitively (the device's SD card holds e.g. INDEX.HTM): resolve to an
