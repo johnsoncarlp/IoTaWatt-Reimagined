@@ -4,8 +4,60 @@ Uploader *emoncms = nullptr;
 /*****************************************************************************************
  *          handle_query_s()
  * **************************************************************************************/
+        // With encryption on, the query would send the apikey in the clear (Emoncms has no encrypted
+        // read), so resume from the position saved on the SD card instead (S9).
+
+#define EMONCMS_POSITION_FILE "/iotawatt/emoncms.pos"
+#define EMONCMS_POSITION_SAVE_S 300
+
+        // The position is saved with a hash of where it was posted to (server, node, userid), so a
+        // position isn't reused for another Emoncms target (S24). "<time> <hash>"; a file without the
+        // hash (written before) is accepted, so an upgrade doesn't send everything again.
+
+static uint32_t emoncmsTargetHash(const String& target){
+    uint32_t h = 2166136261u;                       // FNV-1a
+    for(unsigned int i = 0; i < target.length(); i++){ h ^= (uint8_t)target[i]; h *= 16777619u; }
+    return h;
+}
+
+static uint32_t emoncmsReadPosition(uint32_t targetHash){
+    File f = SD.open(EMONCMS_POSITION_FILE, FILE_READ);
+    if( ! f) return 0;
+    char buf[24] = {0};
+    f.read((uint8_t*)buf, sizeof(buf) - 1);
+    f.close();
+    char* end;
+    uint32_t position = strtoul(buf, &end, 10);
+    if(*end == ' ' && strtoul(end + 1, nullptr, 16) != targetHash) return 0;    // another target's
+    return position;
+}
+
+static void emoncmsSavePosition(uint32_t lastSent, uint32_t targetHash){
+    SD.remove(EMONCMS_POSITION_FILE);
+    File f = SD.open(EMONCMS_POSITION_FILE, FILE_WRITE);
+    if( ! f) return;
+    char buf[24];
+    int n = snprintf(buf, sizeof(buf), "%u %08x", lastSent, targetHash);
+    f.write((uint8_t*)buf, n);
+    f.close();
+}
+
+uint32_t Emoncms_uploader::positionTarget(){
+    return emoncmsTargetHash(_url->build() + "|" + _node + "|" + (_userID ? _userID : ""));
+}
+
 uint32_t Emoncms_uploader::handle_query_s(){
     trace(T_Emoncms,20);
+    if(_encrypt){
+        uint32_t saved = emoncmsReadPosition(positionTarget());
+        _lastSent = saved ? saved : (_uploadStartDate ? _uploadStartDate : Current_log.lastKey());
+        _lastSent = MAX(_lastSent, Current_log.firstKey());
+        _lastSent -= _lastSent % _interval;
+        _lastSaved = _lastSent;
+        log("%s: Start posting at %s (%s)", _id, localDateString(_lastSent + _interval).c_str(), saved ? "saved position" : "no saved position");
+        _state = write_s;
+        return 1;
+    }
     String endpoint = "/input/get?node=";
     endpoint += _node;
     _encrypted = false;
@@ -291,6 +343,10 @@ uint32_t Emoncms_uploader::handle_checkWrite_s(){
         String response = _request->responseText();
         if((!_encrypted && response.startsWith("ok")) || (_encrypted && response.startsWith(_base64Sha))){
             _lastSent = _lastPost; 
+            if(_encrypt && _lastSent - _lastSaved >= EMONCMS_POSITION_SAVE_S){
+                emoncmsSavePosition(_lastSent, positionTarget());
+                _lastSaved = _lastSent;
+            }
             _state = write_s;
             trace(T_Emoncms,93);
             return 1;

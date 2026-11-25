@@ -433,22 +433,52 @@ static void test_emoncms_plaintext(void){
 }
 
 static void test_emoncms_encrypted(void){
+  // Encrypted mode never sends the apikey: no resume query; the position comes from the SD card.
+  uint32_t resume = T0 + 3600;
+  { auto f = SD.create("/iotawatt/emoncms.pos"); std::string t = std::to_string(resume);
+    f->writeAt(0, (const uint8_t*)t.data(), t.size()); f->size = t.size(); }
   Emoncms_uploader* u = new Emoncms_uploader;
   TEST_ASSERT_TRUE(u->config(emoncmsConfig("42").c_str()));
-  uint32_t resume = T0 + 3600;
-  char r[120]; snprintf(r, sizeof r, "{\"1\":{\"time\":%u,\"value\":100}}", resume);
-  hostHttpReplies.push_back({200, r});
   hostHttpReplies.push_back({200, EMONCMS_REPLY});
-  runUntil(hostServices.back(), 2);
-  const HostHttpRequest& w = hostHttpLog[1];
+  runUntil(hostServices.back(), 1);
+  TEST_ASSERT_EQUAL_INT(1, hostHttpLog.size());
+  const HostHttpRequest& w = hostHttpLog[0];
+  TEST_ASSERT_EQUAL_STRING("http://emoncms.lan/input/bulk", w.url.c_str());
   TEST_ASSERT_EQUAL_STRING("aes128cbc", w.headers.at("content-type").c_str());
   TEST_ASSERT_EQUAL_STRING(EMONCMS_BODY, w.body.c_str());                          // from Python (golden)
   TEST_ASSERT_EQUAL_STRING(EMONCMS_AUTH, w.headers.at("Authorization").c_str());
   // the matching reply is accepted: the next write follows
   hostHttpReplies.push_back({200, "ok"});
-  hostUTC += 100; runUntil(hostServices.back(), 3);
-  TEST_ASSERT_EQUAL_INT(3, hostHttpLog.size());
+  hostUTC += 100; runUntil(hostServices.back(), 2);
+  TEST_ASSERT_EQUAL_INT(2, hostHttpLog.size());
+  for(auto& r : hostHttpLog)                                   // the apikey never goes out in the clear
+    TEST_ASSERT_TRUE(r.headers.count("Authorization") == 0 || r.headers.at("Authorization").rfind("Bearer", 0) != 0);
+  File pos = SD.open("/iotawatt/emoncms.pos");                 // the accepted post moved the saved position
+  char buf[24] = {0}; pos.read((uint8_t*)buf, 23);
+  char* end; TEST_ASSERT_TRUE(strtoul(buf, &end, 10) > resume);
+  TEST_ASSERT_EQUAL_CHAR(' ', *end);                            // with its target's hash (S24)
+  TEST_ASSERT_EQUAL_INT(8, (int)strlen(end + 1));
   delete u;
+}
+
+// S24: the saved position belongs to the Emoncms target it was posted to; another server's (or node's)
+// position isn't used. The position file the accepted post wrote carries the target's hash.
+static void test_emoncms_position_per_target(void){
+  auto run = [&](const char* file) -> bool {                   // true if the saved position was used
+    SD.reset(); hostLog.clear(); hostHttpLog.clear(); hostHttpReplies.clear();
+    if(file){ auto f = SD.create("/iotawatt/emoncms.pos"); f->writeAt(0, (const uint8_t*)file, strlen(file)); f->size = strlen(file); }
+    Current_log.begin("/iotawatt/iotalog.log");
+    Emoncms_uploader* u = new Emoncms_uploader;
+    TEST_ASSERT_TRUE(u->config(emoncmsConfig("42").c_str()));
+    runUntil(hostServices.back(), 1);
+    bool used = false; for(auto& l : hostLog) used |= l.find("(saved position)") != std::string::npos;
+    delete u; delete hostServices.back(); hostServices.pop_back();
+    return used;
+  };
+  std::string t = std::to_string(T0 + 3600);
+  TEST_ASSERT_TRUE(run(t.c_str()));                                         // written before: accepted
+  TEST_ASSERT_FALSE(run((t + " deadbeef").c_str()));                        // another target's
+  TEST_ASSERT_FALSE(run(nullptr));
 }
 
 static void test_base_config_validation(void){
@@ -764,6 +794,7 @@ int main(int, char**){
   RUN_TEST(test_emoncms_input_number_bounded);
   RUN_TEST(test_emoncms_plaintext);
   RUN_TEST(test_emoncms_encrypted);
+  RUN_TEST(test_emoncms_position_per_target);
   RUN_TEST(test_base_config_validation);
   RUN_TEST(test_invalid_config_end_frees);
   RUN_TEST(test_revision_unchanged_is_a_no_op);
