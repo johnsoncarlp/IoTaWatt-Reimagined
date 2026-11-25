@@ -175,7 +175,9 @@ uint32_t updater(struct serviceBlock* _serviceBlock) {
 
             // Check tables file version
 
-      if( ! response[F("tables")].isNull()){
+            // Tables come over plain HTTP, unsigned (S6): only when auto-update is on, and checked
+            // before use (tablesFileValid).
+      if( ! response[F("tables")].isNull() && strcmp(updateClass, "NONE") != 0){
         latestTableVersion = parseSemanticVersion(response[F("tables")].as<const char *>());
         if (latestTableVersion > tableVersion){
           log("Updater: update tables from %s to %s", displaySemanticVersion(tableVersion).c_str(), displaySemanticVersion(latestTableVersion).c_str());
@@ -339,11 +341,23 @@ uint32_t updater(struct serviceBlock* _serviceBlock) {
           return UTCtime() + 60;
         }
         uint8_t buf[512];
+        uint32_t total = 0;
         while(request->available()){
           int len = request->responseRead(buf, 512);
+          total += len;
+          if(total > 32768) break;                    // S23: no larger than a valid tables file (checked below)
           tableFile.write(buf, len);
         }
         tableFile.close();
+        if( ! tablesFileValid(IOTA_NEW_TABLE_PATH, latestTableVersion)){
+          log("Updater: downloaded tables rejected (not a valid tables file for %s).", displaySemanticVersion(latestTableVersion).c_str());
+          SD.remove(F(IOTA_NEW_TABLE_PATH));
+          delete request;
+          request = nullptr;
+          lastVersionCheck = UTCtime();
+          state = checkAutoUpdate;
+          return UTCtime() + 60;
+        }
         SD.remove(F(IOTA_TABLE_PATH));
         SDFS.rename(F(IOTA_NEW_TABLE_PATH), F(IOTA_TABLE_PATH));
         tableVersion = getTablesVersion();
@@ -444,6 +458,26 @@ bool copyUpdate(String version){
   log("Updater: Installation complete.");
   deleteRecursive(version);
   return true;
+}
+
+        // A tables file is a JSON object of at most 32 KB with the expected version and the VT and CT
+        // model lists (checked from a depth-1 summary, so the whole file isn't parsed into memory).
+
+bool tablesFileValid(const char* path, long expectedVersion){
+  File tableFile = SD.open(path, FILE_READ);
+  if( ! tableFile) return false;
+  if(tableFile.size() == 0 || tableFile.size() > 32768){
+    tableFile.close();
+    return false;
+  }
+  String summary = JsonSummary(tableFile, 1);
+  tableFile.close();
+  JsonDocument Json;
+  if(deserializeJson(Json, summary)) return false;
+  JsonObject table = Json.as<JsonObject>();
+  if(table.isNull() || ! table[F("version")].is<const char*>()) return false;
+  if(parseSemanticVersion(table[F("version")].as<const char*>()) != expectedVersion) return false;
+  return table[F("VT")].is<JsonArray>() && table[F("CT")].is<JsonArray>();
 }
 
 long getTablesVersion(){
