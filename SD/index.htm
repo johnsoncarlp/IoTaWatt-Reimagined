@@ -3096,7 +3096,7 @@
                         size /= 1024;
                         u++;
                     }
-                    logtab.innerHTML += "<tr><td>" + status.datalogs[i].id + " Log:</td>" +
+                    logtab.innerHTML += "<tr><td>" + escapeHtml(status.datalogs[i].id) + " Log:</td>" +
                         "<td>" + fixedDateTime(status.datalogs[i].firstkey) + " - " + fixedDateTime(status.datalogs[i].lastkey) + "</td>" +
                         "<td>" + size.toPrecision(4) + " " + units[u] + "</td></tr>";
                 }
@@ -3115,14 +3115,14 @@
                     var buttonDisabled = ((uploader.status == "running" && configStop) ||
                     (uploader.status == "stopped" && !configStop))
                     HTML += "<div class=\"statusDiv\">";
-                    HTML += "<button style=\"configButton\" value=\"" + uploader.id + "\" onclick=\"serverToggle(this)\""
+                    HTML += "<button style=\"configButton\" value=\"" + escapeHtml(uploader.id) + "\" onclick=\"serverToggle(this)\""
                     HTML += buttonDisabled ? "disabled>" : ">";
                     HTML += uploader.status == "running" ? "Stop" : "Start";
-                    HTML += "</button><span> " + uploader.id + ":</span>";
+                    HTML += "</button><span> " + escapeHtml(uploader.id) + ":</span>";
                     HTML += "<span> " + (uploader.status == "running" ? "Running" : "Stopped"); 
                     HTML += ", Last update " + formatDateTime(uploader.lastpost) + "</span>";
                     if(uploader.message){
-                       HTML += "<span><br>" + uploader.message + "</span>";  
+                       HTML += "<span><br>" + escapeHtml(uploader.message) + "</span>";   // text from the remote server
                     }
                     HTML += "</div>"
                 }
@@ -3200,6 +3200,13 @@
                 if (units[u].unit == unitArg) return units[u].dp;
             }
             return 0;
+        }
+
+        // For text from the device or remote servers that goes into innerHTML.
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"']/g, function(c) {
+                return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c];
+            });
         }
 
         // One always-visible line with the essentials (textContent only: values come from the device).
