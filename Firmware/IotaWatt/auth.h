@@ -6,10 +6,12 @@ struct authSession {
     uint32_t        lastUsed;
     uint32_t        nc[4];
     uint8_t         nonce[16];
+    bool            authenticated;      // a login with this nonce succeeded
     authSession()
         :next(nullptr)
-        ,nc{0,0,0,0}
         ,lastUsed(0)
+        ,nc{0,0,0,0}
+        ,authenticated(false)
         {}
     ~authSession(){}
 };
