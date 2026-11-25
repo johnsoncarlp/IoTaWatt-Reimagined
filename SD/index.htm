@@ -344,6 +344,31 @@
             </div>
             <!-- divrestart -->
 
+            <div id="divUpload" class="body tools color_body" style="display:none">
+                <h3>Firmware Update</h3>
+                <p id="uploadVersion"></p>
+                <p>
+                    Upload a release file (firmware and web pages). Releases from IoTaWatt are always accepted.
+                    Your own builds (made with <code>scripts/make_release.py</code>) are accepted when they are signed
+                    with a key built into this firmware, or when unsigned uploads are allowed below and the file was made
+                    with this device's update key. The IoTaWatt restarts after a successful update.
+                    Local updates need an admin password (Setup, Passwords).
+                </p>
+                <input type="file" id="uploadFile" accept=".bin">
+                <label><input type="checkbox" id="uploadOlder"> Allow an older version</label>
+                <button id="uploadButton" onclick="uploadRelease()">Upload and install</button>
+                <progress id="uploadProgress" max="100" value="0" style="display:none"></progress>
+                <h3 id="uploadMsg"></h3>
+                <hr>
+                <h3>Updates not signed by IoTaWatt</h3>
+                <label><input type="checkbox" id="uploadAllow" onchange="uploadAllowChange(this)"> Allow updates not signed by IoTaWatt</label>
+                <p>Only for builds you made yourself. They must be made with the update key set here.</p>
+                <input type="password" id="uploadKey" size="30" placeholder="update key (12+ characters)" autocomplete="new-password">
+                <button onclick="uploadSetKey(false)">Set key</button>
+                <button onclick="uploadSetKey(true)">Remove key</button>
+                <span id="uploadKeyMsg"></span>
+            </div>
+
             <!-- **************************** Datalogs ****************************** -->
 
             <div id="divLogs" class="body tools color_body" style="display:none">
@@ -903,6 +928,66 @@
             }
             xmlHttp.open("GET", "/command?restart=yes", true);
             xmlHttp.send(null);
+        }
+
+        function toolsUpload() {
+            EbyId("uploadMsg").textContent = "";
+            EbyId("uploadKeyMsg").textContent = "";
+            EbyId("uploadAllow").checked = config.device.localupdates === true;
+            EbyId("uploadOlder").checked = false;
+            EbyId("uploadVersion").textContent = "";
+            readFile("/status?stats", function(response) {
+                try { EbyId("uploadVersion").textContent = "Installed firmware: " + JSON.parse(response).stats.version; } catch (e) {}
+            });
+            currentBodyPush("divUpload");
+        }
+
+        function uploadRelease() {
+            var file = EbyId("uploadFile").files[0];
+            if (!file) { EbyId("uploadMsg").textContent = "Choose a release file first."; return; }
+            var form = new FormData();
+            form.append("release", file, "release.bin");
+            var xhr = new XMLHttpRequest();
+            var progress = EbyId("uploadProgress");
+            progress.style.display = "inline";
+            xhr.upload.onprogress = function(e) { if (e.lengthComputable) progress.value = 100 * e.loaded / e.total; };
+            xhr.onreadystatechange = function() {
+                if (this.readyState != 4) return;
+                progress.style.display = "none";
+                EbyId("uploadMsg").textContent = this.responseText || ("Upload failed (" + this.status + ")");
+                if (this.status == 200) setTimeout(function() { location.reload(); }, 30000);
+            };
+            EbyId("uploadMsg").textContent = "Uploading...";
+            xhr.open("POST", "/update/upload" + (EbyId("uploadOlder").checked ? "?older=yes" : ""), true);
+            xhr.setRequestHeader("X-IotaWatt-Update", "1");
+            xhr.send(form);
+        }
+
+        // The box shows what the device has: if saving fails, it goes back (S18).
+        function uploadAllowChange(box) {
+            var before = config.device.localupdates;
+            config.device.localupdates = box.checked ? true : undefined;
+            if (noConfig) return;
+            writeFile(JSON.stringify(config, null, "\t"), configNewURL, function() {
+                EbyId("uploadKeyMsg").textContent = box.checked ? "Updates not signed with the release key are allowed." : "Only releases signed with the release key are accepted.";
+            }, function(status) {
+                config.device.localupdates = before;
+                box.checked = before === true;
+                EbyId("uploadKeyMsg").textContent = "Setting not saved (" + status + ").";
+            });
+        }
+
+        function uploadSetKey(remove) {
+            var key = remove ? "" : EbyId("uploadKey").value;
+            var xhr = new XMLHttpRequest();
+            xhr.onreadystatechange = function() {
+                if (this.readyState == 4) EbyId("uploadKeyMsg").textContent = this.responseText;
+            };
+            xhr.open("POST", "/update/key", true);
+            xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+            xhr.setRequestHeader("X-IotaWatt-Update", "1");
+            xhr.send("key=" + encodeURIComponent(key));
+            EbyId("uploadKey").value = "";
         }
 
         // ---- Backup and restore (the configuration file) ----

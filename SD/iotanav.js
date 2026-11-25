@@ -47,6 +47,7 @@
         ["messages", "Message log", null, "iotawatt/iotamsgs.txt?textpos=-10000", true],   // its last 10,000 bytes, own tab
         ["backup", "Backup and restore", "toolsBackup"],
         ["wifi", "Wi-Fi", "toolsWiFi"],
+        ["update", "Firmware update", "toolsUpload"],
         ["restart", "Restart", "toolsRestart"]
     ];
     var sections = {};
