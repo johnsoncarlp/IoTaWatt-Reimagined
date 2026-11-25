@@ -35,6 +35,27 @@
  *   
  **************************************************************************************************/
 
+        // Append text to the chunk buffer (data starts at offset 6, after the chunk-size header that
+        // sendChunk() writes; sendChunk() adds \r\n), sending full chunks as needed.
+
+static void appendChunked(char* buf, size_t& bufPos, size_t chunkSize, const String& text){
+  const char* p = text.c_str();
+  size_t len = text.length();
+  while(len){
+    if(bufPos >= chunkSize - 3){
+      sendChunk(buf, bufPos);
+      bufPos = 6;
+    }
+    size_t n = MIN(len, chunkSize - 3 - bufPos);
+    memcpy(buf + bufPos, p, n);
+    bufPos += n;
+    p += n;
+    len -= n;
+  }
+}
+
+#define FEED_MAX_IDS 64                 // more than any graph asks for; bounds the work per request
+
 uint32_t getFeedData(){ //(struct serviceBlock* _serviceBlock){
   // trace T_GFD
 
@@ -103,6 +124,14 @@ uint32_t getFeedData(){ //(struct serviceBlock* _serviceBlock){
           // Parse the ID parm into a list.
       
       String idParm = server.arg("id");
+      int idCount = 1;
+      for(unsigned int c=0; c<idParm.length(); c++) if(idParm[c] == ',') idCount++;
+      if(idCount > FEED_MAX_IDS){
+        server.send(400, "text/plain", "Too many ids");
+        state = setup;
+        serverAvailable = true;
+        return 0;
+      }
       if( ! reqRoot) reqRoot = new req;
       req* reqPtr = reqRoot;
       int i = 0;
@@ -246,16 +275,10 @@ uint32_t getFeedData(){ //(struct serviceBlock* _serviceBlock){
             // If not enough room in buffer for this segment, 
             // Write the buffer chunk.
 
-        if((bufPos + replyData->length()) > (chunkSize - 3)){
-          sendChunk(buf, bufPos);
-          bufPos = 6;
-        }    
-
-            // Add this segment to buf.
+            // Add this segment to buf (S4: a row can be longer than the buffer).
 
         trace(T_GFD,5);
-        memcpy(buf + bufPos, replyData->c_str(), replyData->length());
-        bufPos += replyData->length();
+        appendChunked(buf, bufPos, chunkSize, *replyData);
         replyData->remove(0);
         
         *replyData += ',';
@@ -265,8 +288,7 @@ uint32_t getFeedData(){ //(struct serviceBlock* _serviceBlock){
           // All entries generated, terminate Json and send.
       
       replyData->setCharAt(replyData->length()-1,']');
-      memcpy(buf + bufPos, replyData->c_str(), replyData->length());
-      bufPos += replyData->length();
+      appendChunked(buf, bufPos, chunkSize, *replyData);
       sendChunk(buf, bufPos);
 
       delete replyData;
