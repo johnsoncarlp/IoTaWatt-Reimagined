@@ -322,6 +322,7 @@ bool configDevice(const char* JsonStr){
   }
   webuiFromSD = jBool(device[F("sdwebui")]);                                 // web UI files from SD instead of embedded (webui.h)
   wifiRoam = device[F("roam")].isNull() ? true : jBool(device[F("roam")]);   // default on (wifiRoam.h)
+  localUpdatesAllowed = jBool(device[F("localupdates")]);   // admin opt-in for unsigned uploads (releaseFile.cpp)
 
         // Time servers: blank or missing = automatic (DHCP option 42, then the defaults).
 

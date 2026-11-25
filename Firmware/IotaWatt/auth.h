@@ -24,6 +24,7 @@ void authRequestReset();              // S37: a new request starts; nothing is d
 void authDecide(const char* method, const String& path, const String& authorization, uint32_t remoteIP);
 bool authDecided();
 String authChallenge();               // the WWW-Authenticate value for a 401
+extern bool authByDigest;             // this request's admin Digest login was verified (not LAN access or no password)
 String extractParam(String& authReq,const String& param,const char delimit = '"');
 authSession* newAuthSession();
 authSession* getAuthSession(const char* nonce, const char* nc);

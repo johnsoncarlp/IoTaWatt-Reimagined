@@ -9,6 +9,7 @@
 #include "webGuard.h"
 #include "wifiSwitch.h"
 #include "sdPath.h"
+#include "releaseVersion.h"
 
 
 /*
@@ -167,6 +168,8 @@ static const char rQuery[]    PROGMEM = "/query";
 static const char rDSTtest[]  PROGMEM = "/DSTtest";
 static const char rWifi[]     PROGMEM = "/wifi";
 static const char rWifiScan[] PROGMEM = "/wifi/scan";
+static const char rUpdUpload[] PROGMEM = "/update/upload";
+static const char rUpdKey[]   PROGMEM = "/update/key";
 
 static const webRoute webRoutes[] PROGMEM = {
   {rStatus,   HTTP_GET,    authUser,  handleStatus},
@@ -189,6 +192,8 @@ static const webRoute webRoutes[] PROGMEM = {
   {rDSTtest,  HTTP_GET,    authAdmin, handleDSTtest},         // a diagnostic, not data
   {rWifi,     HTTP_POST,   authAdmin, handleWifiChange},      // control plane (wifiSwitch.h)
   {rWifiScan, HTTP_GET,    authAdmin, handleWifiScan},
+  {rUpdUpload, HTTP_POST,  authAdmin, nullptr},               // local firmware update: server.on() (Setup.cpp)
+  {rUpdKey,   HTTP_POST,   authAdmin, handleUpdateKey},
 };
 
 static bool webRouteFind(const char* uri, HTTPMethod method, webRoute& found){
@@ -430,7 +435,7 @@ bool loadFromSdCard(String path){
 
   String lowerPath = path;              // S3: the SD card (FAT) ignores case, so must these checks
   lowerPath.toLowerCase();
-  if(lowerPath == F(IOTA_AUTH_PATH)){
+  if(lowerPath == F(IOTA_AUTH_PATH) || lowerPath == F(IOTA_UPDATE_KEY_PATH)){
     returnFail("Protected", 403);
     return true;                          // B107: answered (false made the caller add a 404)
   }
@@ -1356,6 +1361,204 @@ void handleWifiScan(){
 
   
     
+
+/*****************************************************************************************************
+ * Local firmware update: POST /update/upload (multipart, admin) with a release file (scripts/
+ * make_release.py). Stored as download/upload.tmp, renamed to download/<version>.bin from its header,
+ * then checked with unpackLocalUpdate() (IoTaWatt key, this build's local key, or the update-key HMAC
+ * when allowed) and installed. POST /update/key sets the update key (key=passphrase; empty removes it).
+ *
+ * Both change the firmware or what it accepts, so beyond the admin check they require (S11, S13):
+ *  - an admin password: without one, any page a browser on the network opens could post here;
+ *  - a real Digest login: "local access without a password" (localAccess) doesn't count here;
+ *  - the header X-IotaWatt-Update. Another web site can't send it: a cross-site request with a custom
+ *    header needs a CORS preflight, which this server never grants. The update page sends it.
+ * A release older than the running firmware is refused unless the request says ?older=yes.
+ ****************************************************************************************************/
+
+enum localUpdateRefusal { localUpdateOK = 0, localUpdateNoAdminPassword, localUpdateNotLoggedIn, localUpdateNoHeader };
+
+        // A request's Digest login can be checked once: checking the same Authorization again is a replay
+        // (its nc is used) and fails. So the login is checked at most once per request: by the router
+        // (loginChecked) or here; then authByDigest says whether it was a real Digest login, not local
+        // access or no password (S11). Checking it twice made every upload answer 401 and the browser
+        // send it again, endlessly (found on the device, 27Nov2026).
+
+static localUpdateRefusal localUpdateCheck(bool loginChecked){
+  if( ! adminH1) return localUpdateNoAdminPassword;
+  if( ! loginChecked){
+    bool savedLocalAccess = localAccess;            // auth() admits local clients first when it's on
+    localAccess = false;
+    auth(authAdmin);
+    localAccess = savedLocalAccess;
+  }
+  if( ! authByDigest) return localUpdateNotLoggedIn;
+  if( ! server.hasHeader(F("X-IotaWatt-Update"))) return localUpdateNoHeader;
+  return localUpdateOK;
+}
+
+        // Answer a refusal. Returns true if it was one.
+
+static bool localUpdateAnswer(localUpdateRefusal refusal){
+  switch(refusal){
+    case localUpdateOK: return false;
+    case localUpdateNoAdminPassword:
+      server.send(403, txtPlain_P, F("Set an admin password before using local updates."));
+      break;
+    case localUpdateNotLoggedIn:
+      requestAuth();
+      break;
+    case localUpdateNoHeader:
+      server.send(403, txtPlain_P, F("Use the Firmware Update page."));
+      break;
+  }
+  return true;
+}
+
+static bool uploadAuthorized = false;             // this request's upload passed localUpdateCheck()
+static localUpdateRefusal uploadRefusal = localUpdateOK;   // the check at the upload's start
+static String uploadRequest;                      // that request's Authorization: identifies it in the done handler
+static bool uploadReceived = false;               // and its file part was stored completely
+static uint32_t uploadSize = 0;
+static const char* uploadError = nullptr;         // why the file part wasn't stored (S16)
+#define UPLOAD_MAX_BYTES 2000000                  // a release: 1 MB firmware + the web UI, with room to spare
+
+void handleUpdateUpload(){
+  static File uploadFile;
+  HTTPUpload& upload = server.upload();
+  if(upload.status == UPLOAD_FILE_START){
+    uploadReceived = false;
+    uploadSize = 0;
+    uploadError = nullptr;
+    uploadRefusal = localUpdateCheck(false);        // answered in handleUpdateUploadDone
+    uploadAuthorized = uploadRefusal == localUpdateOK;
+    uploadRequest = server.header(F("Authorization"));
+    if( ! uploadAuthorized) return;
+    SD.mkdir("download");
+    SD.remove("download/upload.tmp");
+    uploadFile = SD.open("download/upload.tmp", FILE_WRITE);
+  }
+  else if( ! uploadAuthorized){
+    return;
+  }
+  else if(upload.status == UPLOAD_FILE_WRITE){
+          // S16: no larger than a release can be (an upload could otherwise fill the SD card and stop
+          // data logging), and every write checked (a full card).
+    if( ! uploadFile || uploadError) return;
+    uploadSize += upload.currentSize;
+    if(uploadSize > UPLOAD_MAX_BYTES) uploadError = "too large for a release";
+    else if(uploadFile.write(upload.buf, upload.currentSize) != upload.currentSize) uploadError = "SD card full";
+    if(uploadError){
+      uploadFile.close();
+      SD.remove("download/upload.tmp");
+    }
+  }
+  else if(upload.status == UPLOAD_FILE_END){
+    if(uploadFile){
+      uploadFile.close();
+      uploadReceived = ! uploadError;
+    }
+  }
+  else if(upload.status == UPLOAD_FILE_ABORTED){
+    if(uploadFile) uploadFile.close();
+    SD.remove("download/upload.tmp");
+    uploadAuthorized = false;
+  }
+}
+
+void handleUpdateUploadDone(){
+        // This request's own upload start, or none (no file part, or an earlier request's that never got
+        // here): a different request has a different Authorization (S13). Never carried over.
+  bool thisRequest = uploadRequest.length() && server.header(F("Authorization")) == uploadRequest;
+  localUpdateRefusal refusal = thisRequest ? uploadRefusal : localUpdateCheck(false);
+  bool received = thisRequest && uploadAuthorized && uploadReceived;
+  uploadAuthorized = uploadReceived = false;
+  uploadRequest = "";
+  if(localUpdateAnswer(refusal)) return;
+  if(uploadError){
+    log("Updater: upload not stored: %s.", uploadError);
+    server.send(413, txtPlain_P, String(F("Upload not stored: ")) + uploadError + ".");
+    uploadError = nullptr;
+    return;
+  }
+  if( ! received){
+    server.send(400, txtPlain_P, F("No release file received."));
+    return;
+  }
+  File f = SD.open("download/upload.tmp", FILE_READ);
+  char header[17] = {0};
+  if( ! f || f.read((uint8_t*)header, 16) != 16 || memcmp(header, "IotaWatt", 8) != 0){
+    if(f) f.close();
+    SD.remove("download/upload.tmp");
+    server.send(400, txtPlain_P, F("Not an IoTaWatt release file."));
+    return;
+  }
+  f.close();
+  String version(header + 8);
+  if( ! releaseVersionValid(version.c_str())){
+    SD.remove("download/upload.tmp");
+    server.send(400, txtPlain_P, F("Invalid version in release header."));
+    return;
+  }
+  if(strcmp(version.c_str(), IOTAWATT_VERSION) < 0 && ! server.arg(F("older")).equals("yes")){
+    SD.remove("download/upload.tmp");
+    log("Updater: uploaded release %s is older than %s, not installed.", version.c_str(), IOTAWATT_VERSION);
+    server.send(409, txtPlain_P, F("This release is older than the installed firmware. Allow an older version to install it."));
+    return;
+  }
+  String path = "download/" + version + ".bin";
+  SD.remove(path.c_str());
+  if( ! SDFS.rename("download/upload.tmp", path.c_str())){
+    SD.remove("download/upload.tmp");
+    server.send(500, txtPlain_P, F("Cannot store the release on the SD card."));
+    return;
+  }
+  log("Updater: uploaded release %s", version.c_str());
+  if( ! unpackLocalUpdate(version)){
+    SD.remove(path.c_str());
+    server.send(400, txtPlain_P, F("Release not accepted (signature, update key, or format). See the message log."));
+    return;
+  }
+  if( ! installUpdate(version)){
+    server.send(500, txtPlain_P, F("Firmware update failed. See the message log."));
+    return;
+  }
+  log("Updater: firmware %s installed from upload, restarting.", version.c_str());
+  server.send(200, txtPlain_P, F("Firmware installed, restarting."));
+  delay(1000);
+  ESP.restart();
+}
+
+void handleUpdateKey(){
+  if(localUpdateAnswer(localUpdateCheck(true))) return;     // the router checked the admin login
+  String key = server.arg(F("key"));
+  if(key.length() == 0){
+    SD.remove(IOTA_UPDATE_KEY_PATH);
+    log("Updater: update key removed.");
+    server.send(200, txtPlain_P, F("Update key removed."));
+    return;
+  }
+  if(key.length() < 12){
+    server.send(400, txtPlain_P, F("Use at least 12 characters."));
+    return;
+  }
+  uint8_t hash[32];
+  SHA256 sha;
+  sha.reset();
+  sha.update(key.c_str(), key.length());
+  sha.finalize(hash, 32);
+  SD.remove(IOTA_UPDATE_KEY_PATH);
+  File f = SD.open(IOTA_UPDATE_KEY_PATH, FILE_WRITE);
+  if( ! f){
+    server.send(500, txtPlain_P, F("Cannot write the update key."));
+    return;
+  }
+  String hex = bin2hex(hash, 32);
+  f.write((const uint8_t*)hex.c_str(), 64);
+  f.close();
+  log("Updater: update key set.");
+  server.send(200, txtPlain_P, F("Update key set."));
+}
 
 void handleDSTtest(){
     uint32_t begin = server.arg(F("begin")).toInt();

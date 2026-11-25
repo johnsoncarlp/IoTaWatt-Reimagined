@@ -243,12 +243,14 @@ declare_uploaders();
  //*************************************** Start the web server ****************************
 
   server.on(F("/edit"), HTTP_POST, handleUploadDone, handleFileUpload);
+  server.on(F("/update/upload"), HTTP_POST, handleUpdateUploadDone, handleUpdateUpload);
   server.onNotFound(handleRequest);
   const char * headerkeys[] = {
     "X-configSHA256",
     "Accept-Encoding",               // embedded web UI: gzip or not (webServer.cpp)
     "X-IotaWatt-Request",            // a page confirms a change (S28, webServer.cpp)
     "Sec-Fetch-Site",                // where a browser request comes from (S28)
+    "X-IotaWatt-Update",             // local updates (webServer.cpp)
   };
   size_t headerkeyssize = sizeof(headerkeys)/sizeof(char*);
   server.collectHeaders(headerkeys, headerkeyssize );

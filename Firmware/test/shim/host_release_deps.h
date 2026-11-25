@@ -7,6 +7,12 @@
 #include <Ed25519.h>
 
 inline uint8_t publicKey[32];
+#define IOTA_UPDATE_KEY_PATH "/iotawatt/update.key"
+inline bool localUpdatesAllowed = false;
+inline void hex2bin(uint8_t* out, const char* hex, int len) {
+  auto v = [](char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; };
+  for (int i = 0; i < len; i++) out[i] = (uint8_t)(v(hex[2 * i]) << 4 | v(hex[2 * i + 1]));
+}
 
 #include "host_md5.h"
 

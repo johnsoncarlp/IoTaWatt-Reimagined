@@ -103,6 +103,7 @@ extern simSolar *simsolar;
 #define IOTA_HISTORY_LOG_PATH "/iotawatt/histlog.log"
 #define IOTA_MESSAGE_LOG_PATH "/iotawatt/iotamsgs.txt"
 #define IOTA_AUTH_PATH        "/iotawatt/auth.txt"
+#define IOTA_UPDATE_KEY_PATH  "/iotawatt/update.key"      // local OTA: HMAC key (never served)
 #define IOTA_CONFIG_PATH      "/config.txt"
 #define IOTA_CONFIG_NEW_PATH  "/config+1.txt"
 #define IOTA_CONFIG_OLD_PATH  "/config-1.txt"
@@ -116,6 +117,7 @@ extern simSolar *simsolar;
 #define IOTA_TABLE_DIR        "/download/tables/"
 
 extern char* deviceName;
+extern bool  localUpdatesAllowed;             // "localupdates" device setting: accept unsigned (HMAC) uploads
 extern bool  wifiRoam;                        // "roam" device setting: move to stronger access points (wifiRoam.h)
 extern bool  webuiFromSD;                     // "sdwebui" device setting: serve web UI files from SD (webui.h)
 extern char* ntpServers;                      // "ntp" device setting: time servers (nullptr = automatic)

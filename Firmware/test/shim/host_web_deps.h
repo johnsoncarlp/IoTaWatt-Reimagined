@@ -99,6 +99,7 @@ inline ScriptSet* outputs = new ScriptSet();
 // ---- hooks the handlers call (recorded) ----
 inline bool hostAuthResult = true;
 #ifndef IOTAWATT_HOST_AUTH                         // these come from the real auth.cpp in its own tests
+inline bool authByDigest = false;
 inline int hostSavedPwds = 0;
 inline bool authSavePwds() { hostSavedPwds++; return true; }
 inline void requestAuth() { server.send(401, "text/plain", "auth"); }
@@ -122,6 +123,10 @@ inline void  getSamples() { server.send(200, "text/plain", "samples"); }
 inline bool  installUpdate(String) { return false; }
 inline int   hostUnpackCalls = 0;
 inline bool  unpackUpdate(String) { hostUnpackCalls++; return false; }
+inline std::vector<std::string> hostLocalUnpacks;     // versions handed to unpackLocalUpdate()
+inline bool  hostLocalUnpackResult = false;
+inline bool  unpackLocalUpdate(String v) { hostLocalUnpacks.push_back(v.str()); return hostLocalUnpackResult; }
+#define IOTA_UPDATE_KEY_PATH  "/iotawatt/update.key"
 #ifndef IOTAWATT_HOST_FEED                         // the real GetFeedData.cpp in its own tests
 inline uint32_t getFeedData() { return 0; }          // GetFeedData.cpp: uint32_t getFeedData()
 #else

@@ -4,6 +4,7 @@
 #else
 #include "IotaWatt.h"
 #endif
+#include "releaseVersion.h"
 
 /**************************************************************************************************
  * bool unpackUpdate(String version)
@@ -81,7 +82,96 @@ static bool releaseCheck(File& releaseFile, uint32_t bodySize, const char* versi
   return ok;
 }
 
-bool unpackUpdate(String version){
+        // Is the trailer a valid authentication of the body hash? Always: the IoTaWatt release key.
+        // For local uploads (unpackLocalUpdate) also: the key built in with IOTAWATT_LOCAL_RELEASE_KEY,
+        // or, when the admin allows unsigned uploads ("localupdates"), an HMAC-SHA256 of the hash with
+        // the device's update key (first 32 bytes; the other 32 are zero). See scripts/make_release.py.
+
+bool readUpdateKey(uint8_t* key);
+
+        // Ed25519 public keys of small order (libsodium's list; the sign bit is ignored). The verifier
+        // doesn't reject them, and with one of them a signature can be forged for any release (the
+        // identity key {1,0,...} accepts R = identity, S = 0). A local key must not be one of these, nor
+        // the IoTaWatt key (S10).
+
+static const uint8_t smallOrderKeys[7][32] PROGMEM = {
+  {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+  {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+  {0x26,0xe8,0x95,0x8f,0xc2,0xb2,0x27,0xb0,0x45,0xc3,0xf4,0x89,0xf2,0xef,0x98,0xf0,0xd5,0xdf,0xac,0x05,0xd3,0xc6,0x33,0x39,0xb1,0x38,0x02,0x88,0x6d,0x53,0xfc,0x05},
+  {0xc7,0x17,0x6a,0x70,0x3d,0x4d,0xd8,0x4f,0xba,0x3c,0x0b,0x76,0x0d,0x10,0x67,0x0f,0x2a,0x20,0x53,0xfa,0x2c,0x39,0xcc,0xc6,0x4e,0xc7,0xfd,0x77,0x92,0xac,0x03,0x7a},
+  {0xec,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x7f},
+  {0xed,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x7f},
+  {0xee,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x7f},
+};
+
+static bool releaseKeyUsable(const uint8_t* key){
+  uint8_t k[32], bad[32];
+  memcpy(k, key, 32);
+  k[31] &= 0x7f;
+  for(int i = 0; i < 7; i++){
+    memcpy_P(bad, smallOrderKeys[i], 32);
+    if(memcmp(k, bad, 32) == 0) return false;
+  }
+  memcpy_P(bad, publicKey, 32);
+  return memcmp(key, bad, 32) != 0;
+}
+
+static bool localKeyVerifies(const uint8_t* key, const uint8_t* trailer, const uint8_t* sha){
+  if( ! releaseKeyUsable(key)){
+    log("Updater: this build's local release key is unusable (small-order or the IoTaWatt key); ignored.");
+    return false;
+  }
+  return Ed25519::verify(trailer, key, sha, 32);
+}
+
+static bool releaseAuthentic(const uint8_t* sha, const uint8_t* trailer, bool allowLocal){
+  uint8_t key[32];
+  memcpy_P(key, publicKey, 32);
+  if(Ed25519::verify(trailer, key, sha, 32)) return true;
+  if( ! allowLocal) return false;
+#ifdef IOTAWATT_LOCAL_RELEASE_KEY
+  static const uint8_t localKey[] = {IOTAWATT_LOCAL_RELEASE_KEY};
+  static_assert(sizeof(localKey) == 32, "IOTAWATT_LOCAL_RELEASE_KEY must be the 32 bytes of an Ed25519 public key");
+  if(localKeyVerifies(localKey, trailer, sha)){
+    log("Updater: release signed with this build's local key.");
+    return true;
+  }
+#endif
+  if( ! localUpdatesAllowed) return false;
+  uint8_t hmacKey[32];
+  if( ! readUpdateKey(hmacKey)) return false;
+  for(int i=32; i<64; i++) if(trailer[i]) return false;
+  SHA256 hmac;
+  hmac.resetHMAC(hmacKey, 32);
+  hmac.update(sha, 32);
+  uint8_t mac[32];
+  hmac.finalizeHMAC(hmacKey, 32, mac, 32);
+  uint8_t diff = 0;
+  for(int i=0; i<32; i++) diff |= mac[i] ^ trailer[i];      // constant time
+  if(diff) return false;
+  log("Updater: release authenticated with the device's update key (unsigned upload allowed).");
+  return true;
+}
+
+        // The update key: 32 bytes, stored as 64 hex digits in IOTA_UPDATE_KEY_PATH (never served).
+
+bool readUpdateKey(uint8_t* key){
+  File f = SD.open(IOTA_UPDATE_KEY_PATH, FILE_READ);
+  if( ! f) return false;
+  char hex[65] = {0};
+  int n = f.read((uint8_t*)hex, 64);
+  f.close();
+  if(n != 64) return false;
+  for(int i=0; i<64; i++) if( ! isxdigit((unsigned char)hex[i])) return false;
+  hex2bin(key, hex, 32);
+  return true;
+}
+
+static bool unpackRelease(String version, bool allowLocal);
+bool unpackUpdate(String version){ return unpackRelease(version, false); }
+bool unpackLocalUpdate(String version){ return unpackRelease(version, true); }
+
+static bool unpackRelease(String version, bool allowLocal){
   String filePath = "download/" + version + ".bin";
   File releaseFile = SD.open((char*)filePath.c_str(), FILE_READ);
   if(! releaseFile){
@@ -89,7 +179,7 @@ bool unpackUpdate(String version){
     return false;
   }
   const uint32_t signatureSize = 64;
-  if(version.length() != 8 || releaseFile.size() < 16 + signatureSize){
+  if( ! releaseVersionValid(version.c_str()) || releaseFile.size() < 16 + signatureSize){
     log("Updater: Update rejected, file too short or bad version.");
     releaseFile.close();
     return false;
@@ -111,9 +201,7 @@ bool unpackUpdate(String version){
     releaseFile.close();
     return false;
   }
-  uint8_t key[32];
-  memcpy_P(key, publicKey, 32);
-  if(! Ed25519::verify(signature, key, sha, 32)){
+  if( ! releaseAuthentic(sha, signature, allowLocal)){
     log("Updater: Signature does not verify.");
     releaseFile.close();
     return false;

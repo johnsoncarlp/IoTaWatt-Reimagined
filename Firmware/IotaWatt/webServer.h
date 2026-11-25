@@ -57,5 +57,8 @@ void handleQuery();
 void handleWifiChange();
 void handleWifiScan();
 void handleDSTtest();
+void handleUpdateUpload();
+void handleUpdateUploadDone();
+void handleUpdateKey();
 
 #endif
