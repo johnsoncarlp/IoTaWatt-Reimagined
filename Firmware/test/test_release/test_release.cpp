@@ -48,6 +48,12 @@ static void test_valid_release_unpacks(void){
   std::string bin = read("/02_09_00/IOTAWATT.BIN");
   TEST_ASSERT_EQUAL_UINT32(files[2].data.size() + 32, bin.size());       // firmware + 32-char MD5
   TEST_ASSERT_TRUE(bin.compare(0, files[2].data.size(), files[2].data) == 0);
+  MD5Builder md5;                                                         // B93: the trailer is
+  std::string fw = files[2].data;                                         // the firmware's real MD5,
+  md5.begin(); for(size_t at = 0; at < fw.size(); at += 1000)             // as installUpdate() checks it
+    md5.add((const uint8_t*)fw.data() + at, (uint16_t)std::min<size_t>(1000, fw.size() - at));
+  md5.calculate();
+  TEST_ASSERT_EQUAL_STRING(md5.toString().c_str(), bin.substr(files[2].data.size()).c_str());
   bool verified = false; for(auto& l : hostLog) verified |= l.find("signature verified") != std::string::npos;
   TEST_ASSERT_TRUE(verified);
 }
