@@ -3046,7 +3046,7 @@
                 // display would stop until the page is reopened.
                 statusSchedule(1000 * (parseInt(this.getResponseHeader("Retry-After")) || 2));
             }
-            xmlHttp.open("GET", "/status?state&inputs&outputs&stats&wifi&datalogs&uploaders", true);
+            xmlHttp.open("GET", "/status?state&inputs&outputs&stats&wifi&datalogs&uploaders&passwords", true);
             xmlHttp.send(null);
         }
 
@@ -3213,6 +3213,12 @@
         function statusSummary(status) {
             var strip = EbyId("statusSummary");
             strip.textContent = "";
+            if (status.passwords && !status.passwords.admin) {
+                var note = document.createElement("span");
+                note.className = "warn";
+                note.textContent = "No admin password: anyone on your network can change this IoTaWatt. Set one in Setup, Passwords.";
+                strip.appendChild(note);
+            }
             function item(label, value, warn) {
                 var span = document.createElement("span");
                 if (warn) span.className = "warn";

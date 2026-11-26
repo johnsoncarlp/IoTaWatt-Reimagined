@@ -114,6 +114,18 @@ login: it reads measurements and status, never the configuration, passwords or f
 control plane: the web interface, with the admin login. The data plane stays compatible: fields are
 added, never removed.
 
+## Changing settings from scripts
+
+Scripts with the admin login can still change settings, as in the original firmware (for example post a
+configuration to `/edit`, or `GET /command?restart=yes`): that is the control plane, not a stable API. One protection is added: a change that a **browser** sends on behalf of
+**another web site** is refused (403). Browsers say where a request comes from (the `Sec-Fetch-Site`
+header); a page on some other site that tries to restart your IoTaWatt, delete its logs or upload a file
+is turned away, with or without passwords. Requests from the IoTaWatt's own pages, URLs typed into the
+address bar, and scripts and curl (which don't send that header) are not affected.
+
+Browsers from before 2023 don't send `Sec-Fetch-Site`, so for them only an admin password protects the
+settings. The Status page reminds you when none is set. Setting one is recommended, but not required.
+
 ## Contributing
 
 Contributions from the community are expected and welcome. Use the **issues** for bugs, questions about

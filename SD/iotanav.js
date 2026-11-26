@@ -12,6 +12,15 @@
 (function () {
     "use strict";
 
+    // Every request from these pages says it comes from them: the device requires this header on
+    // requests that change something, which other web sites can't send (webServer.cpp, S28).
+    var xhrOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function () {
+        var r = xhrOpen.apply(this, arguments);
+        try { this.setRequestHeader("X-IotaWatt-Request", "1"); } catch (e) { }
+        return r;
+    };
+
     var dark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     function applyTheme() {
         document.documentElement.setAttribute("data-bs-theme", dark && dark.matches ? "dark" : "light");

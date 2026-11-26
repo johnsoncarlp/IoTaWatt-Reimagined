@@ -247,6 +247,8 @@ declare_uploaders();
   const char * headerkeys[] = {
     "X-configSHA256",
     "Accept-Encoding",               // embedded web UI: gzip or not (webServer.cpp)
+    "X-IotaWatt-Request",            // a page confirms a change (S28, webServer.cpp)
+    "Sec-Fetch-Site",                // where a browser request comes from (S28)
   };
   size_t headerkeyssize = sizeof(headerkeys)/sizeof(char*);
   server.collectHeaders(headerkeys, headerkeyssize );
