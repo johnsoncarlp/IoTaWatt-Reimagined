@@ -196,6 +196,8 @@ bool loadFromSdCard(String path){
   }
 
   if(path.startsWith(F("/esp_spiffs/"))){
+    if( ! authenticate(authAdmin)) return true;     // S25: served without any login before; settings
+                                                    // (the burden file): control plane, Docs/api.rst
     return loadFromSpiffs(path.substring(11), dataType);
   }
 
