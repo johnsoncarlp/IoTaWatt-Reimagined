@@ -183,21 +183,27 @@ static void putKey(const char* hex){
 // S11: the update key is what unsigned uploads are checked with: same rules as an upload.
 static void test_update_key_rules(void){
   putKey("old");
-  keyRequest("a long enough key", false);
+  keyRequest("0123456789abcdef0123456789abcdef0123456789ABCDEF0123456789abcdef", false);
   TEST_ASSERT_EQUAL_INT(403, lastCode());
   TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
-  adminH1 = nullptr; keyRequest("a long enough key");
+  adminH1 = nullptr; keyRequest("0123456789abcdef0123456789abcdef0123456789ABCDEF0123456789abcdef");
   TEST_ASSERT_EQUAL_INT(403, lastCode());
-  adminH1 = adminHash; hostLoggedIn = false; localAccess = true; keyRequest("a long enough key");
+  adminH1 = adminHash; hostLoggedIn = false; localAccess = true; keyRequest("0123456789abcdef0123456789abcdef0123456789ABCDEF0123456789abcdef");
   TEST_ASSERT_EQUAL_INT(401, lastCode());
   TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
   hostLoggedIn = true; localAccess = false;
-  keyRequest("short");                                           // S17: a rejected key keeps the old one
-  TEST_ASSERT_EQUAL_INT(400, lastCode());
-  TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
-  keyRequest("a long enough key");
+  for(const char* bad : {"short", "a passphrase, not a key, however long it is: it could be guessed offline",
+                         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg",    // not hex
+                         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde"}){   // 63 digits
+    keyRequest(bad);                                             // S12; S17: a rejected key keeps the old one
+    TEST_ASSERT_EQUAL_INT(400, lastCode());
+    TEST_ASSERT_TRUE(SD.exists("/iotawatt/update.key"));
+  }
+  keyRequest("0123456789abcdef0123456789abcdef0123456789ABCDEF0123456789abcdef");
   TEST_ASSERT_EQUAL_INT(200, lastCode());
   TEST_ASSERT_EQUAL_INT(64, (int)SD.data("/iotawatt/update.key")->size);
+  { auto d = SD.data("/iotawatt/update.key"); std::string k(64, 0); d->readAt(0, (uint8_t*)k.data(), 64);
+    TEST_ASSERT_EQUAL_STRING("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", k.c_str()); }   // stored as given, lowercase
   keyRequest("");
   TEST_ASSERT_EQUAL_INT(200, lastCode());
   TEST_ASSERT_FALSE(SD.exists("/iotawatt/update.key"));

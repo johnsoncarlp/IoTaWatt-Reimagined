@@ -346,26 +346,50 @@
 
             <div id="divUpload" class="body tools color_body" style="display:none">
                 <h3>Firmware Update</h3>
-                <p id="uploadVersion"></p>
-                <p>
-                    Upload a release file (firmware and web pages). Releases from IoTaWatt are always accepted.
-                    Your own builds (made with <code>scripts/make_release.py</code>) are accepted when they are signed
-                    with a key built into this firmware, or when unsigned uploads are allowed below and the file was made
-                    with this device's update key. The IoTaWatt restarts after a successful update.
-                    Local updates need an admin password (Setup, Passwords).
-                </p>
-                <input type="file" id="uploadFile" accept=".bin">
-                <label><input type="checkbox" id="uploadOlder"> Allow an older version</label>
-                <button id="uploadButton" onclick="uploadRelease()">Upload and install</button>
+                <p id="uploadVersion" class="text-secondary"></p>
+                <p>Upload a release file (firmware and web pages). The IoTaWatt checks the whole file before it
+                    changes anything, installs it and restarts. Needs an admin password (Setup, Passwords).</p>
+                <ul>
+                    <li><b>Accepted:</b> releases signed with the release key built into this firmware:
+                        <a href="https://github.com/johnsoncarlp/IoTaWatt/releases" target="_blank" rel="noopener">IoTaWatt Reimagined releases</a>
+                        (the <code>-release.bin</code> file), or a fork's own if this firmware was built with its key.</li>
+                    <li><b>Accepted if allowed below:</b> your own builds, made with this device's update key
+                        (<code>scripts/make_release.py --update-key-file</code>).</li>
+                    <li><b>Not accepted:</b>
+                        <a href="https://github.com/boblemaire/IoTaWatt/releases" target="_blank" rel="noopener">official IoTaWatt releases</a>
+                        (another signing key). To go back to the official firmware, flash it over USB
+                        (<a href="https://github.com/johnsoncarlp/IoTaWatt#installing" target="_blank" rel="noopener">how</a>).</li>
+                    <li><b>Not accepted:</b> a version older than the one running, unless "Allow an older version" is ticked.</li>
+                </ul>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <input type="file" id="uploadFile" class="form-control w-auto" accept=".bin">
+                    <button id="uploadButton" class="btn btn-primary" onclick="uploadRelease()">Upload and install</button>
+                </div>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="uploadOlder">
+                    <label class="form-check-label" for="uploadOlder">Allow an older version</label>
+                </div>
                 <progress id="uploadProgress" max="100" value="0" style="display:none"></progress>
-                <h3 id="uploadMsg"></h3>
+                <p id="uploadStep" class="fw-bold"></p>
+                <p id="uploadMsg"></p>
                 <hr>
-                <h3>Updates not signed by IoTaWatt</h3>
-                <label><input type="checkbox" id="uploadAllow" onchange="uploadAllowChange(this)"> Allow updates not signed by IoTaWatt</label>
-                <p>Only for builds you made yourself. They must be made with the update key set here.</p>
-                <input type="password" id="uploadKey" size="30" placeholder="update key (12+ characters)" autocomplete="new-password">
-                <button onclick="uploadSetKey(false)">Set key</button>
-                <button onclick="uploadSetKey(true)">Remove key</button>
+                <h3>Your own builds</h3>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="uploadAllow" onchange="uploadAllowChange(this)">
+                    <label class="form-check-label" for="uploadAllow">Allow updates not signed with the release key</label>
+                </div>
+                <p class="form-text">
+                    For firmware you build yourself. Such a release is made with this device's update key:
+                    <code>make_release.py --update-key-file FILE</code>, where FILE holds the key below. Generate a key,
+                    save it in a file, then Set key. Anyone with the key can install firmware on this IoTaWatt, so keep it private.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <input type="text" id="uploadKey" class="form-control font-monospace" size="66" maxlength="64"
+                        placeholder="update key: 64 hex digits" autocomplete="off" spellcheck="false">
+                    <button class="btn btn-outline-secondary" onclick="uploadGenerateKey()">Generate</button>
+                    <button class="btn btn-primary" onclick="uploadSetKey(false)">Set key</button>
+                    <button class="btn btn-outline-secondary" onclick="uploadSetKey(true)">Remove key</button>
+                </div>
                 <span id="uploadKeyMsg"></span>
             </div>
 
@@ -937,10 +961,18 @@
             EbyId("uploadOlder").checked = false;
             EbyId("uploadVersion").textContent = "";
             readFile("/status?stats", function(response) {
-                try { EbyId("uploadVersion").textContent = "Installed firmware: " + JSON.parse(response).stats.version; } catch (e) {}
+                try { EbyId("uploadVersion").textContent = "Installed firmware: " + firmwareName(JSON.parse(response).stats); } catch (e) {}
             });
             currentBodyPush("divUpload");
         }
+
+        // The update in steps, so it's clear what is happening and that the page must stay open: the
+        // upload (bytes reach the IoTaWatt as fast as it writes them to its SD card), checking and
+        // installing (the device answers only when done), restarting, and running the new version.
+        var uploadBusy = false;
+        window.addEventListener("beforeunload", function(e) {
+            if (uploadBusy) { e.preventDefault(); e.returnValue = ""; }
+        });
 
         function uploadRelease() {
             var file = EbyId("uploadFile").files[0];
@@ -948,16 +980,86 @@
             var form = new FormData();
             form.append("release", file, "release.bin");
             var xhr = new XMLHttpRequest();
-            var progress = EbyId("uploadProgress");
+            var progress = EbyId("uploadProgress"), step = EbyId("uploadStep"), msg = EbyId("uploadMsg");
+            var button = EbyId("uploadButton");
+            var started = Date.now(), timer = null;
+            var kb = function(n) { return Math.round(n / 1024) + " KB"; };
+            var secs = function() { return Math.round((Date.now() - started) / 1000) + " s"; };
+            function phase(text) {
+                clearInterval(timer);
+                started = Date.now();
+                step.textContent = text + " (0 s)";
+                timer = setInterval(function() { step.textContent = text + " (" + secs() + ")"; }, 1000);
+            }
+            function done(text, ok) {
+                clearInterval(timer);
+                uploadBusy = false;
+                button.disabled = false;
+                progress.style.display = "none";
+                step.textContent = text;
+                step.className = ok ? "fw-bold text-success" : "fw-bold text-danger";
+            }
+            uploadBusy = true;
+            button.disabled = true;
+            msg.textContent = "Don't close or leave this page until it says the update is done.";
+            step.className = "fw-bold";
+            progress.removeAttribute("value");
             progress.style.display = "inline";
-            xhr.upload.onprogress = function(e) { if (e.lengthComputable) progress.value = 100 * e.loaded / e.total; };
+            step.textContent = "1/4 Uploading: 0 %";
+            xhr.upload.onprogress = function(e) {
+                if (!e.lengthComputable) return;
+                progress.value = 100 * e.loaded / e.total;
+                step.textContent = "1/4 Uploading: " + Math.round(100 * e.loaded / e.total) + " % (" + kb(e.loaded) + " of " + kb(e.total) + ")";
+            };
+            xhr.upload.onload = function() {
+                progress.removeAttribute("value");                  // indeterminate: the device works alone now
+                phase("2/4 Checking the release and installing it, about a minute");
+            };
             xhr.onreadystatechange = function() {
                 if (this.readyState != 4) return;
-                progress.style.display = "none";
-                EbyId("uploadMsg").textContent = this.responseText || ("Upload failed (" + this.status + ")");
-                if (this.status == 200) setTimeout(function() { location.reload(); }, 30000);
+                if (this.status != 200) {
+                    done("Not installed: " + (this.responseText || ("error " + this.status)), false);
+                    msg.textContent = "Nothing was changed. The message log has the details.";
+                    return;
+                }
+                msg.textContent = this.responseText;
+                phase("3/4 Restarting");
+                waitForRestart();
             };
-            EbyId("uploadMsg").textContent = "Uploading...";
+            // Two steps, so a login prompt isn't snatched away by the next poll: first wait until the device
+            // answers at all, polling without credentials (the browser never prompts for those; a 401 also
+            // means it is back); then one ordinary request for its version, which may ask to log in once
+            // (the restart forgot the login sessions) and waits for the answer.
+            function waitForRestart() {
+                var tries = 0;
+                setTimeout(function poll() {
+                    if (++tries > 60) {
+                        done("The IoTaWatt hasn't come back after 3 minutes. Check it, and see the message log.", false);
+                        return;
+                    }
+                    var ctl = window.AbortController ? new AbortController() : null;
+                    var timer = setTimeout(function() { if (ctl) ctl.abort(); }, 3000);
+                    fetch("/status?stats", { credentials: "omit", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+                        .then(function(r) { clearTimeout(timer); readVersion(); })
+                        .catch(function() { clearTimeout(timer); setTimeout(poll, 3000); });
+                }, 10000);                                          // it needs a few seconds before restarting
+            }
+            function readVersion() {
+                phase("4/4 Back up: reading its version (log in if asked)");
+                var x = new XMLHttpRequest();
+                x.onload = function() {
+                    try {
+                        var stats = JSON.parse(x.responseText).stats;
+                        done("4/4 Done: now running " + firmwareName(stats) + ".", true);
+                        msg.textContent = "Reload the page to use its new web interface.";
+                    } catch (e) {
+                        done("4/4 Done: the IoTaWatt restarted. Reload the page (and log in) to see its version.", true);
+                    }
+                };
+                x.onerror = function() { setTimeout(readVersion, 3000); };
+                x.open("GET", "/status?stats", true);
+                x.send();
+            }
             xhr.open("POST", "/update/upload" + (EbyId("uploadOlder").checked ? "?older=yes" : ""), true);
             xhr.setRequestHeader("X-IotaWatt-Update", "1");
             xhr.send(form);
@@ -977,8 +1079,16 @@
             });
         }
 
+        // 32 random bytes from the browser's cryptographic generator, as 64 hex digits.
+        function uploadGenerateKey() {
+            var b = new Uint8Array(32);
+            window.crypto.getRandomValues(b);
+            EbyId("uploadKey").value = Array.prototype.map.call(b, function(x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+            EbyId("uploadKeyMsg").textContent = "Save this key in a file for make_release.py, then Set key. It isn't shown again.";
+        }
+
         function uploadSetKey(remove) {
-            var key = remove ? "" : EbyId("uploadKey").value;
+            var key = remove ? "" : EbyId("uploadKey").value.trim();
             var xhr = new XMLHttpRequest();
             xhr.onreadystatechange = function() {
                 if (this.readyState == 4) EbyId("uploadKeyMsg").textContent = this.responseText;

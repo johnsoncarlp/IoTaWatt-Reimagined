@@ -1365,8 +1365,9 @@ void handleWifiScan(){
 /*****************************************************************************************************
  * Local firmware update: POST /update/upload (multipart, admin) with a release file (scripts/
  * make_release.py). Stored as download/upload.tmp, renamed to download/<version>.bin from its header,
- * then checked with unpackLocalUpdate() (IoTaWatt key, this build's local key, or the update-key HMAC
- * when allowed) and installed. POST /update/key sets the update key (key=passphrase; empty removes it).
+ * then checked with unpackLocalUpdate() (the release key built into this firmware, or the update-key
+ * HMAC when allowed) and installed. POST /update/key sets the update key (key = 64 hex digits; empty
+ * removes it).
  *
  * Both change the firmware or what it accepts, so beyond the admin check they require (S11, S13):
  *  - an admin password: without one, any page a browser on the network opens could post here;
@@ -1538,23 +1539,22 @@ void handleUpdateKey(){
     server.send(200, txtPlain_P, F("Update key removed."));
     return;
   }
-  if(key.length() < 12){
-    server.send(400, txtPlain_P, F("Use at least 12 characters."));
+        // 32 random bytes as 64 hex digits (the Firmware Update page generates one). Not a passphrase:
+        // a release file made with the key must not allow guessing it offline (S12).
+  key.toLowerCase();
+  bool hex = key.length() == 64;
+  for(unsigned int i = 0; hex && i < key.length(); i++) hex = isxdigit((unsigned char)key[i]);
+  if( ! hex){
+    server.send(400, txtPlain_P, F("The update key must be 64 hexadecimal digits (32 random bytes). Use Generate."));
     return;
   }
-  uint8_t hash[32];
-  SHA256 sha;
-  sha.reset();
-  sha.update(key.c_str(), key.length());
-  sha.finalize(hash, 32);
   SD.remove(IOTA_UPDATE_KEY_PATH);
   File f = SD.open(IOTA_UPDATE_KEY_PATH, FILE_WRITE);
   if( ! f){
     server.send(500, txtPlain_P, F("Cannot write the update key."));
     return;
   }
-  String hex = bin2hex(hash, 32);
-  f.write((const uint8_t*)hex.c_str(), 64);
+  f.write((const uint8_t*)key.c_str(), 64);
   f.close();
   log("Updater: update key set.");
   server.send(200, txtPlain_P, F("Update key set."));

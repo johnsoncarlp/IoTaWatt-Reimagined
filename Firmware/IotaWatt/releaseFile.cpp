@@ -5,6 +5,10 @@
 #include "IotaWatt.h"
 #endif
 #include "releaseVersion.h"
+#include "releaseKey.h"
+#ifdef IOTAWATT_LOCAL_RELEASE_KEY
+#error "IOTAWATT_LOCAL_RELEASE_KEY is now IOTAWATT_RELEASE_KEY (releaseKey.h)"
+#endif
 
 /**************************************************************************************************
  * bool unpackUpdate(String version)
@@ -14,7 +18,7 @@
  *
  * Release file: "IotaWatt" + 8-byte version, then records ("FILE", uint32 length, 24-byte
  * null-terminated name, data padded to a multiple of 8), then a 64-byte Ed25519 signature of the
- * SHA-256 of everything before it, made with the IoTaWatt release key.
+ * SHA-256 of everything before it, made with the release key (releaseKey.h).
  *
  * Nothing is written until the whole file has been checked (S5): pass 1 validates the structure
  * (lengths within the file, names that are plain file names) and verifies the signature; only then
@@ -82,17 +86,17 @@ static bool releaseCheck(File& releaseFile, uint32_t bodySize, const char* versi
   return ok;
 }
 
-        // Is the trailer a valid authentication of the body hash? Always: the IoTaWatt release key.
-        // For local uploads (unpackLocalUpdate) also: the key built in with IOTAWATT_LOCAL_RELEASE_KEY,
-        // or, when the admin allows unsigned uploads ("localupdates"), an HMAC-SHA256 of the hash with
-        // the device's update key (first 32 bytes; the other 32 are zero). See scripts/make_release.py.
+        // Is the trailer a valid authentication of the body hash? Always: an Ed25519 signature with the
+        // release key built into this firmware (releaseKey.h: IoTaWatt Reimagined's, or a fork's own).
+        // For uploads (unpackLocalUpdate) also, when the admin allows updates not signed with it
+        // ("localupdates"): an HMAC-SHA256 of the hash with the device's update key (first 32 bytes;
+        // the other 32 are zero). Official IoTaWatt releases are not accepted. See scripts/make_release.py.
 
 bool readUpdateKey(uint8_t* key);
 
         // Ed25519 public keys of small order (libsodium's list; the sign bit is ignored). The verifier
         // doesn't reject them, and with one of them a signature can be forged for any release (the
-        // identity key {1,0,...} accepts R = identity, S = 0). A local key must not be one of these, nor
-        // the IoTaWatt key (S10).
+        // identity key {1,0,...} accepts R = identity, S = 0). The release key must not be one (S10).
 
 static const uint8_t smallOrderKeys[7][32] PROGMEM = {
   {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
@@ -112,32 +116,24 @@ static bool releaseKeyUsable(const uint8_t* key){
     memcpy_P(bad, smallOrderKeys[i], 32);
     if(memcmp(k, bad, 32) == 0) return false;
   }
-  memcpy_P(bad, publicKey, 32);
-  return memcmp(key, bad, 32) != 0;
+  return true;
 }
 
-static bool localKeyVerifies(const uint8_t* key, const uint8_t* trailer, const uint8_t* sha){
+static bool releaseKeyVerifies(const uint8_t* key, const uint8_t* trailer, const uint8_t* sha){
   if( ! releaseKeyUsable(key)){
-    log("Updater: this build's local release key is unusable (small-order or the IoTaWatt key); ignored.");
+    log("Updater: this build's release key is unusable (small order); no release is accepted with it.");
     return false;
   }
   return Ed25519::verify(trailer, key, sha, 32);
 }
 
 static bool releaseAuthentic(const uint8_t* sha, const uint8_t* trailer, bool allowLocal){
+  static const uint8_t releaseKey[] PROGMEM = {IOTAWATT_RELEASE_KEY};
+  static_assert(sizeof(releaseKey) == 32, "IOTAWATT_RELEASE_KEY must be the 32 bytes of an Ed25519 public key");
   uint8_t key[32];
-  memcpy_P(key, publicKey, 32);
-  if(Ed25519::verify(trailer, key, sha, 32)) return true;
-  if( ! allowLocal) return false;
-#ifdef IOTAWATT_LOCAL_RELEASE_KEY
-  static const uint8_t localKey[] = {IOTAWATT_LOCAL_RELEASE_KEY};
-  static_assert(sizeof(localKey) == 32, "IOTAWATT_LOCAL_RELEASE_KEY must be the 32 bytes of an Ed25519 public key");
-  if(localKeyVerifies(localKey, trailer, sha)){
-    log("Updater: release signed with this build's local key.");
-    return true;
-  }
-#endif
-  if( ! localUpdatesAllowed) return false;
+  memcpy_P(key, releaseKey, 32);
+  if(releaseKeyVerifies(key, trailer, sha)) return true;
+  if( ! allowLocal || ! localUpdatesAllowed) return false;
   uint8_t hmacKey[32];
   if( ! readUpdateKey(hmacKey)) return false;
   for(int i=32; i<64; i++) if(trailer[i]) return false;
@@ -149,7 +145,7 @@ static bool releaseAuthentic(const uint8_t* sha, const uint8_t* trailer, bool al
   uint8_t diff = 0;
   for(int i=0; i<32; i++) diff |= mac[i] ^ trailer[i];      // constant time
   if(diff) return false;
-  log("Updater: release authenticated with the device's update key (unsigned upload allowed).");
+  log("Updater: release authenticated with the device's update key (updates not signed with the release key allowed).");
   return true;
 }
 
