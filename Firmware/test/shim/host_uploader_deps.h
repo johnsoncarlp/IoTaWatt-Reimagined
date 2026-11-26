@@ -35,8 +35,9 @@ inline char*     deviceName = (char*)"IotaWatt";
 inline const char hexcodes_P[] = "0123456789abcdef";                 // as common.cpp
 inline const char base64codes_P[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 inline bool      spiffsFileExists(const char*) { return false; }
-inline size_t    spiffsWrite(const char*, String, bool = false) { return 0; }
-inline size_t    spiffsWrite(const char*, uint8_t*, size_t len, bool = false) { return len; }
+inline int       hostSpiffsWrites = 0;          // counted: tests check what reaches the ESP filesystem
+inline size_t    spiffsWrite(const char*, String, bool = false) { hostSpiffsWrites++; return 0; }
+inline size_t    spiffsWrite(const char*, uint8_t*, size_t len, bool = false) { hostSpiffsWrites++; return len; }
 
 // ---- WiFi, HTTP tokens, scheduler ----
 struct HostWiFi {

@@ -184,8 +184,28 @@ class SDClass {
  private:
   // FAT matches names case-insensitively (the device's SD card holds e.g. INDEX.HTM): resolve to an
   // existing entry's stored name when one matches ignoring case, else keep the name as given.
+  // SdFat also collapses repeated '/' and drops trailing dots and spaces from each name ("/a.txt." opens
+  // /a.txt); a name of only dots or spaces doesn't open at all.
+  static std::string sdfatPath(const std::string& in) {
+    std::string out; size_t i = 0;
+    while (i < in.size()) {
+      while (i < in.size() && in[i] == '/') i++;
+      size_t j = in.find('/', i); if (j == std::string::npos) j = in.size();
+      if (j > i) {
+        std::string name = in.substr(i, j - i);
+        while (!name.empty() && (name.back() == '.' || name.back() == ' ')) name.pop_back();
+        if (name.empty()) return std::string("\001unopenable");
+        out += "/" + name;
+      }
+      i = j;
+    }
+    if (out.empty()) out = "/";
+    if (in.size() > 1 && in.back() == '/' && out != "/") out += "/";
+    return out;
+  }
   std::string norm(const char* p) const {
     std::string s = p ? p : ""; if (s.empty() || s[0] != '/') s = "/" + s;
+    s = sdfatPath(s);
     auto same = [&](const std::string& k) { return k.size() == s.size() && strcasecmp(k.c_str(), s.c_str()) == 0; };
     if (_files.count(s) || _dirs.count(s)) return s;
     for (auto& f : _files) if (same(f.first)) return f.first;
