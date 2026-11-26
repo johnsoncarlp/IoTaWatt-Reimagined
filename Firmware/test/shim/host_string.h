@@ -22,6 +22,7 @@ class String {
   unsigned int length() const { return _s.size(); }
   char charAt(unsigned int i) const { return i < _s.size() ? _s[i] : 0; }
   char operator[](unsigned int i) const { return charAt(i); }
+  void setCharAt(unsigned int i, char c) { if (i < _s.size()) _s[i] = c; }
   char& operator[](unsigned int i) {             // as the ESP8266 core: past the end -> a throwaway char
     static char dummy_writable_char; if (i >= _s.size()) { dummy_writable_char = 0; return dummy_writable_char; } return _s[i];
   }

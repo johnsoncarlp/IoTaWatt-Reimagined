@@ -1,5 +1,10 @@
+#ifdef IOTAWATT_HOST_TEST
+#include "host_web_deps.h"              // host unit tests (Firmware/test/shim)
+size_t sendChunk(char* buf, size_t bufPos);
+#else
 #include "IotaWatt.h"
-#include "feedArgs.h"
+#endif
+#include "feedArgs.h"                      // the request fields: pure, so the host tests build it too
 
 /***************************************************************************************************
  *  GetFeedData SERVICE.

@@ -110,7 +110,11 @@ inline int   sampleCycle(IotaInputChannel*, IotaInputChannel*, int = 0, int = 0)
 inline void  getSamples() { server.send(200, "text/plain", "samples"); }
 inline bool  installUpdate(String) { return false; }
 inline bool  unpackUpdate(String) { return false; }
+#ifndef IOTAWATT_HOST_FEED                         // the real GetFeedData.cpp in its own tests
 inline uint32_t getFeedData() { return 0; }          // GetFeedData.cpp: uint32_t getFeedData()
+#else
+uint32_t getFeedData();
+#endif
 inline std::vector<std::pair<std::string, std::string>> hostWifiSwitches;   // wifiSwitchStart() calls (WiFi.cpp)
 inline bool   hostWifiSwitching = false;
 inline String hostWifiScan;                       // "" = still scanning
