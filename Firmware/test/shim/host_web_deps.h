@@ -70,6 +70,8 @@ class HostWebServer {
   HTTPUpload& upload() { return _upload; }
   bool hasHeader(const char* n) { return reqHeaders.count(n); }
   String header(const char* n) { auto it = reqHeaders.find(n); return it == reqHeaders.end() ? String() : String(it->second); }
+  bool hasHeader(const __FlashStringHelper* n) { return hasHeader(reinterpret_cast<const char*>(n)); }   // FPSTR names
+  String header(const __FlashStringHelper* n) { return header(reinterpret_cast<const char*>(n)); }
   template <class F> size_t streamFile(F& f, const String& type) { responses.push_back({200, type.str(), ""}); return _client.write(f); }
   template <class... A> void on(A&&...) {}
   template <class... A> void onNotFound(A&&...) {}
@@ -91,9 +93,10 @@ inline char*     updateClass = (char*)"NONE";
 inline ScriptSet* outputs = new ScriptSet();
 
 // ---- hooks the handlers call (recorded) ----
+inline bool hostAuthResult = true;
+#ifndef IOTAWATT_HOST_AUTH                         // these come from the real auth.cpp in its own tests
 inline int hostSavedPwds = 0;
 inline bool authSavePwds() { hostSavedPwds++; return true; }
-inline bool hostAuthResult = true;
 inline void requestAuth() { server.send(401, "text/plain", "auth"); }
 inline String calcH1(const char* user, const char* realm, const char* pwd) {
   // Stand-in for MD5(user:realm:pwd) (the device's ROM MD5 isn't on the host): any 32 hex digits that
@@ -102,6 +105,7 @@ inline String calcH1(const char* user, const char* realm, const char* pwd) {
   uint64_t h = 1469598103934665603ULL, g = 1099511628211ULL; for (char c : s) { h ^= (uint8_t)c; h *= g; g = g * 31 + 7; }
   char out[33]; snprintf(out, sizeof out, "%016llx%016llx", (unsigned long long)h, (unsigned long long)(h * 0x9E3779B97F4A7C15ULL)); return String(out);
 }
+#endif
 inline float hostVrms = 121.5f;
 inline int   hostSampleCycleRc = 0;
 inline float sampleVoltage(uint8_t, float) { return hostVrms; }
