@@ -149,6 +149,7 @@ log("IoTaWatt %d.%s, %s firmware version %s, build %s", deviceMajorVersion, devi
 //**************************************** Install any pending updates ******************************
 
 copyUpdate(String(IOTAWATT_VERSION));
+releaseCleanup(IOTAWATT_VERSION);       // what earlier updates left on the SD card
 
 //*************************************** Mount the SPIFFS ******************************************
 

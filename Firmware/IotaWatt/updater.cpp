@@ -391,7 +391,11 @@ bool installUpdate(String version){
   inFile = SD.open((char*)inPath.c_str());
   if( ! inFile) return false;
   uint32_t inLen = inFile.size() - 32;
-  update.begin(inLen);
+  if( ! update.begin(inLen)){                       // room for it beside the running firmware?
+    log("Updater: not enough room in flash for %u bytes (%u free), not installed.", inLen, ESP.getFreeSketchSpace());
+    inFile.close();
+    return false;
+  }
   int buffSize = 512;
   uint8_t* buff = new uint8_t[buffSize];
   while(inLen){

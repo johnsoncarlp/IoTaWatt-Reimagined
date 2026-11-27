@@ -169,6 +169,17 @@ static void test_upload_limits(void){
   TEST_ASSERT_EQUAL_INT(1, (int)hostLocalUnpacks.size());
 }
 
+// An upload needs room for the file and its unpacked copy: refused up front on a nearly full card.
+static void test_upload_needs_room(void){
+  std::string r = release("02_09_d9");
+  hostSDSpace = 3000000;
+  upload(&r);
+  hostSDSpace = -1;
+  TEST_ASSERT_EQUAL_INT(413, lastCode());
+  TEST_ASSERT_TRUE(server.responses.back().body.find("too full") != std::string::npos);
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+}
+
 static void keyRequest(const char* key, bool header = true){
   server.reset(); server._uri = "/update/key"; server._method = HTTP_POST; hostAuthChecks = 0;
   auth(authAdmin);                                               // the router's serverOn(authAdmin) check
@@ -219,6 +230,7 @@ int main(int, char**){
   RUN_TEST(test_aborted_upload_not_installed);
   RUN_TEST(test_versions);
   RUN_TEST(test_upload_limits);
+  RUN_TEST(test_upload_needs_room);
   RUN_TEST(test_update_key_rules);
   return UNITY_END();
 }

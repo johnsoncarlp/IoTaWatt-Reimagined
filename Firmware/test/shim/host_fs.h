@@ -230,7 +230,12 @@ class Dir {                                      // SDFS.openDir(): iterate a di
  private:
   std::string _path; std::vector<HostDirEntry> _e; int _i = -1;
 };
+namespace fs { struct FSInfo64 { uint64_t totalBytes = 0, usedBytes = 0; size_t blockSize = 512, pageSize = 0, maxOpenFiles = 0, maxPathLength = 0; }; }
+using fs::FSInfo64;
 struct HostSDFS {
+  bool info64(FSInfo64& i) {                     // free space = hostSDSpace (unlimited: plenty)
+    i.totalBytes = 16000000000ULL; i.usedBytes = hostSDSpace < 0 ? 1000000000ULL : i.totalBytes - (uint64_t)hostSDSpace; return true;
+  }
   Dir openDir(const String& p) { std::string s = p.str(); if (s.empty() || s[0] != '/') s = "/" + s; return Dir(s); }
   bool rename(const char* a, const char* b) { return SD.rename(a, b); }
   bool rename(const String& a, const String& b) { return SD.rename(a.c_str(), b.c_str()); }

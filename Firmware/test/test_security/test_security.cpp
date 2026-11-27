@@ -214,6 +214,20 @@ static void test_card_full_while_unpacking(void){
   }
 }
 
+// After an update: old release files, an abandoned upload and other versions' directories go; the
+// running version's directory, the data logs, the config and other folders stay.
+static void test_release_cleanup(void){
+  auto put = [](const char* p){ auto f = SD.create(p); f->writeAt(0, (const uint8_t*)"x", 1); f->size = 1; };
+  put("/download/03_00_d7.bin"); put("/download/03_00_d8.bin"); put("/download/upload.tmp"); put("/download/notes.txt");
+  put("/03_00_d8/INDEX.HTM"); put("/03_00_d9/INDEX.HTM"); put("/iotawatt/iotalog.log"); put("/graphs/1.txt");
+  SD.mkdir("/download"); SD.mkdir("/03_00_d8"); SD.mkdir("/03_00_d9"); SD.mkdir("/iotawatt"); SD.mkdir("/graphs");
+  TEST_ASSERT_EQUAL_INT(4, releaseCleanup("03_00_d9"));
+  for(const char* gone : {"/download/03_00_d7.bin", "/download/03_00_d8.bin", "/download/upload.tmp", "/03_00_d8/INDEX.HTM"})
+    TEST_ASSERT_FALSE_MESSAGE(SD.exists(gone), gone);
+  for(const char* kept : {"/download/notes.txt", "/03_00_d9/INDEX.HTM", "/iotawatt/iotalog.log", "/graphs/1.txt", "/config.txt"})
+    TEST_ASSERT_TRUE_MESSAGE(SD.exists(kept), kept);
+}
+
 int main(int, char**){
   for(int i = 0; i < 32; i++) testPriv[i] = (uint8_t)(i * 7 + 3);
   Ed25519::derivePublicKey(testPub, testPriv);
@@ -224,6 +238,7 @@ int main(int, char**){
   RUN_TEST(test_bad_lengths_rejected);
   RUN_TEST(test_valid_release_still_unpacks);
   RUN_TEST(test_card_full_while_unpacking);
+  RUN_TEST(test_release_cleanup);
   RUN_TEST(test_local_hmac_accepted_when_allowed);
   RUN_TEST(test_local_hmac_rejected_otherwise);
   RUN_TEST(test_release_key_via_local_path);

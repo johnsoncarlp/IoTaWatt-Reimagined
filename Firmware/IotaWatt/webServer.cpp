@@ -1424,6 +1424,13 @@ static uint32_t uploadSize = 0;
 static const char* uploadError = nullptr;         // why the file part wasn't stored (S16)
 #define UPLOAD_MAX_BYTES 2000000                  // a release: 1 MB firmware + the web UI, with room to spare
 
+        // Room on the SD card for an upload: the file and its unpacked copy (S16). Unknown: go ahead.
+static bool sdHasRoom(uint64_t bytes){
+  fs::FSInfo64 info;
+  if( ! SDFS.info64(info)) return true;
+  return info.totalBytes - info.usedBytes >= bytes;
+}
+
 void handleUpdateUpload(){
   static File uploadFile;
   HTTPUpload& upload = server.upload();
@@ -1437,6 +1444,10 @@ void handleUpdateUpload(){
     if( ! uploadAuthorized) return;
     SD.mkdir("download");
     SD.remove("download/upload.tmp");
+    if( ! sdHasRoom(2 * (uint64_t)UPLOAD_MAX_BYTES)){
+      uploadError = "the SD card is too full (an update needs 4 MB free)";
+      return;
+    }
     uploadFile = SD.open("download/upload.tmp", FILE_WRITE);
   }
   else if( ! uploadAuthorized){
@@ -1524,6 +1535,7 @@ void handleUpdateUploadDone(){
     server.send(500, txtPlain_P, F("Firmware update failed. See the message log."));
     return;
   }
+  SD.remove(path.c_str());                          // installed: the release file isn't needed any more
   log("Updater: firmware %s installed from upload, restarting.", version.c_str());
   server.send(200, txtPlain_P, F("Firmware installed, restarting."));
   delay(1000);

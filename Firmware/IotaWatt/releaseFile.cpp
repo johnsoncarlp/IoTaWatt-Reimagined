@@ -94,6 +94,44 @@ static bool releaseCheck(File& releaseFile, uint32_t bodySize, const char* versi
 
 bool readUpdateKey(uint8_t* key);
 
+/**************************************************************************************************
+ * releaseCleanup(current): after an update is installed (at boot), remove what updates leave on the
+ * SD card: release files in download/ (about 1.2 MB each, kept forever before) and an abandoned
+ * upload, and version directories (NN_NN_xx) other than the running version's (a failed install
+ * left its unpacked files). Nothing else is touched. Returns the number of entries removed.
+ *************************************************************************************************/
+int releaseCleanup(const char* current){
+  String doomed[24];
+  int n = 0;
+  File dir = SD.open("download");
+  if(dir && dir.isDirectory()){
+    File f;
+    while(n < 24 && (f = dir.openNextFile())){
+      String name = f.name();
+      bool isDir = f.isDirectory();
+      f.close();
+      if( ! isDir && (name.endsWith(".bin") || name.equals("upload.tmp"))) doomed[n++] = String("download/") + name;
+    }
+  }
+  if(dir) dir.close();
+  dir = SD.open("/");
+  if(dir){
+    File f;
+    while(n < 24 && (f = dir.openNextFile())){
+      String name = f.name();
+      bool isDir = f.isDirectory();
+      f.close();
+      if(isDir && releaseVersionValid(name.c_str()) && ! name.equals(current)) doomed[n++] = name;
+    }
+    dir.close();
+  }
+  for(int i = 0; i < n; i++){
+    log("Updater: removing %s (left by an earlier update)", doomed[i].c_str());
+    deleteRecursive(doomed[i]);
+  }
+  return n;
+}
+
         // Ed25519 public keys of small order (libsodium's list; the sign bit is ignored). The verifier
         // doesn't reject them, and with one of them a signature can be forged for any release (the
         // identity key {1,0,...} accepts R = identity, S = 0). The release key must not be one (S10).
