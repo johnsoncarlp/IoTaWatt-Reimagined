@@ -557,6 +557,59 @@ static void test_webui_retired_graph_redirects(void){
   TEST_ASSERT_NULL(webuiRedirect("/graph2.htm", false));
 }
 
+// B106: an /edit upload gets exactly one answer: 200 when the file was written, the refusal (403) or
+// 500 when the file couldn't be created, not that and then 200 as well. A broken-off upload leaves the
+// file it was replacing as it was, and no partial copy.
+static std::string sdText(const char* p){
+  auto d = SD.data(p); if( ! d) return "<missing>";
+  std::string c(d->size, 0); d->readAt(0, (uint8_t*)c.data(), d->size); return c;
+}
+static void upload(const char* name, const char* data, bool finish = true){
+  HTTPUpload& u = server.upload();
+  u.filename = name; u.status = UPLOAD_FILE_START; handleFileUpload();
+  if(data){ memcpy(u.buf, data, strlen(data)); u.currentSize = strlen(data); u.status = UPLOAD_FILE_WRITE; handleFileUpload(); }
+  u.status = finish ? UPLOAD_FILE_END : UPLOAD_FILE_ABORTED; handleFileUpload();
+  if(finish) handleUploadDone();
+}
+static void test_upload_answers(void){
+  SD.reset(); hostAuthResult = hostAdminResult = true;
+  auto k = SD.create("/keep.txt"); k->writeAt(0, (const uint8_t*)"old", 3); k->size = 3;
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  upload("/keep.txt", "new");
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_STRING("new", sdText("/keep.txt").c_str());
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  upload("/keep.txt", "partial", false);                         // the connection broke off
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("new", sdText("/keep.txt").c_str(), "an aborted upload lost the file");
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  upload("/config.txt", "{}");                                   // protected
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "a refused upload was answered twice");
+  TEST_ASSERT_EQUAL_INT(403, server.responses.back().code);
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  SD.failCreate = true;
+  upload("/new.txt", "x");
+  SD.failCreate = false;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "a failed upload was answered twice");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(500, server.responses.back().code, "a file that couldn't be created got 200");
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;     // a directory of that name
+  SD.mkdir("/adir");
+  upload("/adir", "x");
+  TEST_ASSERT_EQUAL_INT(500, server.responses.back().code);
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/adir.part"), "the .part was left behind");
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;     // aborted: the core calls no
+  upload("/keep.txt", "x", false);                                       // final handler; the next POST
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;     // without a file still gets 400
+  handleUploadDone();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "a POST without a file after an abort got no answer");
+  TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
+}
+
 // B107: a request for the auth file gets one 403, not 403 and then 404.
 static void test_protected_file_one_answer(void){
   SD.reset(); auto a = SD.create("/iotawatt/auth.txt"); a->writeAt(0, (const uint8_t*)"S", 1); a->size = 1;
@@ -613,6 +666,7 @@ int main(int, char**){
   RUN_TEST(test_feed_list);
   RUN_TEST(test_graphs);
   RUN_TEST(test_graph_lists_survive_bad_files);
+  RUN_TEST(test_upload_answers);
   RUN_TEST(test_protected_file_one_answer);
   RUN_TEST(test_password_not_string);
   RUN_TEST(test_directory_listing);

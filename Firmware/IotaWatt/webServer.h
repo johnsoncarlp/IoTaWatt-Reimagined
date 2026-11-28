@@ -22,6 +22,7 @@ void returnFail(String msg, int code=500);
 bool loadFromSdCard(String path);
 bool loadFromSpiffs(String path, String dataType);
 void handleFileUpload();
+void handleUploadDone();
 void handleSpiffsUpload();
 void deleteRecursive(String path);
 void handleDelete();

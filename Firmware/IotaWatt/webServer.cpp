@@ -274,11 +274,47 @@ bool loadFromSpiffs(String path, String dataType){
   return true;
 }
 
+        // B106: an upload is answered once. A START that refuses (or can't create the file) answers
+        // then; handleUploadDone(), the route's final handler, answers only an upload that was accepted:
+        // 200, or 500 if a write fell short. The file is written as <name>.part and renamed over the
+        // old one at the END, so a broken-off upload leaves the old file as it was.
+
+        // Put the finished .part file in place. The original core's SD wrapper has no rename; the SDFS
+        // underneath it has.
+
+static bool uploadPutInPlace(const char* part, const char* path){
+#if defined(CORE_3_0) || defined(IOTAWATT_HOST_TEST)
+  return SD.rename(part, path);
+#else
+  return SDFS.rename(part, path);
+#endif
+}
+
+static bool uploadAccepted = false;       // this upload's START accepted it; handleUploadDone() answers
+static bool uploadFailed = false;         // a write fell short
+static bool uploadStarted = false;        // a START was seen for this request
+
+void handleUploadDone(){
+  if(uploadAccepted){
+    if(uploadFailed) server.send(500, txtPlain_P, F("Upload failed: the file couldn't be written."));
+    else returnOK();
+  }
+  else if( ! uploadStarted){
+    returnFail("No file", 400);
+  }
+  uploadAccepted = uploadFailed = uploadStarted = false;
+}
+
 void handleFileUpload(){
   trace(T_WEB, 11);
   static File uploadFile;
+  static String partPath;
   HTTPUpload& upload = server.upload();
   trace(T_WEB, 11, upload.status);
+  if(upload.status == UPLOAD_FILE_START){
+    uploadStarted = true;                 // uploadFailed stays: a failed earlier file of this POST counts
+    uploadAccepted = false;
+  }
   if(upload.filename.startsWith(F("/esp_spiffs/"))){
     handleSpiffsUpload();
     return;
@@ -305,32 +341,60 @@ void handleFileUpload(){
         }
       }
     }
-    if(SD.exists((char *)upload.filename.c_str())) SD.remove((char *)upload.filename.c_str());
-    if(uploadFile = SD.open(upload.filename.c_str(), FILE_WRITE)){
-      //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: START, filename: %s\r\n"), upload.filename.c_str());
+    partPath = upload.filename + F(".part");
+    SD.remove(partPath.c_str());
+    if( ! (uploadFile = SD.open(partPath.c_str(), FILE_WRITE))){
+      server.send(500, txtPlain_P, F("Couldn't create the file."));
+      return;
     }
+    uploadAccepted = true;
   } 
   
   else if(upload.status == UPLOAD_FILE_WRITE){
     if(uploadFile) {
-      uploadFile.write(upload.buf, upload.currentSize);
+      if(uploadFile.write(upload.buf, upload.currentSize) != upload.currentSize) uploadFailed = true;
     }
   } 
   
   else if(upload.status == UPLOAD_FILE_END){
     if(uploadFile){
-      if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
-        hashFile(configSHA256, uploadFile);
-        server.sendHeader("X-configSHA256", base64encode(configSHA256, 32));
-        getNewConfig = true;
-      }
       uploadFile.close();
-      //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: END, Size: %d\r\n"), upload.totalSize);
+      if(uploadFailed){
+        SD.remove(partPath.c_str());
+        return;
+      }
+      if(SD.exists(upload.filename.c_str())){
+        File old = SD.open(upload.filename.c_str());
+        bool directory = old && old.isDirectory();
+        if(old) old.close();
+        if(directory){                    // a directory of that name: refuse, keep everything as it was
+          SD.remove(partPath.c_str());
+          uploadFailed = true;
+          return;
+        }
+        SD.remove(upload.filename.c_str());
+      }
+      if( ! uploadPutInPlace(partPath.c_str(), upload.filename.c_str())){
+        SD.remove(partPath.c_str());
+        uploadFailed = true;
+        return;
+      }
+      if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
+        File newConfig = SD.open(upload.filename.c_str());
+        if(newConfig){
+          hashFile(configSHA256, newConfig);
+          newConfig.close();
+          server.sendHeader("X-configSHA256", base64encode(configSHA256, 32));
+          getNewConfig = true;
+        }
+      }
     }
   } else if(upload.status == UPLOAD_FILE_ABORTED){
     if(uploadFile){
       uploadFile.close();
+      SD.remove(partPath.c_str());
     }
+    uploadAccepted = uploadFailed = uploadStarted = false;      // the core calls no final handler after this
     log("WebServer: Upload aborted: %s", upload.filename.c_str());
   }
 }
@@ -340,6 +404,7 @@ void handleSpiffsUpload(){
   HTTPUpload& upload = server.upload();
   if(upload.status == UPLOAD_FILE_START){
     if( ! authenticate(authAdmin)) return;
+    uploadAccepted = true;                // B106: handleUploadDone() answers
     upload.filename.toLowerCase();
     //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: START, filename: %s\r\n"), upload.filename.c_str());
     spiffsWrite(upload.filename.substring(11).c_str(), "", 0);        // Create a null file

@@ -231,7 +231,7 @@ declare_uploaders();
 
  //*************************************** Start the web server ****************************
 
-  server.on(F("/edit"), HTTP_POST, returnOK, handleFileUpload);
+  server.on(F("/edit"), HTTP_POST, handleUploadDone, handleFileUpload);
   server.onNotFound(handleRequest);
   const char * headerkeys[] = {
     "X-configSHA256",
