@@ -2277,7 +2277,7 @@
                     config.inputs[i].cal = config.inputs[i].turns / config.device.burden[i];
                 }
             }
-            writeFile(JSON.stringify(config.device.burden), burdenFileURL, uploadConfig());
+            writeFile(JSON.stringify(config.device.burden), burdenFileURL, uploadConfig);     // B118: after the table, not at the same time
         }
 
         /********************************************************************************************
@@ -3323,7 +3323,7 @@
             }
 
             if (rewrite) {
-                uploadConfig();
+                uploadConfig(undefined, true);   // the automatic rewrite: quiet (a failure would reload and retry forever)
             }
         }
 
@@ -3471,9 +3471,16 @@
             xmlHttp.send();
         }
 
-        function uploadConfig() {
+        // B118: a save the device refuses (401, 403, 503) or that never arrives was ignored: the form
+        // closed as if saved, and this page's copy no longer matched the device. Now it says so and
+        // reloads the device's configuration.
+        function uploadConfig(done, quiet) {
             if (noConfig) return;
-            writeFile(JSON.stringify(config, null, "\t"), configNewURL);
+            writeFile(JSON.stringify(config, null, "\t"), configNewURL, done, quiet ? undefined : function(status) {
+                alert("The configuration was not saved" + (status ? " (the IoTaWatt answered " + status + ")" :
+                      " (no answer from the IoTaWatt)") + ".\nReloading the configuration as it is on the device.");
+                setup();
+            });
         }
 
         function writeFile(fileString, url, responseHandler, failHandler) {
