@@ -192,6 +192,7 @@ private:
     char*       _apiKey;                    // From configuration
     char*       _systemID;                  // From configuration
     int32_t     _revision;                  // Configuration change identifier
+    uint32_t    _integrationsGeneration = 0;    // integrationsGeneration its scripts were built for (B124)
     uint32_t    _beginPosting;              // Earliest date to begin posting as appropriate
     bool        _started;                   // Initialization has been completed
     bool        _stop;                      // Set to stop and idle (_state = stopped) ASAP    

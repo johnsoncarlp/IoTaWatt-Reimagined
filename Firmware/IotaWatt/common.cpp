@@ -173,6 +173,7 @@ uint8_t     maxInputs = 0;                // channel limit based on configured h
 int16_t    *masterPhaseArray = nullptr;   // Single array containing all individual phase shift arrays          
 ScriptSet  *outputs = new ScriptSet();    // -> ScriptSet for output channels
 ScriptSet  *integrations = new ScriptSet(); // -> Scriptset for integrations
+uint32_t   integrationsGeneration = 0;      // changes when the integration list does: scripts hold its indexes (B124)
 
 uint8_t     deviceMajorVersion = 4;       // Default to 4.8
 uint8_t     deviceMinorVersion = 8;                 

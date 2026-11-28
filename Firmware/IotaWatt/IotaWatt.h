@@ -233,6 +233,7 @@ extern IotaLogRecord statRecord;
 
 extern ScriptSet *outputs;
 extern ScriptSet *integrations;
+extern uint32_t integrationsGeneration;
 
 // ****************************** SDWebServer stuff ****************************
 

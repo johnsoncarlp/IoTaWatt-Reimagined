@@ -323,12 +323,25 @@ static void test_stand_in_find(void){
   SD.remove("/find.txt");
 }
 
+// B124: configIntegrators() bumps integrationsGeneration when the list's names or order change (scripts
+// hold indexes into it), and not when it's the same list again.
+static void test_integrations_generation(void){
+  configIntegrators("[{\"name\":\"a\",\"units\":\"Wh\",\"script\":\"@1\"},{\"name\":\"b\",\"units\":\"Wh\",\"script\":\"@1\"}]");
+  uint32_t g = integrationsGeneration;
+  configIntegrators("[{\"name\":\"a\",\"units\":\"Wh\",\"script\":\"@1\"},{\"name\":\"b\",\"units\":\"Wh\",\"script\":\"@1\"}]");
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(g, integrationsGeneration, "the same list changed the generation");
+  configIntegrators("[{\"name\":\"b\",\"units\":\"Wh\",\"script\":\"@1\"}]");     // "a" deleted: b moves to 0
+  TEST_ASSERT_TRUE_MESSAGE(integrationsGeneration != g, "deleting an integration didn't change the generation");
+  configIntegrators("[]");
+}
+
 int main(int, char**){
   for(const char* p : {"../SD/tables.txt", "SD/tables.txt", "../../SD/tables.txt"}){
     std::ifstream f(p); if(f){ std::stringstream ss; ss << f.rdbuf(); tablesText = ss.str(); break; }
   }
   if(tablesText.empty()){ printf("tables.txt not found\n"); return 1; }
   UNITY_BEGIN();
+  RUN_TEST(test_integrations_generation);
   RUN_TEST(test_stand_in_find);
   RUN_TEST(test_full_config);
   RUN_TEST(test_phase_tables);

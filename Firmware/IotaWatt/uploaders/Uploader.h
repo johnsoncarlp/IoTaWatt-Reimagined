@@ -125,6 +125,7 @@ class Uploader
         int16_t _interval;
         int16_t _bulkSend;
         int32_t _revision;
+        uint32_t _integrationsGeneration = 0;   // integrationsGeneration its scripts were built for (B124)
         uint32_t _delayResumeTime;
         states _delayResumeState;
         uint32_t _uploadStartDate;

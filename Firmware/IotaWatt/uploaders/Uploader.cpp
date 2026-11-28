@@ -318,11 +318,12 @@ bool Uploader::config(const char *jsonConfig)
     // If config not changed, return success.
 
     trace(T_uploader, 100);
-    if (_revision == jInt<int32_t>(config["revision"])) 
+    if (_revision == jInt<int32_t>(config["revision"]) && _integrationsGeneration == integrationsGeneration)
     {
-        return true;
+        return true;                        // B124: also rebuilt when the integration list changed
     }
-    _revision = jInt<int32_t>(config["revision"]);
+        // Both are remembered only when the configuration is taken (at the end): one that fails below
+        // (bad URL, no outputs, the derived checks) must be retried, not look unchanged next time.
 
     // parse and validate url
 
@@ -382,13 +383,15 @@ bool Uploader::config(const char *jsonConfig)
 
     if (configCB(config))
     {
-        trace(T_uploader,105);    
+        trace(T_uploader,105);
         if( ! _serviceStarted) {              // not on _state: a second config before the
             trace(T_uploader,105);              // service first ran started a second one (B100)
             serviceBlock *sb = NewService(uploader_dispatch, T_uploader);
             sb->serviceParm = (void *)this;
             _serviceStarted = true;
         }
+        _revision = jInt<int32_t>(config["revision"]);
+        _integrationsGeneration = integrationsGeneration;
         trace(T_uploader,106);
         return true;
     }

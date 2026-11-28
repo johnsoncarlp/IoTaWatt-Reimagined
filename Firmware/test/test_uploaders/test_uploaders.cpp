@@ -425,6 +425,36 @@ static void test_revision_unchanged_is_a_no_op(void){
   delete u;
 }
 
+// B124: scripts refer to an integration by its place in the list. When the integrators change, an
+// uploader whose own section is unchanged (same revision) must still rebuild its scripts.
+static void test_integrations_changed_rebuilds(void){
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(influxV1Config(7).c_str()));
+  integrationsGeneration++;                                     // setConfig: the integration list changed
+  TEST_ASSERT_TRUE(u->config(influxV1Config(7, ",\"database\":\"other\"").c_str()));
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  runUntil(hostServices.back(), 1, 200);
+  TEST_ASSERT_EQUAL_INT(1, hostHttpLog.size());
+  TEST_ASSERT_TRUE_MESSAGE(hostHttpLog[0].body.find("db=other") != std::string::npos, "the uploader kept its old configuration");
+  delete u;
+}
+
+// B124: the revision and the integration generation are remembered only when the configuration is
+// taken. One that fails further down (here a bad URL) used to leave the new generation behind, so the
+// next good configuration looked unchanged and the scripts stayed bound to the old list positions.
+static void test_failed_config_remembers_nothing(void){
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(influxV1Config(7).c_str()));
+  integrationsGeneration++;
+  TEST_ASSERT_FALSE(u->config("{\"revision\":7,\"url\":\"\",\"database\":\"d\",\"postInterval\":10,\"outputs\":[]}"));
+  TEST_ASSERT_TRUE(u->config(influxV1Config(7, ",\"database\":\"other\"").c_str()));
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  runUntil(hostServices.back(), 1, 200);
+  TEST_ASSERT_EQUAL_INT(1, hostHttpLog.size());
+  TEST_ASSERT_TRUE_MESSAGE(hostHttpLog[0].body.find("db=other") != std::string::npos, "the failed configuration kept the new generation");
+  delete u;
+}
+
 static void test_no_wifi_no_requests(void){
   influxDB_uploader* u = new influxDB_uploader;
   TEST_ASSERT_TRUE(u->config(influxV1Config().c_str()));
@@ -587,6 +617,8 @@ int main(int, char**){
   RUN_TEST(test_base_config_validation);
   RUN_TEST(test_invalid_config_end_frees);
   RUN_TEST(test_revision_unchanged_is_a_no_op);
+  RUN_TEST(test_integrations_changed_rebuilds);
+  RUN_TEST(test_failed_config_remembers_nothing);
   RUN_TEST(test_no_wifi_no_requests);
   RUN_TEST(test_status_json);
   RUN_TEST(test_end_frees_everything);

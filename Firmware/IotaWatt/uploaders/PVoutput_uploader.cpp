@@ -749,10 +749,11 @@ bool PVoutput_uploader::config(const char* configObj){
     }
     _end = false;                           // configured again before a pending end() took effect
     trace(T_PVoutput,201);
-    if(_revision == jInt<int32_t>(config["revision"])){
-        return true;
+    if(_revision == jInt<int32_t>(config["revision"]) && _integrationsGeneration == integrationsGeneration){
+        return true;                        // B124: also rebuilt when the integration list changed
     }
     _revision = jInt<int32_t>(config["revision"]);
+    _integrationsGeneration = integrationsGeneration;
     _reload = jBool(config["reload"]);
     if(_reload && _started){
         _restart = true;

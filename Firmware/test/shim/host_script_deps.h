@@ -8,6 +8,7 @@
 inline IotaInputChannel** inputChannel = nullptr;
 inline int maxInputs = 0;
 inline ScriptSet* integrations = nullptr;
+inline uint32_t integrationsGeneration = 0;        // B124: setConfig bumps it when the integration list changes
 
 #ifdef IOTAWATT_HOST_INTEGRATOR                  // test_integrator: the real one (integrator.cpp)
 #include "integrator.h"

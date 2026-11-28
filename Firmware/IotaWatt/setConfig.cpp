@@ -592,6 +592,17 @@ bool configIntegrators(const char* JsonStr){
     newScript = newScript->next();
   }
 
+        // B124: scripts (outputs, uploaders) refer to an integration by its place in the list. If the names
+        // or their order changed, uploaders rebuild their scripts even when their own section didn't.
+
+  Script* a = oldIntegrations->first();
+  Script* b = newIntegrations->first();
+  while(a && b && strcmp(a->name(), b->name()) == 0){
+    a = a->next();
+    b = b->next();
+  }
+  if(a || b) integrationsGeneration++;
+
   delete oldIntegrations;
   delete integrations;
   integrations = newIntegrations;
