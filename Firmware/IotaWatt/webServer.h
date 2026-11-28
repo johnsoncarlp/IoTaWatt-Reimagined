@@ -42,7 +42,6 @@ void handleGraphDelete();
 void sendMsgFile(File &dataFile, int32_t relPos);
 void handlePasswords();
 void handleQuery();
-void handleUpdate();
 void handleWifiChange();
 void handleWifiScan();
 void handleDSTtest();

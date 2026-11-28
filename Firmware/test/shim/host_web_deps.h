@@ -113,7 +113,8 @@ inline float samplePhase(uint8_t, uint8_t, int) { return 1.25f; }
 inline int   sampleCycle(IotaInputChannel*, IotaInputChannel*, int = 0, int = 0) { return hostSampleCycleRc; }
 inline void  getSamples() { server.send(200, "text/plain", "samples"); }
 inline bool  installUpdate(String) { return false; }
-inline bool  unpackUpdate(String) { return false; }
+inline int   hostUnpackCalls = 0;
+inline bool  unpackUpdate(String) { hostUnpackCalls++; return false; }
 #ifndef IOTAWATT_HOST_FEED                         // the real GetFeedData.cpp in its own tests
 inline uint32_t getFeedData() { return 0; }          // GetFeedData.cpp: uint32_t getFeedData()
 #else

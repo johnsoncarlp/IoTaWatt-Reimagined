@@ -2,6 +2,7 @@
 // S20: SD paths SdFat would rewrite (trailing dot or space, "//", "." and ".." components) are refused
 // before any check; the /iotawatt directory can't be deleted. S25: /esp_spiffs/ needs a login. S28: state
 // changes from another site (Sec-Fetch-Site) are refused; read-only requests (Home Assistant's) aren't.
+// S29: no GET /update.
 #include <unity.h>
 #define IOTAWATT_HOST_WEB
 #include "host_web_deps.h"
@@ -202,6 +203,16 @@ static void test_upload_needs_confirmation(void){
   TEST_ASSERT_EQUAL_STRING("<html>", c.c_str());
 }
 
+// S29: GET /update?release= installed a release from /download/ without the local-update checks (an
+// admin password set, a Digest login, the page's header, no older version without asking). It's gone:
+// releases are installed only through POST /update/upload.
+static void test_get_update_gone(void){
+  hostUnpackCalls = 0;
+  put("/download/03_00_d1.bin", "IotaWatt03_00_d1");
+  TEST_ASSERT_NOT_EQUAL(200, call(HTTP_GET, "/update", {{"release", "03_00_d1"}}, true).code);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, hostUnpackCalls, "GET /update unpacked a release");
+}
+
 // Unchanged: read-only requests need no header. These are Home Assistant's (iotawattpy), and the
 // measuring /command actions.
 static void test_read_only_unchanged(void){
@@ -227,5 +238,6 @@ int main(int, char**){
   RUN_TEST(test_scripts_and_typed_urls_unchanged);
   RUN_TEST(test_upload_needs_confirmation);
   RUN_TEST(test_read_only_unchanged);
+  RUN_TEST(test_get_update_gone);
   return UNITY_END();
 }

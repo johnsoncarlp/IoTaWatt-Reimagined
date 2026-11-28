@@ -164,7 +164,6 @@ void handleRequest(){
   if(serverOn(authUser,  F("/nullreq"), HTTP_GET, returnOK)) return;
   if(serverOn(authUser,  F("/query"), HTTP_GET, handleQuery)) return;
   if(serverOn(authAdmin, F("/DSTtest"), HTTP_GET, handleDSTtest)) return;   // a diagnostic, not data
-  if(serverOn(authAdmin, F("/update"), HTTP_GET, handleUpdate)) return;
   if(serverOn(authAdmin, F("/wifi"), HTTP_POST, handleWifiChange)) return;       // control plane (wifiSwitch.h)
   if(serverOn(authAdmin, F("/wifi/scan"), HTTP_GET, handleWifiScan)) return;
 
@@ -1185,28 +1184,6 @@ void handleWifiScan(){
   server.send(200, appJson_P, json);
 }
 
-void handleUpdate(){
-  if( ! server.hasArg(F("release"))){
-    server.send(400, txtPlain_P, F("No release specified."));
-    return;
-  }
-  String release = server.arg(F("release"));
-  if(unpackUpdate(release)){
-    if(installUpdate(release)){
-      log ("Updater: Firmware updated, restarting.");
-      server.send(200, txtPlain_P, F("Firmware updated, restarting."));
-      delay(1000);
-      ESP.restart();
-    }
-    else {
-      server.send(400, txtPlain_P, F("Firmware update failed."));
-    }
-  }
-  else {
-    server.send(400, txtPlain_P, F("Release file not validated."));
-    return;
-  }
-}
   
     
 
