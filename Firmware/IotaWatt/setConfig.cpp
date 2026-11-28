@@ -663,8 +663,10 @@ bool configOutputs(const char* JsonStr){
 
 struct  modelTable {
   char*     model;
-  int16_t   p50_pos;
-  int16_t   p60_pos;
+  int32_t   p50_pos;                    // B126: int16_t wrapped in a file over 32 KB
+  int32_t   p60_pos;
+  int       p50_n;                      // entries counted for it (arrayCopy writes no more)
+  int       p60_n;
   int16_t*  p50_ptr;
   int16_t*  p60_ptr;
 };
@@ -679,7 +681,11 @@ int arraySize(File tableFile){
     return commas + 2;
 }
 
-bool arrayCopy(File tableFile, int16_t** entry){
+        // B126: writes at most capacity entries (arraySize counted them up to the first "]", but the copy
+        // starts at the next "[": with "p50":0],"x":[...] it wrote past the master array), and keeps an
+        // odd number of values (phase, limit, ..., phase) so lookupPhase() stops at the terminator.
+
+bool arrayCopy(File tableFile, int16_t** entry, int capacity){
     char buf[100];
     if( ! tableFile.find('[')){
       return false;
@@ -688,16 +694,17 @@ bool arrayCopy(File tableFile, int16_t** entry){
     int len = tableFile.readBytesUntil(']', buf, sizeof(buf) - 1);   // was 100: buf[len] = 0 wrote past the end
     buf[len] = 0;
     char* pos = buf;
-    while(*pos != 0){
+    int16_t* start = *entry;
+    while(*pos != 0 && count < capacity - 1){
       float num = strtof(pos, &pos);
-      **entry = (num * 100) + 0.5;
-      *entry += 1;
+      start[count++] = (num * 100) + 0.5;
       pos = strchr(pos, ',');
       if(pos == nullptr) break;
       pos++;
     }
-    **entry = 0;
-    *entry += 1;
+    if(count % 2 == 0 && count > 0) count--;   // an even-length array: drop the last (a limit without a phase)
+    start[count] = 0;
+    *entry = start + capacity;                // the space counted for it, used or not
     return true;
 }
 
@@ -721,6 +728,8 @@ bool configMasterPhaseArray(){
         table[t].model = inputChannel[i]->_model;
         table[t].p50_pos = 0;
         table[t].p60_pos = 0;
+        table[t].p50_n = 0;
+        table[t].p60_n = 0;
         table[t].p50_ptr = nullptr;
         table[t].p60_ptr = nullptr;
         models++;
@@ -748,12 +757,14 @@ bool configMasterPhaseArray(){
       int pos = tableFile.position();
       if(tableFile.findUntil("\"p50\":", 6, "}", 1)){
         table[t].p50_pos = tableFile.position();
-        totalEntries += arraySize(tableFile);
+        table[t].p50_n = arraySize(tableFile);
+        totalEntries += table[t].p50_n;
       }
       tableFile.seek(pos);
       if(tableFile.findUntil("\"p60\":", 6, "}", 1)){
         table[t].p60_pos = tableFile.position();
-        totalEntries += arraySize(tableFile);
+        table[t].p60_n = arraySize(tableFile);
+        totalEntries += table[t].p60_n;
       }
     }
   }
@@ -773,14 +784,14 @@ bool configMasterPhaseArray(){
     if(table[t].p50_pos){
       table[t].p50_ptr = nextArray;
       tableFile.seek(table[t].p50_pos);
-      if( ! arrayCopy(tableFile, &nextArray)){
+      if( ! arrayCopy(tableFile, &nextArray, table[t].p50_n)){
         table[t].p50_ptr = nullptr;
       }
     }
     if(table[t].p60_pos){
       table[t].p60_ptr = nextArray;
       tableFile.seek(table[t].p60_pos);
-      if( ! arrayCopy(tableFile, &nextArray)){
+      if( ! arrayCopy(tableFile, &nextArray, table[t].p60_n)){
         table[t].p60_ptr = nullptr;
       }
     }

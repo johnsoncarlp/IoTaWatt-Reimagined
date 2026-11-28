@@ -295,6 +295,23 @@ static void test_tables_array_longer_than_100_chars(void){
   TEST_ASSERT_NOT_NULL(inputChannel[1]->_p60);
 }
 
+// B126: a tables.txt whose "p50": isn't followed by its own array: the size was counted up to the first
+// "]" (2 entries) but the copy took the next "[" (here 30 values) and wrote past the master array. And an
+// even-length array let lookupPhase() read past its end.
+static void test_tables_hostile(void){
+  std::string thirty; for(int i = 0; i < 30; i++) thirty += (i ? "," : "") + std::to_string(i + 1);
+  std::string t = "{\"version\":\"9.9.9\",\"CT\":[{\"model\":\"Odd\",\"p50\":0],\"x\":[" + thirty + "],\"p60\":[1.5,10]}]}";
+  putFile("/tables.txt", t);
+  std::string c = FULL; c.replace(c.find("\"SCT013-000\""), 12, "\"Odd\"");
+  putFile("/config.txt", c);
+  TEST_ASSERT_TRUE(setConfig("config.txt"));                          // ASan: no write past the array
+  int16_t* p60 = inputChannel[1]->_p60;
+  TEST_ASSERT_NOT_NULL(p60);
+  TEST_ASSERT_EQUAL_INT16(150, p60[0]);
+  TEST_ASSERT_EQUAL_INT16_MESSAGE(0, p60[1], "an even-length array must end after an odd number of values");
+  TEST_ASSERT_FLOAT_WITHIN(0.01, 1.5, inputChannel[1]->lookupPhase(p60, 50));
+}
+
 // Saving a config in the web UI reloads it; on an 80 KB device a leak per reload adds up.
 static void test_reload_does_not_leak(void){
   putFile("/config.txt", FULL);
@@ -376,6 +393,7 @@ int main(int, char**){
   RUN_TEST(test_roam_setting);
   RUN_TEST(test_minimal_and_wrong_types);
   RUN_TEST(test_tables_array_longer_than_100_chars);
+  RUN_TEST(test_tables_hostile);
   RUN_TEST(test_reload_does_not_leak);
   RUN_TEST(test_fuzz_mutated_config);
   return UNITY_END();
