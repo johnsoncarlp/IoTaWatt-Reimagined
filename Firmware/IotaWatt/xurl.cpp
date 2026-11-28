@@ -168,6 +168,16 @@ void    xurl::query(const char *_query_){
         }
     }
 
+String  xurl::buildPublic(){
+        String result;
+        result += _method;
+        result += _domain;
+        result += _port;
+        result += _path;
+        result += _query;
+        return result;
+    }
+
 String  xurl::build(){
         String result;
         result += _method;

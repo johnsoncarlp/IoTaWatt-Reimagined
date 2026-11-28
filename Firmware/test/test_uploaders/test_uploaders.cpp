@@ -253,6 +253,21 @@ static void test_influxdb_v1_reconfigured_after_auth_failure(void){
   delete e;
 }
 
+// S35: the "Starting" message logged the URL as configured, user:password@ included: the message log
+// is readable from the web interface (and in support copies). The URL is logged without it.
+static void test_credentials_not_logged(void){
+  std::string cfg = influxV1Config();
+  cfg.replace(cfg.find("http://influx.lan:8086"), 22, "http://alice:s3cretpw@influx.lan:8086");
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(cfg.c_str()));
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  runUntil(hostServices.back(), 1, 200);
+  TEST_ASSERT_TRUE(logged("Starting"));
+  TEST_ASSERT_TRUE(logged("influx.lan:8086"));
+  TEST_ASSERT_FALSE_MESSAGE(logged("s3cretpw"), "the password was written to the message log");
+  delete u;
+}
+
 static void test_influxdb_v1_empty_database_starts_at_log_end(void){
   influxDB_uploader* u = new influxDB_uploader;
   TEST_ASSERT_TRUE(u->config(influxV1Config(1, ",\"begdate\":0").c_str()));
@@ -784,6 +799,7 @@ int main(int, char**){
   RUN_TEST(test_influx_escape_helpers);
   RUN_TEST(test_influxdb_v1_failures_and_retry);
   RUN_TEST(test_influxdb_v1_auth_failure_stops);
+  RUN_TEST(test_credentials_not_logged);
   RUN_TEST(test_influxdb_v1_reconfigured_after_auth_failure);
   RUN_TEST(test_influxdb_v1_empty_database_starts_at_log_end);
   RUN_TEST(test_influxdb_v2_query_and_write);
