@@ -169,6 +169,16 @@ uint32_t PVoutput_uploader::tickCheckSystemService(){
         case OK: {
             trace(T_PVoutput,30);
             _interval = response->parsel(0,15) * 60;
+            if(_interval != 300 && _interval != 600 && _interval != 900){       // B110: 0 divided by zero
+                log("%s: getsystem reply has no valid interval: %.40s", _id, response->peek(40).c_str());
+                delete[] _statusMessage;
+                _statusMessage = charstar(F("getsystem: unexpected reply"));
+                delete response;
+                response = nullptr;
+                _interval = 0;                    // 0: getsystem hasn't succeeded (handle_stopped_s, B64)
+                _state = getSystemService;
+                return UTCtime() + 60;
+            }
             if(response->parsel(2,0)){
                 _donator = true;
             }
@@ -844,6 +854,7 @@ uint32_t    PVresponse::parseul(int section, int item){
 String      PVresponse::parseString(int section, int item){
     char* pointer = parsePointer(section, item);
     String str;
+    if( ! pointer) return str;            // B110: no such item (a short or garbled reply)
     while(*pointer && *pointer != ',' && *pointer != ';'){
         str += *(pointer++);
     }
@@ -869,7 +880,9 @@ String  PVresponse::peek(int length, int offset){
     char* str = new char[length+1];
     memcpy(str, _response+offset, length);
     str[length] = 0;
-    return String(str);
+    String result(str);
+    delete[] str;                         // B110: leaked on every unrecognised reply
+    return result;
 }
 
 size_t  PVresponse::length(){

@@ -11,6 +11,10 @@ extern "C" const char* __asan_default_options() { return "detect_leaks=0"; }
 #include "xurl.cpp"
 #include "splitstr.cpp"
 #include "uploaders/PVoutput_uploader.cpp"
+static long hostArrayNews = 0;                 // live new[] allocations (B110: peek() leaked one per call)
+void* operator new[](size_t n){ hostArrayNews++; void* p = malloc(n ? n : 1); if( ! p) throw std::bad_alloc(); return p; }
+void  operator delete[](void* p) noexcept { if(p){ hostArrayNews--; free(p); } }
+void  operator delete[](void* p, size_t) noexcept { if(p){ hostArrayNews--; free(p); } }
 int hostDeleteUploaderCalls = 0;
 bool delete_uploader(const char*){ hostDeleteUploaderCalls++; return false; }   // registry: PVoutput isn't in it
 
@@ -102,6 +106,67 @@ static void test_start_after_stopped_at_boot(void){
   delete sb;
 }
 
+// B110: PVresponse::peek() (used on every unrecognised reply, e.g. a 401 every minute for a wrong key)
+// leaked its buffer. parseString() on a reply without the item read through a null pointer.
+static void test_response_parsing(void){
+  hostHttpReplies.push_back({401, "Unauthorized 401: Invalid API Key"});
+  asyncHTTPrequest req; req.open("GET", "http://x"); req.send();
+  PVresponse* r = new PVresponse(&req);
+  long before = hostArrayNews;
+  for(int i = 0; i < 10; i++) TEST_ASSERT_EQUAL_STRING("Unauthorized", r->peek(12).c_str());
+  TEST_ASSERT_EQUAL_INT_MESSAGE(before, hostArrayNews, "peek() leaked");
+  TEST_ASSERT_EQUAL_STRING("", r->parseString(0, 3).c_str());            // no such item
+  TEST_ASSERT_EQUAL_UINT32(0, r->parseTime(0, 1));
+  delete r;
+}
+
+// B110: replies too short or garbled (a captive portal, a proxy's error page) must not crash it: an
+// interval of 0 from getsystem divided by zero, a getstatus without a comma read a null pointer.
+static void test_garbled_replies(void){
+  const char* system[] = {"x", "PVOutput System,1000,,,,,,,,,,,,,,0;;1", "PVOutput System", ""};
+  for(const char* sys : system){
+    setUp();
+    PVoutput = new PVoutput_uploader();
+    TEST_ASSERT_TRUE(PVoutput->config(CFG));
+    serviceBlock* sb = hostServices.back();
+    hostHttpReplies.push_back({200, sys});
+    hostHttpReplies.push_back({200, "PVOutput System,1000,,,,,,,,,,,,,,5;;1"});
+    hostHttpReplies.push_back({200, "20261123"});                       // no time
+    for(int i = 0; i < 10; i++) hostHttpReplies.push_back({200, "1"});
+    runSteps(sb, 300);
+    PVoutput->end();
+    for(int i = 0; i < 400 && PVoutput; i++) runSteps(sb, 1);
+    TEST_ASSERT_NULL_MESSAGE(PVoutput, sys);
+    delete sb;
+  }
+}
+
+// B110 (review): after a garbled getsystem the interval stays 0 (getsystem hasn't succeeded), so a stop
+// and start asks getsystem again instead of resuming uploads with a made-up interval (B64's resume).
+static void test_garbled_getsystem_then_restart(void){
+  PVoutput = new PVoutput_uploader();
+  TEST_ASSERT_TRUE(PVoutput->config(CFG));
+  serviceBlock* sb = hostServices.back();
+  hostHttpReplies.push_back({200, "x"});
+  runSteps(sb, 20);
+  TEST_ASSERT_TRUE(hostHttpLog.size() >= 1);
+  std::string stopped = std::string(CFG); stopped.insert(stopped.size() - 1, ",\"stop\":true");
+  stopped.replace(stopped.find("\"revision\":1"), 12, "\"revision\":2");
+  TEST_ASSERT_TRUE(PVoutput->config(stopped.c_str()));
+  hostUTC += 120; runSteps(sb, 50);
+  std::string started = std::string(CFG); started.replace(started.find("\"revision\":1"), 12, "\"revision\":3");
+  TEST_ASSERT_TRUE(PVoutput->config(started.c_str()));
+  size_t n0 = hostHttpLog.size();
+  hostHttpReplies.push_back({200, "PVOutput System,1000,,,,,,,,,,,,,,5;;1"});
+  hostHttpReplies.push_back({200, "20261123,02:00,100,100"});
+  hostUTC += 120; runSteps(sb, 100);
+  TEST_ASSERT_TRUE(hostHttpLog.size() > n0);
+  TEST_ASSERT_TRUE_MESSAGE(hostHttpLog[n0].url.find("getsystem") != std::string::npos, hostHttpLog[n0].url.c_str());
+  PVoutput->end();
+  for(int i = 0; i < 400 && PVoutput; i++) runSteps(sb, 1);
+  delete sb;
+}
+
 // Bad configurations are rejected without crashing (each a fresh instance).
 static void test_bad_configs(void){
   const char* bad[] = {"", "{", "[]", "{\"apikey\":5}", "{\"systemid\":\"1\"}",
@@ -132,5 +197,8 @@ int main(int, char**){
   RUN_TEST(test_readd_before_stop_keeps_running);
   RUN_TEST(test_start_after_stopped_at_boot);
   RUN_TEST(test_bad_configs);
+  RUN_TEST(test_response_parsing);
+  RUN_TEST(test_garbled_replies);
+  RUN_TEST(test_garbled_getsystem_then_restart);
   return UNITY_END();
 }
