@@ -105,6 +105,11 @@ uint32_t influxDB_uploader::handle_checkQuery_s(){
     }
     
     trace(T_influx1,37);
+    if( ! _script){                       // B114: the configuration changed during the query: start over
+        _lastSent = 0;                    // from the new outputs only
+        _state = query_s;
+        return 1;
+    }
     _script = _script->next();
     if(_script){
         _state = query_s;

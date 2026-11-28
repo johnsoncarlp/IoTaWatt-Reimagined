@@ -366,8 +366,9 @@ bool Uploader::config(const char *jsonConfig)
     trace(T_uploader,101);
     delete _outputs;
     _outputs = nullptr;                     // a config without outputs leaves none, not a freed one (B65)
+    _script = nullptr;                      // B114: it pointed into the old outputs
     JsonVariant var = config["outputs"];
-    if( ! var.isNull()){
+    if(var.is<JsonArray>() && var.as<JsonArray>().size()){      // B114: an empty list crashed the query
         trace(T_uploader,102);
         _outputs = new ScriptSet(var.as<JsonArray>());
     }

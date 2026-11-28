@@ -195,6 +195,27 @@ static void test_influxdb_v1_auth_failure_stops(void){
   delete u;
 }
 
+// B114: after a 401 stopped it, saving the corrected configuration rebuilt the output scripts while the
+// uploader still pointed at the old (freed) one, and the next query read it. An empty outputs list
+// crashed the first query (no script at all): it's refused now, like a missing one.
+static void test_influxdb_v1_reconfigured_after_auth_failure(void){
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(influxV1Config().c_str()));
+  hostHttpReplies.push_back({401, ""});
+  runUntil(hostServices.back(), 2, 200);
+  TEST_ASSERT_EQUAL_INT(1, hostHttpLog.size());
+  TEST_ASSERT_TRUE(u->config(influxV1Config(2).c_str()));      // the password fixed: a new revision
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  runUntil(hostServices.back(), 2, 300);
+  TEST_ASSERT_EQUAL_INT(2, hostHttpLog.size());
+  TEST_ASSERT_TRUE(hostHttpLog[1].body.find("Main") != std::string::npos);
+  delete u;
+  influxDB_uploader* e = new influxDB_uploader;
+  std::string empty = influxV1Config(); empty.replace(empty.find("\"outputs\":"), std::string::npos, "\"outputs\":[]}");
+  TEST_ASSERT_FALSE_MESSAGE(e->config(empty.c_str()), "an empty outputs list was accepted");
+  delete e;
+}
+
 static void test_influxdb_v1_empty_database_starts_at_log_end(void){
   influxDB_uploader* u = new influxDB_uploader;
   TEST_ASSERT_TRUE(u->config(influxV1Config(1, ",\"begdate\":0").c_str()));
@@ -555,6 +576,7 @@ int main(int, char**){
   RUN_TEST(test_influx_escape_helpers);
   RUN_TEST(test_influxdb_v1_failures_and_retry);
   RUN_TEST(test_influxdb_v1_auth_failure_stops);
+  RUN_TEST(test_influxdb_v1_reconfigured_after_auth_failure);
   RUN_TEST(test_influxdb_v1_empty_database_starts_at_log_end);
   RUN_TEST(test_influxdb_v2_query_and_write);
   RUN_TEST(test_influxdb_v2_rate_limited);
