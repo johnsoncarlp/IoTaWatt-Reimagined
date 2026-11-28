@@ -401,8 +401,23 @@ void IotaLog::dumpFile(){
 	uint32_t endKey = recordKey.UNIXtime;
 	uint32_t endSerial = recordKey.serial;
 	uint32_t filePos = 0;
+			// B111: the dump yields (a year's log is millions of records: without yields the watchdog
+			// restarted the device before the damaged log was deleted, and it booted into it again), and
+			// stops after DUMP_MAX_LINES discontinuities or DUMP_MAX_MS.
+	const int DUMP_MAX_LINES = 100;
+	const uint32_t DUMP_MAX_MS = 60000;
+	int lines = 0;
+	uint32_t started = millis();
   	do {
 		filePos += _recordSize;
+		if((filePos / _recordSize) % 256 == 0){
+			yield();
+			if(millis() - started > DUMP_MAX_MS){
+				logDiag = SD.open(diagPath, FILE_WRITE);
+				if(logDiag){ logDiag.printf_P(PSTR("Dump stopped after %u ms\r\n"), DUMP_MAX_MS); logDiag.close(); }
+				break;
+			}
+		}
 		IotaFile.seek(filePos);
 		IotaFile.read((uint8_t*)&recordKey,sizeof(recordKey));
 		if(recordKey.UNIXtime - endKey != _interval || recordKey.serial - endSerial != 1 || filePos >= _fileSize){
@@ -417,6 +432,12 @@ void IotaLog::dumpFile(){
 			}
 			begKey = recordKey.UNIXtime;
 			begSerial = recordKey.serial;
+			yield();                          // each line opens and closes the file: tens of ms on a card
+			if(++lines >= DUMP_MAX_LINES){
+				logDiag = SD.open(diagPath, FILE_WRITE);
+				if(logDiag){ logDiag.printf_P(PSTR("Dump stopped after %d lines\r\n"), lines); logDiag.close(); }
+				break;
+			}
 		}
 		endKey = recordKey.UNIXtime;
 		endSerial = recordKey.serial;

@@ -270,6 +270,45 @@ static void test_reopen_does_not_leak_path(void){
   TEST_ASSERT_TRUE_MESSAGE(after <= before + 64, "heap grew over 100 reopen cycles");
 }
 
+// B111: a badly damaged log (every record out of sequence, as after a zeroed or torn area) is dumped
+// with yields and at most a bounded number of lines, so the dump can't trip the watchdog before the
+// log is deleted (the device then restarted into the same damaged log, forever).
+static void test_damaged_dump_bounded(void){
+  {
+    IotaLog log(RS, 5, 1, 0);
+    log.begin(PATH);
+    for(int i = 0; i < 4000; i++) put(log, T0 + 5 * i);
+    log.end();
+  }
+  for(int i = 1; i < 4000; i += 2){ int32_t bogus = 1000000 + 7 * i; SD.data(PATH)->writeAt(i * RS + 4, (const uint8_t*)&bogus, 4); }
+  hostYields = 0;
+  IotaLog again(RS, 5, 1, 0);
+  again.begin(PATH);
+  again.end();
+  TEST_ASSERT_EQUAL_INT(1, ESP.restarts);
+  TEST_ASSERT_FALSE(SD.exists(PATH));
+  auto d = SD.data("/iotaWatt/logDiag.txt"); TEST_ASSERT_NOT_NULL(d);
+  std::string c(d->size, 0); d->readAt(0, (uint8_t*)c.data(), d->size);
+  int lines = 0; for(char ch : c) lines += ch == '\n';
+  TEST_ASSERT_TRUE_MESSAGE(lines <= 110, "the diagnostic dump wrote a line for every discontinuity");
+  TEST_ASSERT_TRUE_MESSAGE(hostYields >= lines - 5, "the dump didn't yield after each diagnostic line");
+
+  ESP.restarts = 0; SD.reset();                                // a long log with one bad record at its end
+  {
+    IotaLog log(RS, 5, 1, 0);
+    log.begin(PATH);
+    for(int i = 0; i < 15000; i++) put(log, T0 + 5 * i);   // under a day: no wrap
+    log.end();
+  }
+  int32_t bogus = 9999999; SD.data(PATH)->writeAt(14999 * RS + 4, (const uint8_t*)&bogus, 4);
+  hostYields = 0;
+  IotaLog third(RS, 5, 1, 0);
+  third.begin(PATH);
+  third.end();
+  TEST_ASSERT_EQUAL_INT(1, ESP.restarts);
+  TEST_ASSERT_TRUE_MESSAGE(hostYields >= 15000 / 256 - 1, "the dump didn't yield while reading the log");
+}
+
 int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_new_log_is_empty);
@@ -280,6 +319,7 @@ int main(int, char**){
   RUN_TEST(test_reopen_reconstructs_state);
   RUN_TEST(test_write_cache_matches_direct_writes);
   RUN_TEST(test_damaged_file_is_detected);
+  RUN_TEST(test_damaged_dump_bounded);
   RUN_TEST(test_truncated_file_does_not_crash);
   RUN_TEST(test_fuzz_random_workload);
   RUN_TEST(test_huge_wrapped_log_over_2GB);
