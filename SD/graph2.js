@@ -1191,7 +1191,6 @@ function build_CSV() {
 //********************************************************************************************
 
 byId("graph-select").addEventListener("change", function() {
-  loading = true;
   var name = this.value;
 
   byId("graph-name").value = name;
@@ -1205,6 +1204,7 @@ byId("graph-select").addEventListener("change", function() {
     return;
   }
 
+  loading = true;                         // B117: only once a graph is really being loaded (it stayed set)
   if (savedgraphs[index].legacy) {
     byId("graph-name").value = savedgraphs[index].legacy.name;
     applyContext(legacyContext(savedgraphs[index].legacy));
@@ -1213,7 +1213,8 @@ byId("graph-select").addEventListener("change", function() {
     return;
   }
 
-  requestJSON("GET", path + "/graphs/" + savedgraphs[index].id, null, function(result) { applyContext(result); });
+  requestJSON("GET", path + "/graphs/" + savedgraphs[index].id, null, function(result) { applyContext(result); },
+              function() { loading = false; showError("Couldn't load the graph " + name + "."); });
 });
 
 function applyContext(context) {
@@ -1276,13 +1277,13 @@ byId("graph-save").addEventListener("click", function() {
       context.yaxes.push({ unit: units[u].unit, min: units[u].min, max: units[u].max });
     }
   }
-  // The body as before: "data=" and the JSON, not URL-encoded (what the device has always received).
-  requestJSON("POST", path + "/graph/create", "data=" + JSON.stringify(context), function(result) {
-    if (!result.success) alert("ERROR: " + result.message);
+  // B117: URL-encoded (the device decodes form fields): raw, a "&" in a name cut the JSON short and a
+  // "+" became a space. The list is reloaded when the save is done, then the saved graph selected.
+  requestJSON("POST", path + "/graph/create", "data=" + encodeURIComponent(JSON.stringify(context)), function(result) {
+    if (!result.success) { showError("Not saved: " + result.message); return; }
     setShown(byId("graph-delete"), true);
-  });
-  graph_load_savedgraphs();
-  byId("graph-select").value = name;
+    graph_load_savedgraphs(function() { byId("graph-select").value = name; });
+  }, function(x) { showError("Not saved: " + name + (x ? " (" + (x.responseText || x.status) + ")" : "")); });
 });
 
 byId("graph-name").addEventListener("keyup", function() {
@@ -1301,15 +1302,23 @@ byId("graph-name").addEventListener("keyup", function() {
   setShown(byId("graph-save"), true);
 });
 
+// B117: a Graph+ graph of that name is deleted, not also the original Graph page's graph it was saved
+// from (same name); with no Graph+ graph of that name, the original is.
 byId("graph-delete").addEventListener("click", function() {
   var name = byId("graph-name").value;
+  var match = null;
   for (var z in savedgraphs) {
-    if (savedgraphs[z].name == name || (savedgraphs[z].legacy && savedgraphs[z].legacy.name == name)) {
-      graph_delete(savedgraphs[z].id);
-      byId("graph-name").value = "";
-      setShown(byId("graph-delete"), false);
+    if (!savedgraphs[z].legacy && savedgraphs[z].name == name) { match = savedgraphs[z]; break; }
+  }
+  if (!match) {
+    for (var y in savedgraphs) {
+      if (savedgraphs[y].legacy && savedgraphs[y].legacy.name == name) { match = savedgraphs[y]; break; }
     }
   }
+  if (!match) return;
+  graph_delete(match.id);
+  byId("graph-name").value = "";
+  setShown(byId("graph-delete"), false);
 });
 
 function graph_load_savedgraphs(callback) {
@@ -1364,10 +1373,10 @@ function legacyContext(g) {
 }
 
 function graph_delete(id) {
-  requestJSON("POST", path + "/graph/delete", "id=" + id, function(result) {
-    if (!result.success) alert("ERROR: " + result.message);
-  });
-  graph_load_savedgraphs();
+  requestJSON("POST", path + "/graph/delete", "id=" + encodeURIComponent(id), function(result) {
+    if (!result.success) showError("Not deleted: " + result.message);
+    graph_load_savedgraphs();                 // when the delete is done (B117)
+  }, function(x) { showError("Not deleted" + (x ? " (" + (x.responseText || x.status) + ")" : "")); });
 }
 
 //********************************************************************************************
