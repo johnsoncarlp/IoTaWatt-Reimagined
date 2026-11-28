@@ -32,7 +32,8 @@ static JsonDocument lastJson(int expectCode = 200){
   TEST_ASSERT_FALSE(server.responses.empty());
   const HostResponse& r = server.responses.back();
   TEST_ASSERT_EQUAL_INT_MESSAGE(expectCode, r.code, r.body.c_str());
-  JsonDocument d; TEST_ASSERT_FALSE_MESSAGE(deserializeJson(d, r.body), r.body.c_str());
+  const std::string& body = r.body.empty() ? server.content : r.body;     // streamed replies go to content
+  JsonDocument d; TEST_ASSERT_FALSE_MESSAGE(deserializeJson(d, body), body.c_str());
   return d;
 }
 static void request(std::initializer_list<std::pair<const char*, std::string>> a){
@@ -213,7 +214,36 @@ static void test_graphs(void){
   TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);            // B11: no name
   request({{"id", id + ".txt"}}); handleGraphDelete();             // the UI sends back the listed id
   request({}); handleGraphGetallplus();
-  TEST_ASSERT_EQUAL_STRING("[]", server.responses.back().body.c_str());
+  TEST_ASSERT_EQUAL_INT(0, lastJson().size());
+}
+
+// S32: the lists are streamed, not built in one String, and a graph file too big to be a real graph
+// (one put there with /edit) is left out, not read whole into the heap. A name with a quote is escaped.
+static void test_graph_lists_bounded(void){
+  SD.reset(); SD.mkdir("graphs");
+  request({{"data", "{\"name\":\"Say \\\"hi\\\"\",\"units\":\"Watts\"}"}}); handleGraphCreate();
+  request({{"data", "{\"name\":\"Classic\",\"start\":\"d\"}"}}); handleGraphCreate();
+  std::string big = "{\"name\":\"Big\",\"start\":\"d\",\"pad\":\"" + std::string(40000, 'x') + "\"}";
+  auto f = SD.create("/graphs/big.txt"); f->writeAt(0, (const uint8_t*)big.data(), big.size()); f->size = big.size();
+  request({}); handleGraphGetallplus();
+  JsonDocument plus = lastJson();
+  TEST_ASSERT_EQUAL_INT(1, plus.size());
+  TEST_ASSERT_EQUAL_STRING("Say \"hi\"", plus[0]["name"].as<const char*>());
+  request({}); handleGraphGetall();
+  JsonDocument all = lastJson();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, all.size(), "the oversized graph file was listed");
+  TEST_ASSERT_EQUAL_STRING("Classic", all[0]["name"].as<const char*>());
+  TEST_ASSERT_TRUE_MESSAGE(server.responses.back().body.empty(), "the list was built in one String, not streamed");
+
+  hostReadFail = true;                                           // a card read error: an empty list, no
+  request({}); handleGraphGetallplus();                          // write before the buffer (ASan)
+  request({}); handleGraphGetall();
+  hostReadFail = false;
+  TEST_ASSERT_EQUAL_INT(0, lastJson().size());
+
+  std::string huge = "{\"name\":\"Huge\",\"pad\":\"" + std::string(9000, 'x') + "\"}";
+  request({{"data", huge}}); handleGraphCreate();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(413, server.responses.back().code, "a graph too big to be listed was saved");
 }
 
 // B53: bad files in /graphs (empty, a few bytes, not JSON) must not crash either list.
@@ -848,6 +878,7 @@ int main(int, char**){
   RUN_TEST(test_upload_without_file_challenges_first);
   RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_config_upload_from_another_device);
+  RUN_TEST(test_graph_lists_bounded);
   RUN_TEST(test_upload_answers);
   RUN_TEST(test_protected_file_one_answer);
   RUN_TEST(test_password_not_string);

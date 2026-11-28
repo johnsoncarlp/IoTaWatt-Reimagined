@@ -4,7 +4,10 @@
 #include "IotaWatt.h"
 #endif
 
+#include <new>
 #define graphDir "graphs"
+#define GRAPH_FILE_MAX 8192            // S32: bigger than any graph the pages save
+#define GRAPH_CHUNK    1024
 String hashName(const char* name);
 
 void handleGraphCreate(){
@@ -21,6 +24,10 @@ void handleGraphCreate(){
   }
   
   trace(T_uploadGraph,11);
+  if(server.arg("data").length() > GRAPH_FILE_MAX){       // S32: the lists skip bigger files
+    server.send(413, txtPlain_P, F("Graph too large."));
+    return;
+  }
   JsonDocument Json;
   DeserializationError jsonError = deserializeJson(Json, server.arg("data"));
   JsonObject graph = Json.as<JsonObject>();
@@ -73,24 +80,44 @@ void handleGraphDelete(){
         // Send a JSON array built from the files in the graph directory: list() is called with each
         // file's contents (null-terminated) and appends its entry, if any, to response.
 
-static void sendGraphList(std::function<void(File& file, char* contents, uint32_t size, String& response)> list){
+        // S32: the list is streamed in chunks (each entry is appended to response, which is sent when it
+        // passes GRAPH_CHUNK), not built whole: a dozen graphs, or one big file, ran the heap out. A file
+        // bigger than any graph the pages save is skipped, and so is one whose buffer can't be had.
+
+
+static void sendGraphList(std::function<bool(File& file, char* contents, uint32_t size, String& response)> list){
   File directory = SD.open(graphDir);
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, appJson_P, "");
   String response = "[";
+  bool first = true;
   if(directory && directory.isDirectory()){
     File graphFile;
     while((graphFile = directory.openNextFile())){
+      yield();                            // skipped files send nothing: keep the watchdog fed
       uint32_t fileSize = graphFile.size();
-      char* bufr = new char[fileSize + 1];
-      graphFile.read((uint8_t*)bufr, fileSize);
-      bufr[fileSize] = 0;
-      list(graphFile, bufr, fileSize, response);
-      delete[] bufr;
+      char* bufr = fileSize <= GRAPH_FILE_MAX ? new (std::nothrow) char[fileSize + 1] : nullptr;
+      if(bufr){
+        int got = graphFile.read((uint8_t*)bufr, fileSize);
+        fileSize = got > 0 ? got : 0;     // -1 on a card read error
+        bufr[fileSize] = 0;
+        unsigned int before = response.length();
+        if( ! first) response += ',';
+        if(list(graphFile, bufr, fileSize, response)) first = false;
+        else response.remove(before);     // nothing listed: drop the comma
+        delete[] bufr;
+      }
       graphFile.close();
+      if(response.length() >= GRAPH_CHUNK){
+        server.sendContent(response);
+        response = "";
+      }
     }
   }
   if(directory) directory.close();
   response += ']';
-  server.send(200, appJson_P, response);
+  server.sendContent(response);
+  server.sendContent("");
 }
 
 static void addGraphId(String& response, File& file){
@@ -103,12 +130,14 @@ static void addGraphId(String& response, File& file){
 
 void handleGraphGetall(){
   sendGraphList([](File& file, char* contents, uint32_t size, String& response){
-    if(size < 10) return;                       // too short to hold "start"
+    if(size < 10) return false;                 // too short to hold "start"
     contents[size - 1] = 0;                     // drop the closing brace, addGraphId puts it back
-    if( ! strstr(contents, "\"start\"")) return;
-    if( ! response.endsWith("[")) response += ',';
-    response += contents;
+    if( ! strstr(contents, "\"start\"")) return false;
+    server.sendContent(response);               // the graph itself straight from its buffer: no second copy
+    response = "";
+    server.sendContent(contents, strlen(contents));
     addGraphId(response, file);
+    return true;
   });
 }
 
@@ -116,15 +145,20 @@ void handleGraphGetall(){
 
 void handleGraphGetallplus(){
   sendGraphList([](File& file, char* contents, uint32_t size, String& response){
+    JsonDocument filter;                        // only what the list needs: a small document
+    filter["name"] = true;
+    filter["start"] = true;
     JsonDocument Json;
-    DeserializationError jsonError = deserializeJson(Json, contents);
+    DeserializationError jsonError = deserializeJson(Json, contents, DeserializationOption::Filter(filter));
     JsonObject graph = Json.as<JsonObject>();
-    if(jsonError || graph.isNull() || ! graph[F("start")].isNull()) return;
-    if( ! response.endsWith("[")) response += ',';
-    response += "{\"name\":\"";
-    response += graph[F("name")].as<const char*>();
-    response += '"';
+    if(jsonError || graph.isNull() || ! graph[F("start")].isNull()) return false;
+    if( ! graph[F("name")].is<const char*>()) return false;
+    response += "{\"name\":";
+    String name;
+    serializeJson(graph[F("name")], name);                // S32: escaped (a '"' in a name broke the list)
+    response += name;
     addGraphId(response, file);
+    return true;
   });
 }
 

@@ -61,6 +61,7 @@ struct HostFileData {
   }
 };
 
+inline bool hostReadFail = false;                   // File::read() fails (-1) while set
 class File;
 inline int64_t hostSDSpace = -1;                  // bytes the card can still take; -1 = unlimited (a full card)
 struct HostDirEntry { std::string name; bool isDir; };
@@ -76,6 +77,7 @@ class File {
   explicit operator bool() const { return (bool)_d || _isDir; }
   int read() { uint8_t b; return read(&b, 1) == 1 ? b : -1; }
   int read(uint8_t* buf, size_t len) {
+    if (hostReadFail) return -1;                    // a card read error, as SDFS reports it
     if (!_d || _pos >= _d->size) return 0;
     size_t n = std::min<uint64_t>(len, _d->size - _pos);
     _d->readAt(_pos, buf, n); _pos += n; return (int)n;
