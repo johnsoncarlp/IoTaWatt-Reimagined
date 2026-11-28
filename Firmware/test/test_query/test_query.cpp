@@ -215,6 +215,22 @@ static void test_fuzz_random_arguments(void){
   }
 }
 
+// B120: group=1s..4s (the suffix skipped the multiple-of-5 check) gave a row and an unterminated array:
+// refused now, like group=3. begin=YYYY-MM was a month late (the month was adjusted only with -DD).
+static void test_group_and_month_parsing(void){
+  for(const char* g : {"1s", "2s", "3s", "4s", "7s"}){
+    std::string r = query({{"select", "[time,Main.watts]"}, {"begin", U(T0)}, {"end", U(T0 + 60)}, {"group", g}, {"format", "json"}}, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.find("FAIL:") == 0, g);
+  }
+  query({{"select", "[time,Main.watts]"}, {"begin", U(T0)}, {"end", U(T0 + 60)}, {"group", "10s"}, {"format", "json"}});
+  std::string m = query({{"select", "[time.utc.unix]"}, {"begin", "2026-11"}, {"end", "2026-11-01T00:10:00Z"}, {"group", "5m"},
+                         {"format", "json"}});
+  JsonDocument d; TEST_ASSERT_FALSE(deserializeJson(d, m));
+  TEST_ASSERT_TRUE(d.size() > 0);
+  struct tm want{}; want.tm_year = 2026 - 1900; want.tm_mon = 10; want.tm_mday = 1;
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE((uint32_t)timegm(&want), d[0][0].as<uint32_t>(), "begin=2026-11 isn't 1 Nov 2026");
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();                        // mktime() as on the device (no TZ: UTC)
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -234,6 +250,7 @@ int main(int, char**){
   RUN_TEST(test_limit_marker);
   RUN_TEST(test_time_budget);
   RUN_TEST(test_missing_data_modes);
+  RUN_TEST(test_group_and_month_parsing);
   RUN_TEST(test_show_series);
   RUN_TEST(test_invalid_requests);
   RUN_TEST(test_groups_always_advance);

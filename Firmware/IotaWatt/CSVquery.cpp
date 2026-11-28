@@ -134,6 +134,10 @@ bool    CSVquery::parseGroup(){
         for(int i = 0; i < 7 && unit < 0; i++){
             if(pgm_read_byte(suffixes + i) == last) unit = i;
         }
+        if(unit == tUnitsSeconds && _groupMult % 5 != 0){       // B120: 1s..4s gave an unterminated array
+            _failReason = F("Invalid group");
+            return false;
+        }
         if(unit >= 0) _groupUnits = (tUnits)unit;
         else if(_groupMult > 0 && _groupMult % 5 == 0) _groupUnits = tUnitsSeconds;
         else {
@@ -789,8 +793,9 @@ time_t  CSVquery::parseTimeArg(String timeArg){
         _tm->tm_year = year - 1900;
         if(*(ptr++) == '-'){
             _tm->tm_mon = parseInt(&ptr);
-            if(_tm->tm_mon >= 1 && _tm->tm_mon <=12 && *(ptr++) == '-'){
-                _tm->tm_mon--;
+            bool month = _tm->tm_mon >= 1 && _tm->tm_mon <= 12;
+            if(month) _tm->tm_mon--;                         // B120: also for YYYY-MM (it was a month late)
+            if(month && *(ptr++) == '-'){
                 _tm->tm_mday = parseInt(&ptr);
                 if(_tm->tm_mday >= 1 && _tm->tm_mday <=31 && *(ptr++) == 'T'){
                     _tm->tm_hour = parseInt(&ptr);

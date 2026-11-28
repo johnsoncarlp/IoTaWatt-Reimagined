@@ -73,6 +73,9 @@ a query is ended after 60 seconds, so it can't stall the device: the response th
 ``"limit":<time>`` and ``"timeout":true`` (JSON with ``header=yes``) or with
 ``Limit exceeded at <time> (time limit)`` (CSV), and the client continues from that time. A JSON
 query without a header can't carry that marker, so it is cut off instead (the client sees an error).
+``group`` is at least 5 seconds (``10s``, ``1m``, ...): ``group=1s`` … ``group=4s`` are refused with
+``400``, as ``group=3`` always was. They used to answer ``200`` with one row and an unterminated
+array.
 
 /feed/list.json and /feed/data.json
 ...................................
