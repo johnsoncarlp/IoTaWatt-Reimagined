@@ -146,3 +146,4 @@ class PVoutput_uploader {
 };
 inline PVoutput_uploader* PVoutput = nullptr;
 inline int logReadKey(IotaLogRecord* r) { return Current_log.readKey(r); }   // history log not open
+inline uint32_t logFirstKey() { return Current_log.firstKey(); }

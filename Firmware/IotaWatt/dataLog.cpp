@@ -270,6 +270,14 @@ void dataLogWDT(){
  *  
  * ***************************************************************************/
 
+        // The first key logReadKey() has data for: the history log's when it's open and older (S34).
+
+uint32_t logFirstKey(){
+  uint32_t first = Current_log.firstKey();
+  if(History_log.isOpen() && History_log.firstKey() && History_log.firstKey() < first) first = History_log.firstKey();
+  return first;
+}
+
 uint32_t logReadKey(IotaLogRecord* callerRecord) {
   uint32_t key = callerRecord->UNIXtime;
 

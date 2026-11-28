@@ -241,6 +241,22 @@ static void test_column_count_bounded(void){
   query({{"select", ok}, {"begin", U(T0)}, {"end", U(T0 + 3600)}, {"group", "1h"}});
 }
 
+// S34: missing=skip over a long range with no data (years before the log) writes nothing for a long
+// time: the loop must yield so the watchdog doesn't restart the device.
+static void test_skip_over_empty_range_yields(void){
+  // Day groups (variable length) are read through, yielding every 256: 8 years before the log.
+  hostYields = 0;
+  query({{"select", "[time,Main.watts]"}, {"begin", U(T0 - 8 * 365 * 86400)}, {"end", U(T0 + 86400)}, {"group", "1d"},
+         {"missing", "skip"}, {"format", "json"}});
+  TEST_ASSERT_TRUE_MESSAGE(hostYields >= 8 * 365 / 256 - 1, "the query skipped years of groups without yielding");
+  // Fixed-length groups jump to the first record: the same output as starting there, and fast.
+  std::string early = query({{"select", "[time.utc.unix,Main.watts]"}, {"begin", U(T0 - 3 * 365 * 86400 + 5)}, {"end", U(T0 + 600)},
+                             {"group", "5s"}, {"missing", "skip"}, {"format", "json"}});
+  std::string atLog = query({{"select", "[time.utc.unix,Main.watts]"}, {"begin", U(T0)}, {"end", U(T0 + 600)},
+                             {"group", "5s"}, {"missing", "skip"}, {"format", "json"}});
+  TEST_ASSERT_EQUAL_STRING(atLog.c_str(), early.c_str());
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();                        // mktime() as on the device (no TZ: UTC)
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -262,6 +278,7 @@ int main(int, char**){
   RUN_TEST(test_missing_data_modes);
   RUN_TEST(test_group_and_month_parsing);
   RUN_TEST(test_column_count_bounded);
+  RUN_TEST(test_skip_over_empty_range_yields);
   RUN_TEST(test_show_series);
   RUN_TEST(test_invalid_requests);
   RUN_TEST(test_groups_always_advance);

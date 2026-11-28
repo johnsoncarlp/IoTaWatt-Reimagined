@@ -330,6 +330,7 @@ uint32_t  exportLog(struct serviceBlock *_serviceBlock);
 uint32_t  getFeedData(); //(struct serviceBlock*);
 
 uint32_t  logReadKey(IotaLogRecord* callerRecord);
+uint32_t  logFirstKey();
 
 void      setLedCycle(const char*);
 void      endLedCycle();

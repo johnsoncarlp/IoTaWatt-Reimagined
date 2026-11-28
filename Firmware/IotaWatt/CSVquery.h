@@ -64,6 +64,7 @@ class  CSVquery {
         uint32_t    _startMs;                   // millis() when the select started (time budget)
         bool        _timedOut = false;          // Headerless JSON hit the time budget: no marker possible
         bool        _missingSkip;               // Omit output line when no data
+        uint32_t    _skipped = 0;           // S34: groups skipped in a row (missing=skip)
         bool        _missingNull;               // Produce null values when no data
         bool        _missingZero;               // Produce zero values when no data
         bool        _timeOnly;                  // Query is for time only, no data needed    
@@ -106,6 +107,7 @@ class  CSVquery {
         bool        parseGroup();
         bool        parseOptions();
         bool        parseColumns();
+        void        skipToData();
         bool        parseColumn(String element, column* col);
         void        buildHeader();
         void        buildLine();

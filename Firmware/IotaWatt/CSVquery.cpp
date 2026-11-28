@@ -77,6 +77,7 @@ bool    CSVquery::setup(){
     if(_format == formatJson){
         _buffer.print('[');
     }
+    skipToData();
     _oldRec = new IotaLogRecord;
     _newRec = new IotaLogRecord;
     _newRec->UNIXtime = _begin;
@@ -85,6 +86,19 @@ bool    CSVquery::setup(){
     _startMs = millis();
     _query = select;
     return true;
+}
+
+        // S34: with missing=skip, groups before the first record (history or current log) write nothing. For groups
+        // of fixed length (seconds, minutes, hours), move begin forward over whole groups to the one that
+        // holds the first record, instead of reading through years of them (the output is the same).
+
+void    CSVquery::skipToData(){
+    if( ! _missingSkip || _groupUnits > tUnitsHours || _groupMult <= 0) return;
+    uint32_t first = logFirstKey();      // the history log's, when it's older
+    if(first == 0 || _begin >= first) return;
+    uint32_t length = _groupMult * (_groupUnits == tUnitsSeconds ? 1 : _groupUnits == tUnitsMinutes ? 60 : 3600);
+    uint32_t target = first < _end ? first : _end;
+    _begin += ((target - _begin) / length) * length;
 }
 
         // begin and end, rounded inward to whole log intervals.
@@ -660,6 +674,7 @@ size_t  CSVquery::readResult(uint8_t* buf, int len){
                         // Generate a line.             
 
                     if( _timeOnly || (! (_newRec->logHours == _oldRec->logHours && _missingSkip))){
+                        _skipped = 0;
                         trace(T_CSVquery,53);    
                         if( ! _firstLine){
                             if(_format == formatJson){
@@ -684,6 +699,9 @@ size_t  CSVquery::readResult(uint8_t* buf, int len){
                         }
 
                         _firstLine = false;
+                    }
+                    else if(++_skipped % 256 == 0){
+                        yield();                // S34: skipping years of empty groups writes nothing for a long time
                     }
                 }
             }
