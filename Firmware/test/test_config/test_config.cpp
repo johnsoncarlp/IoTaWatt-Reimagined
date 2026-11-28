@@ -182,6 +182,24 @@ static void test_out_of_range_values(void){
   TEST_ASSERT_TRUE(vlog); TEST_ASSERT_TRUE(alog);
 }
 
+// B125: values the sampling code uses as indexes or multipliers are checked: chanaref over 15 (it
+// indexes a 2-entry table), a phase beyond +-90 degrees (the sample shift then read outside the sample
+// buffer), NaN or infinite phase, vmult and refvolts (NaN stayed in the data log's sums until a restart).
+static void test_sampling_values_checked(void){
+  std::string c = FULL;
+  c.replace(c.find("\"vchan\":0,\"signed\""), 8, "\"phase\":400,\"vphase\":\"nan\",\"vmult\":\"inf\",\"vchan\":0");
+  c.replace(c.find("\"burden\":"), 9, "\"chanaref\":[9,40,9],\"refvolts\":\"nan\",\"burden\":");
+  float vref = VrefVolts;
+  putFile("/config.txt", c);
+  TEST_ASSERT_TRUE(setConfig("config.txt"));
+  TEST_ASSERT_TRUE_MESSAGE(inputChannel[1]->_aRef <= 15, "chanaref 40 applied");
+  TEST_ASSERT_EQUAL_UINT8(9, inputChannel[2]->_aRef);
+  TEST_ASSERT_TRUE_MESSAGE(fabs(inputChannel[1]->_phase) <= 90, "phase 400 applied");
+  TEST_ASSERT_TRUE_MESSAGE(std::isfinite(inputChannel[1]->_vphase), "vphase NaN applied");
+  TEST_ASSERT_TRUE_MESSAGE(std::isfinite(inputChannel[1]->_vmult), "vmult inf applied");
+  TEST_ASSERT_EQUAL_FLOAT_MESSAGE(vref, VrefVolts, "refvolts NaN applied");
+}
+
 // "ntp" device setting: trimmed text, blank/missing/wrong type = automatic (nullptr), cleared on reload.
 static void test_ntp_setting(void){
   struct { const char* device; const char* expect; } cases[] = {
@@ -351,6 +369,7 @@ int main(int, char**){
   RUN_TEST(test_comments_accepted);
   RUN_TEST(test_unquoted_value_is_rejected_and_kept);
   RUN_TEST(test_out_of_range_values);
+  RUN_TEST(test_sampling_values_checked);
   RUN_TEST(test_ntp_setting);
   RUN_TEST(test_ntpinterval_setting);
   RUN_TEST(test_sdwebui_setting);

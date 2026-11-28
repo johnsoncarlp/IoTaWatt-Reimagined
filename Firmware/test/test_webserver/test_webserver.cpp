@@ -131,6 +131,8 @@ static void test_command(void){
   TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
   request({{"vtphase", "1"}, {"refchan", "-1"}}); handleCommand();
   TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
+  request({{"vtphase", "1"}, {"refchan", "0"}, {"shift", "65535"}}); handleCommand();     // B125: a 128 KB buffer
+  TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
   request({{"sample", "5"}}); handleCommand();
   TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
   hostSampleCycleRc = 3; request({{"sample", "1"}}); handleCommand();

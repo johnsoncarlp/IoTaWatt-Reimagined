@@ -834,6 +834,10 @@ void handleCommand(){
       server.send(400, txtPlain_P, F("Invalid channel"));
       return;
     }
+    if(shift < 1 || shift >= MAX_SAMPLES){    // B125: samplePhase allocates shift+1 samples
+      server.send(400, txtPlain_P, F("Invalid shift"));
+      return;
+    }
     char response[100];
     sprintf_P(response, PSTR("Phase Shift chan %d ref %d, %.2f"), chan, refChan, samplePhase(refChan, chan, shift));
     server.send(200, txtPlain_P, response);

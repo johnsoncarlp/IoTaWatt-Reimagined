@@ -14,6 +14,16 @@ bool configOutputs(const char*);
 void hashFile(uint8_t* sha, File file);
 bool exportLogConfig(const char *configObj);
 bool configIntegrators(const char *);
+
+        // B125: a phase correction (degrees) the sampling code can use: finite and within +-90. Bigger ones
+        // shifted the sample index outside the sample buffer; NaN stayed in the data log's sums.
+static bool finiteValue(float x){ return x == x && (x - x) == 0; }     // not NaN (x != x) and not inf (inf - inf is NaN)
+
+static float configPhase(float phase, int channel){
+  if(finiteValue(phase) && phase >= -90 && phase <= 90) return phase;
+  log("Config input %d: phase correction not valid, using 0.", channel);
+  return 0;
+}
 bool configSimSolar(const char *);
 
 //************************************************************************************************
@@ -318,7 +328,9 @@ bool configDevice(const char* JsonStr){
   }
       
   if( ! device[F("refvolts")].isNull()){
-    VrefVolts = jFloat(device[F("refvolts")]);
+    float refvolts = jFloat(device[F("refvolts")]);
+    if(finiteValue(refvolts) && refvolts > 0) VrefVolts = refvolts;     // B125: NaN, inf, 0 or less: kept
+    else log("Config refvolts not valid, keeping %.3f.", VrefVolts);
   } 
           
   trace(T_CONFIG,5);
@@ -361,7 +373,12 @@ bool configDevice(const char* JsonStr){
   
   if( ! device[F("chanaref")].isNull()){
     for(int i=0; i<MIN(maxInputs,device[F("chanaref")].size()); i++){
-      inputChannel[i]->_aRef = jInt<unsigned int>(device[F("chanaref")][i]);
+      unsigned int aref = jInt<unsigned int>(device[F("chanaref")][i]);
+      if(aref > 15){                          // B125: as chanaddr: aref >> 3 indexes ADC_selectPin[2]
+        log("Config chanaref[%d] = %u out of range, keeping %d.", i, aref, inputChannel[i]->_aRef);
+        continue;
+      }
+      inputChannel[i]->_aRef = aref;
     }
   }
           // Get burden values.
@@ -485,8 +502,8 @@ bool configInputs(const char* JsonStr){
       if(inputChannel[i]->_turns && inputChannel[i]->_burden){
         inputChannel[i]->_calibration = inputChannel[i]->_turns / inputChannel[i]->_burden;
       }
-      inputChannel[i]->_phase = jFloat(input[F("phase")]);
-      inputChannel[i]->_vphase = jFloat(input[F("vphase")]);
+      inputChannel[i]->_phase = configPhase(jFloat(input[F("phase")]), i);
+      inputChannel[i]->_vphase = configPhase(jFloat(input[F("vphase")]), i);
       inputChannel[i]->_vchannel = ( ! input["vref"].isNull()) ? jInt<int>(input["vref"]) : 0;
       inputChannel[i]->active(true);
       String type = jStr(input[F("type")]);
@@ -504,7 +521,7 @@ bool configInputs(const char* JsonStr){
       else{
         log("unsupported input type: %s", type.c_str());
       }
-      if( ! input[F("vmult")].isNull()){
+      if( ! input[F("vmult")].isNull() && finiteValue(jFloat(input[F("vmult")]))){     // B125: not NaN or inf
         inputChannel[i]->_vmult = jFloat(input[F("vmult")]);
       } 
       else {

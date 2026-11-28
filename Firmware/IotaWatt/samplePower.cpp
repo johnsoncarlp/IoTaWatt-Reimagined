@@ -1,3 +1,4 @@
+#include <new>
 #include "IotaWatt.h"
   
   /***************************************************************************************************
@@ -270,7 +271,8 @@ float samplePhase(uint8_t Ichan, uint8_t Cchan, int shift, double *VPri, double 
   int16_t lastI;
   int16_t avgI;
   int16_t rawC;
-  int16_t *isamples = new int16_t[shift+1];
+  int16_t *isamples = new (std::nothrow) int16_t[shift+1];
+  if( ! isamples) return 0;                   // B125: was written through unchecked
         
   int16_t crossLimit = cycles * 2 + 1;        // number of crossings in total
   int16_t crossCount = 0;                     // number of crossings encountered

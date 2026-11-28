@@ -2,6 +2,9 @@
 // records responses, IPAddress, sampling and update hooks, auth storage, and the status globals.
 // Builds on the uploader stand-ins so /status can report real uploader objects.
 #pragma once
+#ifndef MAX_SAMPLES
+#define MAX_SAMPLES 1000                           // as IotaWatt.h
+#endif
 #include "host_uploader_deps.h"
 #include "host_xbuf.h"
 #include "host_channel_deps.h"
