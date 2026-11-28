@@ -35,11 +35,17 @@ CSVquery::~CSVquery(){
     delete _oldRec;
     delete _newRec;
     trace(T_CSVquery,1,2);
-    delete _columns;
+    while(_columns){                      // S33: one at a time (~column freed the rest recursively)
+        column* col = _columns;
+        _columns = col->next;
+        col->next = nullptr;
+        delete col;
+    }
     trace(T_CSVquery,1,3);
 }
 
 #define QUERY_TIME_BUDGET_MS 60000UL
+#define QUERY_MAX_COLUMNS 64              // S33: far more than any graph or integration asks for
 
 bool    CSVquery::setup(){
     trace(T_CSVquery,10);
@@ -208,6 +214,7 @@ bool    CSVquery::parseColumns(){
 
     trace(T_CSVquery,13);
     column** tail = &_columns;
+    int columns = 0;
     while(array.length()){
         String element;
         int index = array.indexOf(',');
@@ -220,6 +227,10 @@ bool    CSVquery::parseColumns(){
             array.remove(0,index+1);
         }
         if(element.length() == 0 || element[0] == '.') continue;    // empty element, e.g. select=[,time]
+        if(++columns > QUERY_MAX_COLUMNS){
+            _failReason = F("Too many columns selected");
+            return false;
+        }
         column* col = new column;
         *tail = col;                                // linked before parsing, so ~CSVquery frees it on failure
         tail = &col->next;

@@ -231,6 +231,16 @@ static void test_group_and_month_parsing(void){
   TEST_ASSERT_EQUAL_UINT32_MESSAGE((uint32_t)timegm(&want), d[0][0].as<uint32_t>(), "begin=2026-11 isn't 1 Nov 2026");
 }
 
+// S33: the number of select= columns is bounded (each is an allocation, and freeing the list recursed
+// once per column on the 4 KB stack): 400 columns are refused, 64 still work.
+static void test_column_count_bounded(void){
+  std::string many = "["; for(int i = 0; i < 400; i++) many += i ? ",time" : "time"; many += "]";
+  std::string r = query({{"select", many}, {"begin", U(T0)}, {"end", U(T0 + 3600)}, {"group", "1h"}}, false);
+  TEST_ASSERT_TRUE_MESSAGE(r.find("FAIL:") == 0, r.c_str());
+  std::string ok = "["; for(int i = 0; i < 64; i++) ok += i ? ",Main.watts" : "time"; ok += "]";
+  query({{"select", ok}, {"begin", U(T0)}, {"end", U(T0 + 3600)}, {"group", "1h"}});
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();                        // mktime() as on the device (no TZ: UTC)
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -251,6 +261,7 @@ int main(int, char**){
   RUN_TEST(test_time_budget);
   RUN_TEST(test_missing_data_modes);
   RUN_TEST(test_group_and_month_parsing);
+  RUN_TEST(test_column_count_bounded);
   RUN_TEST(test_show_series);
   RUN_TEST(test_invalid_requests);
   RUN_TEST(test_groups_always_advance);
