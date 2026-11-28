@@ -505,6 +505,14 @@ void handlePasswords(){
     }
   }
   
+  if( ! request[F("newadmin")].isNull() && ! request[F("newadmin")].is<const char*>()){
+    server.send(400, txtPlain_P, F("Invalid new admin password."));     // B108: 1 or [] cleared both
+    return;
+  }
+  if( ! request[F("newuser")].isNull() && ! request[F("newuser")].is<const char*>()){
+    server.send(400, txtPlain_P, F("Invalid new user password."));
+    return;
+  }
   if( ! request[F("newadmin")].isNull()){
     delete[] adminH1;
     adminH1 = nullptr;

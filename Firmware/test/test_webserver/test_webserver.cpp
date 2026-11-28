@@ -566,6 +566,27 @@ static void test_protected_file_one_answer(void){
   TEST_ASSERT_EQUAL_INT(403, server.responses.back().code);
 }
 
+// B108: a "newadmin" that isn't a string is refused, and the passwords stay.
+static void test_password_not_string(void){
+  hostAuthResult = hostAdminResult = true;
+  for(const char* nonString : {"1", "true", "[\"x\"]", "{}"}){
+    delete[] adminH1; adminH1 = new uint8_t[16];
+    hex2bin(adminH1, calcH1("admin", deviceName, "old").c_str(), 16);
+    String oldH1 = bin2hex(adminH1, 16);
+    postPasswords(std::string("{\"oldadmin\":\"old\",\"newadmin\":") + nonString + "}");
+    TEST_ASSERT_NOT_NULL_MESSAGE(adminH1, nonString);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(oldH1.c_str(), bin2hex(adminH1, 16).c_str(), nonString);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(400, server.responses.back().code, nonString);
+    delete[] userH1; userH1 = new uint8_t[16];
+    hex2bin(userH1, calcH1("user", deviceName, "reader").c_str(), 16);
+    String userBefore = bin2hex(userH1, 16);
+    postPasswords(std::string("{\"oldadmin\":\"old\",\"newuser\":") + nonString + "}");
+    TEST_ASSERT_NOT_NULL_MESSAGE(userH1, nonString);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(userBefore.c_str(), bin2hex(userH1, 16).c_str(), nonString);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(400, server.responses.back().code, nonString);
+  }
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -593,6 +614,7 @@ int main(int, char**){
   RUN_TEST(test_graphs);
   RUN_TEST(test_graph_lists_survive_bad_files);
   RUN_TEST(test_protected_file_one_answer);
+  RUN_TEST(test_password_not_string);
   RUN_TEST(test_directory_listing);
   RUN_TEST(test_query_streaming_and_timeout_abort);
   RUN_TEST(test_influxdb_v1_reconfig_retention);
