@@ -191,7 +191,7 @@ bool loadFromSdCard(String path){
 
   if(path == F(IOTA_AUTH_PATH)){
     returnFail("Protected", 403);
-    return false;
+    return true;                          // B107: answered (false made the caller add a 404)
   }
 
   File dataFile = SD.open(path.c_str());

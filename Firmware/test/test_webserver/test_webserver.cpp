@@ -557,6 +557,15 @@ static void test_webui_retired_graph_redirects(void){
   TEST_ASSERT_NULL(webuiRedirect("/graph2.htm", false));
 }
 
+// B107: a request for the auth file gets one 403, not 403 and then 404.
+static void test_protected_file_one_answer(void){
+  SD.reset(); auto a = SD.create("/iotawatt/auth.txt"); a->writeAt(0, (const uint8_t*)"S", 1); a->size = 1;
+  server.reset(); server._uri = "/iotawatt/auth.txt";
+  handleRequest();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "answered twice");
+  TEST_ASSERT_EQUAL_INT(403, server.responses.back().code);
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -583,6 +592,7 @@ int main(int, char**){
   RUN_TEST(test_feed_list);
   RUN_TEST(test_graphs);
   RUN_TEST(test_graph_lists_survive_bad_files);
+  RUN_TEST(test_protected_file_one_answer);
   RUN_TEST(test_directory_listing);
   RUN_TEST(test_query_streaming_and_timeout_abort);
   RUN_TEST(test_influxdb_v1_reconfig_retention);
