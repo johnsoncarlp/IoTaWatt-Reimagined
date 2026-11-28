@@ -20,7 +20,8 @@ authenticating the SHA-256 of everything before it:
 import argparse, hashlib, hmac, os, re, struct, sys
 
 WEB_FILES = ["index.htm", "edit.htm", "graph2.htm", "graph2.js", "cnfstyle.css", "iotanav.js",
-             "bootstrap.min.css", "bootstrap.min.js",
+             "bootstrap.min.css", "bootstrap.min.js", "uplot.min.css", "uplot.min.js",
+             "prism.min.js", "codearea.js",
              "favicon.ico", "tables.txt"]
 
 
