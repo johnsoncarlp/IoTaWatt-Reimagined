@@ -3302,7 +3302,7 @@
                 for (i in config.outputs) {
                     config.outputs[i].script = old2newScript(config.outputs[i].script);
                 }
-                config.format == 2;
+                config.format = 2;              // B112: was ==, so it stayed 1 and was converted again
                 rewrite = true;
             }
 
@@ -3316,7 +3316,7 @@
             
             if(config.integrations != undefined){
               if(config.integrators == undefined){
-                config.integrators == config.integrations;
+                config.integrators = config.integrations;     // B112: was ==, so they were dropped
               }
               config.integrations = undefined;
               rewrite = true;
@@ -3328,6 +3328,7 @@
         }
 
         function old2newScript(oldScript) {
+            if (typeof oldScript == "string") return oldScript;     // already converted (B112)
             var newScript = "";
             for (i in oldScript) {
                 if (oldScript[i].oper == "const") {
