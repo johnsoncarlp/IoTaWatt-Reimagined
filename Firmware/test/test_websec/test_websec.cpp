@@ -2,7 +2,7 @@
 // S20: SD paths SdFat would rewrite (trailing dot or space, "//", "." and ".." components) are refused
 // before any check; the /iotawatt directory can't be deleted. S25: /esp_spiffs/ needs a login. S28: state
 // changes from another site (Sec-Fetch-Site) are refused; read-only requests (Home Assistant's) aren't.
-// S29: no GET /update.
+// S29: no GET /update. S30: uploads to the ESP filesystem need the same confirmation.
 #include <unity.h>
 #define IOTAWATT_HOST_WEB
 #include "host_web_deps.h"
@@ -125,6 +125,18 @@ static void test_spiffs_upload_authenticated(void){
   TEST_ASSERT_EQUAL_INT(2, hostSpiffsWrites);                     // created, then the chunk
 }
 
+// S30: an upload to the ESP filesystem from another site is refused at its start, like one to the SD.
+static void test_spiffs_upload_needs_confirmation(void){
+  hostSpiffsWrites = 0;
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST; server.reqHeaders["Sec-Fetch-Site"] = "cross-site";
+  HTTPUpload& u = server.upload();
+  u.filename = "/esp_spiffs/burden.txt"; u.status = UPLOAD_FILE_START; handleFileUpload();
+  memcpy(u.buf, "evil", 4); u.currentSize = 4; u.status = UPLOAD_FILE_WRITE; handleFileUpload();
+  u.status = UPLOAD_FILE_END; handleFileUpload();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, hostSpiffsWrites, "a cross-site upload wrote to the ESP filesystem");
+  TEST_ASSERT_EQUAL_INT(403, lastCode());
+}
+
 // S3: the SD card ignores case, and so do the access checks: /CONFIG.TXT isn't served to a user login,
 // the auth file isn't served at all, the config and logs can't be deleted in another case.
 static void test_case_insensitive_checks(void){
@@ -233,6 +245,7 @@ int main(int, char**){
   RUN_TEST(test_upload_alias);
   RUN_TEST(test_spiffs_needs_login);
   RUN_TEST(test_spiffs_upload_authenticated);
+  RUN_TEST(test_spiffs_upload_needs_confirmation);
   RUN_TEST(test_case_insensitive_checks);
   RUN_TEST(test_changes_need_confirmation);
   RUN_TEST(test_scripts_and_typed_urls_unchanged);

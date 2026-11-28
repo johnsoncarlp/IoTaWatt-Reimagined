@@ -506,7 +506,7 @@ void handleSpiffsUpload(){
     authorized = false;
   }
   if(upload.status == UPLOAD_FILE_START){
-    authorized = authenticate(authAdmin);
+    authorized = authenticate(authAdmin) && requestConfirmed();   // S30: as SD uploads (S28)
     if( ! authorized) return;
     uploadAccepted = true;                // B106: handleUploadDone() answers
     upload.filename.toLowerCase();
