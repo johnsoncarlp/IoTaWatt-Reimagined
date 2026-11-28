@@ -3,6 +3,7 @@
 // before any check; the /iotawatt directory can't be deleted. S25: /esp_spiffs/ needs a login. S28: state
 // changes from another site (Sec-Fetch-Site) are refused; read-only requests (Home Assistant's) aren't.
 // S29: no GET /update. S30: uploads to the ESP filesystem need the same confirmation.
+// S31: /graph/delete deletes only graphs.
 #include <unity.h>
 #define IOTAWATT_HOST_WEB
 #include "host_web_deps.h"
@@ -215,6 +216,21 @@ static void test_upload_needs_confirmation(void){
   TEST_ASSERT_EQUAL_STRING("<html>", c.c_str());
 }
 
+// S31: /graph/delete takes a graph's id (its file name in /graphs), not a path: "../" ids are refused,
+// and the config, the auth file and the data log stay. A real id is still deleted.
+static void test_graph_delete_only_graphs(void){
+  SD.mkdir("graphs"); put("/graphs/AbC+12_x.txt", "{}");
+  for(const char* id : {"../config.txt", "../iotawatt/auth.txt", "..%2fconfig.txt", "../iotawatt/iotalog.log",
+                        "/config.txt", "a/b.txt", "", ".txt", "x.htm", "..", "AbC+12_x.txt/"}){
+    TEST_ASSERT_EQUAL_INT_MESSAGE(400, call(HTTP_POST, "/graph/delete", {{"id", id}}, true).code, id);
+  }
+  TEST_ASSERT_TRUE(SD.exists("/config.txt"));
+  TEST_ASSERT_TRUE(SD.exists("/iotawatt/auth.txt"));
+  TEST_ASSERT_TRUE(SD.exists("/iotawatt/iotalog.log"));
+  TEST_ASSERT_EQUAL_INT(200, call(HTTP_POST, "/graph/delete", {{"id", "AbC+12_x.txt"}}, true).code);
+  TEST_ASSERT_FALSE(SD.exists("/graphs/AbC+12_x.txt"));
+}
+
 // S29: GET /update?release= installed a release from /download/ without the local-update checks (an
 // admin password set, a Digest login, the page's header, no older version without asking). It's gone:
 // releases are installed only through POST /update/upload.
@@ -246,6 +262,7 @@ int main(int, char**){
   RUN_TEST(test_spiffs_needs_login);
   RUN_TEST(test_spiffs_upload_authenticated);
   RUN_TEST(test_spiffs_upload_needs_confirmation);
+  RUN_TEST(test_graph_delete_only_graphs);
   RUN_TEST(test_case_insensitive_checks);
   RUN_TEST(test_changes_need_confirmation);
   RUN_TEST(test_scripts_and_typed_urls_unchanged);
