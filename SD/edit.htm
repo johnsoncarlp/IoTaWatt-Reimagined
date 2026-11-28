@@ -226,6 +226,11 @@
         if(path && input && input.files.length) path.value = joinPath(currentFolder, input.files[0].name);
       }
       function joinPath(folder, name){ return (folder == "/" ? "" : folder) + "/" + name.toLowerCase(); }
+      function urlOf(path){                     // B116: a name with # ? % or spaces, encoded part by part
+        var q = path.indexOf("?textpos=");
+        var name = q < 0 ? path : path.slice(0, q);
+        return name.split("/").map(encodeURIComponent).join("/") + (q < 0 ? "" : path.slice(q));
+      }
       function showMessage(text, kind){
         var m = document.getElementById("msgarea");
         m.textContent = text;
@@ -378,13 +383,13 @@
         document.getElementById(element).appendChild(treeRoot);
   
         function loadDownload(path){
-          document.getElementById('download-frame').src = path+"?download=true";
+          document.getElementById('download-frame').src = urlOf(path)+"?download=true";
         }
   
         function loadPreview(path){
           document.getElementById("editor").style.display = "none";
           preview.style.display = "block";
-          preview.innerHTML = '<img src="'+path+'" style="max-width:100%; max-height:100%; margin:auto; display:block;" />';
+          preview.innerHTML = '<img src="'+urlOf(path)+'" style="max-width:100%; max-height:100%; margin:auto; display:block;" />';
         }
   
         // One context menu entry: runs action, then closes the menu.
@@ -584,11 +589,11 @@
           }
         };
   
-        function delCb(path){
+        function delCb(x, path){              // B116: each request its own object (a shared one mixed up answers)
           return function(){
-            if (xmlHttp.readyState == 4){
-              if(xmlHttp.status != 200){
-                showMessage("Not deleted: " + path + " (" + (xmlHttp.responseText || xmlHttp.status) + ")", "error");
+            if (x.readyState == 4){
+              if(x.status != 200){
+                showMessage("Not deleted: " + path + " (" + (x.responseText || x.status) + ")", "error");
               } else {
                 showMessage("Deleted " + path, "ok");
                 if(path.lastIndexOf('/') < 1){
@@ -623,28 +628,28 @@
         }
 
         function httpDelete(filename){
-          xmlHttp = new XMLHttpRequest();
-          xmlHttp.onreadystatechange = delCb(filename);
+          var x = new XMLHttpRequest();
+          x.onreadystatechange = delCb(x, filename);
           var formData = new FormData();
           formData.append("path", filename);
-          xmlHttp.open("DELETE", "/edit");
-          xmlHttp.send(formData);
+          x.open("DELETE", "/edit");
+          x.send(formData);
         }
   
-        function getCb(parent, path){
+        function getCb(x, parent, path){
           return function(){
-            if (xmlHttp.readyState == 4){
-              //clear loading
-              if(xmlHttp.status == 200) addList(parent, path, JSON.parse(xmlHttp.responseText));
+            if (x.readyState == 4){
+              if(x.status == 200) addList(parent, path, JSON.parse(x.responseText));
+              else showMessage("Couldn't list " + path + " (" + (x.responseText || x.status) + ")", "error");
             }
           }
         }
   
         function httpGet(parent, path){
-          xmlHttp = new XMLHttpRequest(parent, path);
-          xmlHttp.onreadystatechange = getCb(parent, path);
-          xmlHttp.open("GET", "/list?dir="+path, true);
-          xmlHttp.send(null);
+          var x = new XMLHttpRequest();
+          x.onreadystatechange = getCb(x, parent, path);
+          x.open("GET", "/list?dir=" + encodeURIComponent(path), true);
+          x.send(null);
           //start loading
         }
   
@@ -654,6 +659,7 @@
 
       function createEditor(element, file, lang, theme, type){
         var tail = false;                         // showing only the end of a large file (read-only)
+        var loadFailed = false;                   // the file couldn't be read: nothing to save (B116)
         function getLangFromFilename(filename){
           var lang = "plain";
           var ext = /(?:\.([^.]+))?$/.exec(filename)[1];
@@ -732,14 +738,25 @@
           if (xmlHttp.readyState == 4){
             document.getElementById("preview").style.display = "none";
             document.getElementById("editor").style.display = "";
-            if(xmlHttp.status == 200) editor.setValue(xmlHttp.responseText);
-            else editor.setValue("");
+            loadFailed = xmlHttp.status != 200;       // B116: not an empty file that Save would write over the real one
+            if(!loadFailed) editor.setValue(xmlHttp.responseText);
+            else {
+              editor.setValue("");
+              showMessage("Couldn't open " + file + " (" + (xmlHttp.responseText || xmlHttp.status) + ")", "error");
+            }
+            editor.setReadOnly(tail || loadFailed);
             editor.clearSelection();
             editorDirty = false;                          // as loaded
             editor.updateBar();
           }
         }
+        function urlOf(path){                     // B116: a name with # ? % or spaces, encoded part by part
+          var q = path.indexOf("?textpos=");
+          var name = q < 0 ? path : path.slice(0, q);
+          return name.split("/").map(encodeURIComponent).join("/") + (q < 0 ? "" : path.slice(q));
+        }
         function httpGet(theUrl){
+            theUrl = urlOf(theUrl);
             xmlHttp = new XMLHttpRequest();
             xmlHttp.onreadystatechange = httpGetProcessRequest;
             xmlHttp.open("GET", theUrl, true);
@@ -753,13 +770,13 @@
         editor.updateBar = function(){
           document.getElementById("editbar-file").textContent = file || "";
           var state = document.getElementById("editbar-state");
-          state.textContent = tail ? "read-only: only its end is shown" : (editorDirty ? "unsaved changes" : "saved");
-          state.className = editorDirty && !tail ? "unsaved" : "";
-          document.getElementById("editbar-save").disabled = tail || !editorDirty;
-          document.getElementById("editbar-revert").disabled = tail || !editorDirty;
+          state.textContent = loadFailed ? "couldn't be opened" : tail ? "read-only: only its end is shown" : (editorDirty ? "unsaved changes" : "saved");
+          state.className = (editorDirty && !tail) || loadFailed ? "unsaved" : "";
+          document.getElementById("editbar-save").disabled = tail || loadFailed || !editorDirty;
+          document.getElementById("editbar-revert").disabled = tail || loadFailed || !editorDirty;
         };
         editor.saveFile = function(){
-          if(tail || !file) return;
+          if(tail || loadFailed || !file) return;
           var problem = jsonProblem(file, editor.getValue());
           if(problem && !confirm(file + " isn't valid JSON: " + problem + ".\n\nSave it anyway?")) return;
           httpPost(file, editor.getValue() + "", type);
