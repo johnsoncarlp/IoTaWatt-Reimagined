@@ -378,6 +378,23 @@ static void test_base_config_validation(void){
   }
 }
 
+// B113: setConfig ends an uploader whose configuration is invalid (through the registry's end()). One
+// whose service never started was never freed: every save with the bad section leaked the object.
+static void test_invalid_config_end_frees(void){
+  const char* bad[] = {"{\"revision\":1,\"url\":\"http://x\",\"database\":\"d\",\"postInterval\":7,\"outputs\":[]}",
+                       "{\"revision\":1,\"url\":\"https://x\",\"database\":\"d\",\"postInterval\":10,\"outputs\":[]}",
+                       "{\"revision\":1,"};
+  for(const char* json : bad){
+    hostLog.clear(); hostLog.shrink_to_fit();                    // the message log's copies count too
+    long before = liveAllocs.load();
+    Uploader* u = new influxDB_uploader;
+    TEST_ASSERT_FALSE(u->config(json));
+    u->end();
+    hostLog.clear(); hostLog.shrink_to_fit();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(before, liveAllocs.load(), json);
+  }
+}
+
 static void test_revision_unchanged_is_a_no_op(void){
   influxDB_uploader* u = new influxDB_uploader;
   TEST_ASSERT_TRUE(u->config(influxV1Config(7).c_str()));
@@ -546,6 +563,7 @@ int main(int, char**){
   RUN_TEST(test_emoncms_plaintext);
   RUN_TEST(test_emoncms_encrypted);
   RUN_TEST(test_base_config_validation);
+  RUN_TEST(test_invalid_config_end_frees);
   RUN_TEST(test_revision_unchanged_is_a_no_op);
   RUN_TEST(test_no_wifi_no_requests);
   RUN_TEST(test_status_json);

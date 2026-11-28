@@ -204,8 +204,7 @@ boolean setConfig(const char* configPath){
         trace(T_CONFIG,35,3);
         if(!uploader->config(config_json)){
           log("%s: Invalid configuration.", uploader_names[i]);
-          uploader->end();
-          delete_uploader(uploader_names[i]);
+          delete_uploader(uploader_names[i]);       // ends it: B113, a second end() would use it after it's freed
         }
         trace(T_CONFIG,35);
         delete[] config_json;

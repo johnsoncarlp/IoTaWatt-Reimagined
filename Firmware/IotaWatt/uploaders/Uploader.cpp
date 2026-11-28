@@ -28,6 +28,10 @@ void Uploader::getStatusJson(JsonObject& status)
 void Uploader::end()
 {
     trace(T_uploader,120);    
+    if( ! _serviceStarted){               // B113: no service will ever reach stopped_s to delete it
+        delete this;
+        return;
+    }
     _stop = true;
     _end = true;
 }
