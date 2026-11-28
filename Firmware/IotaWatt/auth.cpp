@@ -14,10 +14,12 @@ static const char AUTH_HEADER[] PROGMEM = "Authorization";
 static const char qop_authquote[] PROGMEM = "qop=\"auth\"";
 // #endif
 static bool       authDebug = false;
+static bool       authStale = false;   // B105: the last login was right but its nonce or nc wasn't
 
 bool auth(authLevel level){
 
   if(authDebug) Serial.printf_P(PSTR("\nAuth: authenticate %s, authcount %d\n"), level==authAdmin ? "admin" : "user", authCount());
+  authStale = false;
 
         // If no passwords or authorization not required, return true
 
@@ -89,18 +91,6 @@ bool auth(authLevel level){
       return false;
   }
 
-        // See if there is an active session for this user,
-        // Return false if not (caller will request authorization)
-
-  authSession* session = getAuthSession(_nonce.c_str(), _nc.c_str());
-  if(! session){
-      if(authDebug) Serial.printf_P(PSTR("Auth: no active auth session.\n"));
-      return false;
-  }
-  if(authDebug){
-    Serial.printf_P(PSTR("Auth: active session nonce=%s, nc=%d, lastUsed=%d\n"), bin2hex(session->nonce,16).c_str(), session->nc[3], session->lastUsed);
-  }
-
         // Get H1 for specified password
 
   String _H1;
@@ -150,23 +140,38 @@ bool auth(authLevel level){
         // authorize return true
         // Otherwise return false
 
-  if(_response == _responsecheck){
-    session->lastUsed = UTCtime();
-    session->authenticated = true;      // kept over unanswered challenges when sessions run out (S21)
-    return true;
-  } else {
-    return false;
+  if(_response != _responsecheck){
+    return false;                       // wrong password: a plain 401, and the browser asks
   }
+
+        // The password is right. See if there is an active session for this nonce and nc.
+        // B105: if not (the device restarted, the session expired, or the request arrived out of
+        // order), the 401 says stale=true and the browser retries with the new nonce without asking.
+
+  authSession* session = getAuthSession(_nonce.c_str(), _nc.c_str());
+  if(! session){
+      if(authDebug) Serial.printf_P(PSTR("Auth: no active auth session (stale).\n"));
+      authStale = true;
+      return false;
+  }
+  if(authDebug){
+    Serial.printf_P(PSTR("Auth: active session nonce=%s, nc=%d, lastUsed=%d\n"), bin2hex(session->nonce,16).c_str(), session->nc[3], session->lastUsed);
+  }
+  session->lastUsed = UTCtime();
+  session->authenticated = true;        // kept over unanswered challenges when sessions run out (S21)
+  return true;
 }
 
         // Setup session and send 401 Request Authorization.
 
 void requestAuth() {
-  char authHeader[100];
+  char authHeader[128];
   authSession* auth = newAuthSession();
   String _deviceString = deviceName;
   //_deviceString.toLowerCase();
-  snprintf_P(authHeader, 100, PSTR("Digest realm=\"%s\",qop=\"auth\",nonce=\"%s\""), _deviceString.c_str(), bin2hex(auth->nonce,16).c_str());
+  snprintf_P(authHeader, sizeof(authHeader), PSTR("Digest realm=\"%s\",qop=\"auth\",nonce=\"%s\"%s"), _deviceString.c_str(),
+             bin2hex(auth->nonce,16).c_str(), authStale ? ",stale=true" : "");
+  authStale = false;
   server.sendHeader(String(PSTR("WWW-Authenticate")), authHeader);
   server.send(401, F("text/html"), F("IoTaWatt-Login"));
   if(authDebug) Serial.printf_P(PSTR("Auth: requestAuth %s\n"),authHeader);

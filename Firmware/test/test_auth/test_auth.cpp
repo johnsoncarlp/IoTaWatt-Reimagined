@@ -1,7 +1,7 @@
 // PRIVATE (never on the public fork until the S* fixes are published): Digest login (auth.cpp) with a
 // real MD5. S26: a login must use qop=auth (nc and cnonce in the hash) and be for this request's path
 // and this device's realm. S21: logged-in sessions aren't evicted by a flood of new challenges.
-// S1: no "user" login without a user password. Home Assistant's client (httpx DigestAuth: qop=auth,
+// S1: no "user" login without a user password. B105: a right login with an old nonce gets stale=true. Home Assistant's client (httpx DigestAuth: qop=auth,
 // uri with the query) keeps working.
 #include <unity.h>
 #include "host_auth_deps.h"
@@ -99,6 +99,71 @@ static void test_sessions_survive_a_flood(void){
   TEST_ASSERT_TRUE(authCount() <= 8);                             // still bounded (S8)
 }
 
+// B105: after a restart (sessions gone) or a request out of order, the browser's saved login has an
+// unknown nonce or an old nc. Then the 401 says stale=true, and the browser retries with the new nonce
+// without asking for the password again. A wrong password still gets a plain 401 (the browser asks).
+static bool lastChallengeStale(){ return server.sentHeaders["WWW-Authenticate"].find("stale=true") != std::string::npos; }
+
+static void test_stale_login_retried_silently(void){
+  String n = challenge();
+  Login l; TEST_ASSERT_TRUE(login(n, l));
+  while(authSessions){ authSession* s = authSessions; authSessions = s->next; delete s; }   // a restart
+  l.nc = 2; TEST_ASSERT_FALSE(login(n, l));
+  requestAuth();
+  TEST_ASSERT_TRUE_MESSAGE(lastChallengeStale(), "restart: a right password with an old nonce must get stale=true");
+
+  n = challenge();
+  l = Login();
+  for(l.nc = 2; l.nc <= 6; l.nc++) TEST_ASSERT_TRUE(login(n, l));   // the device remembers the last 4 nc
+  l.nc = 1; TEST_ASSERT_FALSE(login(n, l));                      // arrived after 5 later ones
+  requestAuth();
+  TEST_ASSERT_TRUE_MESSAGE(lastChallengeStale(), "an old nc with the right password must get stale=true");
+
+  l = Login(); l.nc = 1; l.pwd = "wrong"; TEST_ASSERT_FALSE(login(challenge(), l));
+  requestAuth();
+  TEST_ASSERT_FALSE_MESSAGE(lastChallengeStale(), "a wrong password must not get stale=true");
+  l = Login(); l.nc = 6; l.pwd = "wrong"; TEST_ASSERT_FALSE(login("0123456789abcdef0123456789abcdef", l));
+  requestAuth();
+  TEST_ASSERT_FALSE_MESSAGE(lastChallengeStale(), "a wrong password with an unknown nonce must not get stale=true");
+  TEST_ASSERT_TRUE(authCount() <= 8);
+}
+
+// B105 review: a long device name (config.txt isn't length-checked) still gets a whole header; a stale
+// flag from a request that sent no 401 doesn't reach the next one's; a wrong password doesn't use up the
+// session's nc values; a user login for an admin page stays a plain 401.
+static void test_stale_edge_cases(void){
+  char* name = deviceName;
+  deviceName = (char*)"a-device-name-of-thirty-chars";
+  setUp();                                                       // H1 for the new realm
+  String n = challenge();
+  Login l; TEST_ASSERT_TRUE(login(n, l));
+  l.nc = 1; TEST_ASSERT_FALSE(login(n, l));                      // replayed nc, right password: stale
+  requestAuth();
+  std::string h = server.sentHeaders["WWW-Authenticate"];
+  TEST_ASSERT_TRUE_MESSAGE(h.size() > 11 && h.compare(h.size() - 11, 11, ",stale=true") == 0, h.c_str());
+  deviceName = name;
+  setUp();
+
+  n = challenge();
+  l = Login(); TEST_ASSERT_TRUE(login(n, l));
+  l.nc = 1; TEST_ASSERT_FALSE(login(n, l));                      // stale, but the caller sends no 401
+  server.reset(); server._uri = "/status";
+  TEST_ASSERT_FALSE(auth(authAdmin));                            // the next request has no login at all
+  requestAuth();
+  TEST_ASSERT_FALSE_MESSAGE(lastChallengeStale(), "stale flag leaked into the next request");
+
+  n = challenge();
+  l = Login(); l.nc = 1; l.pwd = "wrong"; TEST_ASSERT_FALSE(login(n, l));
+  l.pwd = "secret"; TEST_ASSERT_TRUE_MESSAGE(login(n, l), "a wrong password used up nc=1");
+
+  delete[] userH1; userH1 = new uint8_t[16];
+  hex2bin(userH1, calcH1("user", deviceName, "reader").c_str(), 16);
+  l = Login(); l.user = "user"; l.pwd = "reader"; l.nc = 1;
+  TEST_ASSERT_FALSE(login(challenge(), l, authAdmin));
+  requestAuth();
+  TEST_ASSERT_FALSE_MESSAGE(lastChallengeStale(), "a user login for an admin page must not get stale=true");
+}
+
 int main(int, char**){
   hostUTC = 1795600000;
   UNITY_BEGIN();
@@ -106,5 +171,7 @@ int main(int, char**){
   RUN_TEST(test_digest_checks);
   RUN_TEST(test_user_login);
   RUN_TEST(test_sessions_survive_a_flood);
+  RUN_TEST(test_stale_login_retried_silently);
+  RUN_TEST(test_stale_edge_cases);
   return UNITY_END();
 }
