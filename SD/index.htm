@@ -777,6 +777,8 @@
          * ************************************************************************************************/
         var authReq = {};
 
+        var deviceLocalAccess = false;             // the device's "unrestricted LAN access", from /status
+
         function setPasswords() {
             editing = true;
             authReq = {};
@@ -784,8 +786,15 @@
             currentBodyPush("setPasswords");
             var xmlHttp = new XMLHttpRequest();
             xmlHttp.onreadystatechange = function() {
-                if (this.readyState == 4 && this.status == 200) {
+                if (this.readyState != 4) return;
+                if (this.status != 200) {                 // B122: without the device's state the form would turn LAN access off
+                    EbyId("pwdTable").innerHTML = "<div class=\"text-danger\">Couldn't read the password settings (the IoTaWatt answered " +
+                        (this.status || "nothing") + "). Open Setup → Passwords again.</div>";
+                    return;
+                }
+                if (this.status == 200) {
                     var response = JSON.parse(xmlHttp.responseText);
+                    deviceLocalAccess = response.passwords.localAccess === true;   // B122: preset, not always off
                     if (response.passwords.admin) {
                         EbyId("pwdTable").innerHTML = "";
                         var oldAdmin = addTableRow(pwdTable, "Current Admin password", "oldAdminPwd", "input", 16);
@@ -837,6 +846,7 @@
             localAccess = addTableRow(pwdTable, "Unrestricted LAN access", "localAccess", "input");
             localAccess.setAttribute("type", "checkbox");
             localAccess.title = "No passwords needed from LAN.";
+            localAccess.checked = deviceLocalAccess;
             pwdCheck();
         }
 
@@ -844,9 +854,7 @@
             var complete = true;
             if (!validateInput("newAdminPwd", false, "not a valid password")) complete = false;
             if (!validateInput("newUserPwd", false, "not a valid password")) complete = false;
-            if (complete) {
-                EbyId("pwdSave").style.display = "inline";
-            }
+            EbyId("pwdSave").style.display = complete ? "inline" : "none";    // B122: hidden again when not valid
         }
 
         function pwdCancel() {
