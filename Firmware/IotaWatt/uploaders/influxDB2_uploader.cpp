@@ -182,11 +182,17 @@ uint32_t influxDB2_uploader::handle_checkWrite_s(){
 
     // Deal with failure.
 
+    // B109: rate limited (InfluxDB Cloud). The request is already finished and freed, so build the
+    // same post again (from _lastSent) after a wait. delay(5, HTTPpost_s) reused the freed request.
+
     if(_request->responseHTTPcode() == 429){
-        log("influxDB2_v2: Rate exceeded");
-        Serial.println(_request->responseText());
-        delay(5, HTTPpost_s);
-        return 1;
+        log("%s: Rate exceeded, retrying in 30 seconds", _id);
+        delete[] _statusMessage;
+        _statusMessage = charstar(F("Rate limited (429), retrying."));
+        delete _request;
+        _request = nullptr;
+        _state = write_s;
+        return UTCtime() + 30;
     }
 
     trace(T_influx2,92);

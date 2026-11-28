@@ -233,6 +233,26 @@ static void test_influxdb_v2_query_and_write(void){
   delete u;
 }
 
+// B109: InfluxDB v2 answering 429 (rate limit, InfluxDB Cloud) crashed the device: the retry used the
+// request already freed. Now the same data is sent again after a wait.
+static void test_influxdb_v2_rate_limited(void){
+  std::string token(88, 'A');
+  std::string cfg = std::string("{\"type\":\"influxdb2\",\"revision\":1,\"url\":\"http://influx2.lan:8086\",\"bucket\":\"energy\","
+    "\"orgid\":\"0123456789abcdef\",\"authtoken\":\"") + token + "\",\"postInterval\":10,\"bulksend\":1,\"outputs\":" + OUTPUTS + "}";
+  influxDB2_uploader* u = new influxDB2_uploader;
+  TEST_ASSERT_TRUE(u->config(cfg.c_str()));
+  char csv[200]; snprintf(csv, sizeof csv, ",result,table,_measurement,_time\r\n,_result,0,Main,%u\r\n", T0 + 3600);
+  hostHttpReplies.push_back({200, csv});
+  hostHttpReplies.push_back({429, "{\"code\":\"too many requests\"}"});
+  hostHttpReplies.push_back({204, ""});
+  runUntil(hostServices.back(), 3);
+  TEST_ASSERT_EQUAL_INT(3, hostHttpLog.size());
+  TEST_ASSERT_TRUE(hostHttpLog[2].url.find("/api/v2/write") != std::string::npos);
+  TEST_ASSERT_FALSE(hostHttpLog[1].body.empty());
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(hostHttpLog[1].body.c_str(), hostHttpLog[2].body.c_str(), "the retry didn't resend the same data");
+  delete u;
+}
+
 // The shared influxBase pieces through both uploaders: the optional "heap" line (with the tag set),
 // and, for v2, a URL given with its /api/v2 path.
 static void test_influx_heap_line_both_versions(void){
@@ -486,7 +506,7 @@ static void test_fuzz_server_replies(void){
   const char* bodies[] = {"", "ok", "{", "{\"results\":[]}", "{\"results\":[{\"series\":[{\"columns\":[\"time\"],\"values\":[[]]}]}]}",
     "{\"results\":[{\"series\":[{\"columns\":[1],\"values\":[[\"x\"]]}]}]}", "\"Node does not exist\"", "{\"1\":{\"time\":\"x\"}}",
     ",result\r\n", ",_time\r\n,abc\r\n", "\r\n\r\n", "null", "[1,2,3]"};
-  const int codes[] = {-4, -1, 0, 200, 204, 301, 400, 401, 404, 500};
+  const int codes[] = {-4, -1, 0, 200, 204, 301, 400, 401, 404, 429, 500};   // B109: 429
   std::string token(88, 'A');
   for(int round = 0; round < 60; round++){
     setUp();
@@ -496,7 +516,7 @@ static void test_fuzz_server_replies(void){
                       kind == 1 ? std::string("{\"revision\":1,\"url\":\"http://x:8086\",\"bucket\":\"b\",\"orgid\":\"0123456789abcdef\",\"authtoken\":\"") + token +
                                   "\",\"postInterval\":10,\"outputs\":" + OUTPUTS + "}" : emoncmsConfig(round % 2 ? "42" : "");
     TEST_ASSERT_TRUE(u->config(cfg.c_str()));
-    for(int i = 0; i < 40; i++) hostHttpReplies.push_back({codes[rnd() % 10], bodies[rnd() % 13]});
+    for(int i = 0; i < 40; i++) hostHttpReplies.push_back({codes[rnd() % 11], bodies[rnd() % 13]});
     serviceBlock* sb = hostServices.back();
     for(int i = 0; i < 3000; i++){ sb->service(sb); if(i % 50 == 0) hostUTC += 30; }
     delete u;
@@ -520,6 +540,7 @@ int main(int, char**){
   RUN_TEST(test_influxdb_v1_auth_failure_stops);
   RUN_TEST(test_influxdb_v1_empty_database_starts_at_log_end);
   RUN_TEST(test_influxdb_v2_query_and_write);
+  RUN_TEST(test_influxdb_v2_rate_limited);
   RUN_TEST(test_influx_heap_line_both_versions);
   RUN_TEST(test_influxdb_v2_config_validation);
   RUN_TEST(test_emoncms_plaintext);
