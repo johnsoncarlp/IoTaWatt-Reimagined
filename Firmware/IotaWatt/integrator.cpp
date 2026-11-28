@@ -1,4 +1,8 @@
+#ifdef IOTAWATT_HOST_TEST
+#include "host_uploader_deps.h"          // host unit tests (Firmware/test/shim)
+#else
 #include "IotaWatt.h"
+#endif
  
     // The integrator Service is created at startup to synchronize the 
     // integration log with the datalog, including [re]creating.
@@ -313,13 +317,15 @@ double integrator::run(IotaLogRecord *oldRecord, IotaLogRecord *newRecord, units
 
 bool integrator::config(Script* script){
     trace(T_integrator,105);
+    delete[] _id;                         // D3: config() runs on every config load; _name is the same string
     _id = charstar(script->name());
     _name = _id;
     _script = script;
-    if(_state == initialize_s) {
+    if( ! _serviceStarted) {              // not on _state: a load before the service first ran started a second one
         trace(T_integrator,105);
         serviceBlock *sb = NewService(integrator_dispatch, T_integrator);
         sb->serviceParm = (void *)this;
+        _serviceStarted = true;
     }
     trace(T_integrator,106);
     return true;

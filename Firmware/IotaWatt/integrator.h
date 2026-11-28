@@ -15,6 +15,7 @@ class integrator {
                         _log(0),
                         _oldRec(0),
                         _newRec(0),
+                        _serviceStarted(false),
                         _state(initialize_s){};
 
         ~integrator();
@@ -36,6 +37,7 @@ class integrator {
         IotaLog *_log;                  // integration log
         IotaLogRecord *_oldRec;         // datalog records used during synchronization
         IotaLogRecord *_newRec;
+        bool _serviceStarted;           // its service exists: config() starts it once
 
         struct intRecord {
             uint32_t UNIXtime;          // Time period represented by this record

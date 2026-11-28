@@ -9,6 +9,9 @@ inline IotaInputChannel** inputChannel = nullptr;
 inline int maxInputs = 0;
 inline ScriptSet* integrations = nullptr;
 
+#ifdef IOTAWATT_HOST_INTEGRATOR                  // test_integrator: the real one (integrator.cpp)
+#include "integrator.h"
+#else
 struct integrator {
   template <class R> void newLogEntry(R*, R*) {}      // dataLog's hook (integrator.cpp isn't under test)
   double value = 0;
@@ -21,6 +24,7 @@ struct integrator {
   IotaLog* log = nullptr;                      // set by a test to report an integration log
   IotaLog* get_log() { return log; }
 };
+#endif
 
 class simSolar {
  public:
