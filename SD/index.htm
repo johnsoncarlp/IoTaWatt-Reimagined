@@ -3034,7 +3034,12 @@
                 if (this.readyState != 4) return;
                 statusPending = false;
                 if (this.status == 200) {
-                    if (getStatus) statusDisplay(xmlHttp.responseText);
+                    if (!getStatus) return;
+                    try { statusDisplay(xmlHttp.responseText); }
+                    catch (e) {                            // B123: an unexpected status stopped the display for good
+                        console.error("Status:", e);
+                        statusSchedule(2000);
+                    }
                     return;
                 }
                 // Busy (503 from the overload guard) or a dropped connection: try again, or the
@@ -3104,7 +3109,8 @@
                 var HTML = "";
                 for(var i in status.uploaders){
                     var uploader = status.uploaders[i];
-                    var configStop = config[uploader.id.toLowerCase()].stop === undefined ? false : true;
+                    var uploaderConfig = config[uploader.id.toLowerCase()];      // B123: may be missing from the config
+                    var configStop = uploaderConfig !== undefined && uploaderConfig.stop !== undefined;
                     var buttonDisabled = ((uploader.status == "running" && configStop) ||
                     (uploader.status == "stopped" && !configStop))
                     HTML += "<div class=\"statusDiv\">";
@@ -3168,7 +3174,8 @@
                 addRow();
                 column1.innerHTML += "<strong>" + status.outputs[i].name + ":</strong>";
                 var wattNode = document.createElement("font");
-                wattNode.innerHTML = status.outputs[i].value.toFixed(unitsPrecision(status.outputs[i].units)) + " " + status.outputs[i].units;
+                var outValue = status.outputs[i].value;           // B123: null for an output with no value yet
+                wattNode.innerHTML = (typeof outValue == "number" ? outValue.toFixed(unitsPrecision(status.outputs[i].units)) : "–") + " " + status.outputs[i].units;
                 column3.appendChild(wattNode);
             }
 
