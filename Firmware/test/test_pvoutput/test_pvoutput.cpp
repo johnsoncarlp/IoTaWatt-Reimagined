@@ -167,6 +167,32 @@ static void test_garbled_getsystem_then_restart(void){
   delete sb;
 }
 
+// B119: with no status at PVOutput yet, posting starts at most 90 days back for donators (14 otherwise), PVOutput's
+// limit. The lookback was "localTime() - UNIX_DAY * _donator ? 90 : 14" (14 or 90 seconds): it started
+// at the beginning of the history log, years back, and spent days on "date too old" batches.
+static void test_lookback_limit(void){
+  hostLocalTime = T0 + 100 * 86400;                             // the history log (T0..T0+3h) is 100 days old
+  PVoutput = new PVoutput_uploader();
+  TEST_ASSERT_TRUE(PVoutput->config(CFG));
+  serviceBlock* sb = hostServices.back();
+  hostHttpReplies.push_back({200, "PVOutput System,1000,,,,,,,,,,,,,,5;;1"});
+  hostHttpReplies.push_back({400, "Bad request 400: No status found"});
+  for(int i = 0; i < 5; i++) hostHttpReplies.push_back({200, "1"});
+  runSteps(sb, 300);
+  time_t limit = hostLocalTime - 90 * 86400;                   // the reply below makes it a donator: 90 days
+  char want[9]; strftime(want, sizeof want, "%Y%m%d", gmtime(&limit));
+  for(auto& q : hostHttpLog){
+    size_t d = q.body.find("data=");
+    if(q.url.find("addbatchstatus") == std::string::npos || d == std::string::npos) continue;
+    std::string date = q.body.substr(d + 5, 8);
+    TEST_ASSERT_TRUE_MESSAGE(date >= std::string(want), (date + " posted, before the 90-day limit " + want).c_str());
+  }
+  PVoutput->end();
+  for(int i = 0; i < 400 && PVoutput; i++) runSteps(sb, 1);
+  delete sb;
+  hostLocalTime = hostUTC;
+}
+
 // Bad configurations are rejected without crashing (each a fresh instance).
 static void test_bad_configs(void){
   const char* bad[] = {"", "{", "[]", "{\"apikey\":5}", "{\"systemid\":\"1\"}",
@@ -200,5 +226,6 @@ int main(int, char**){
   RUN_TEST(test_response_parsing);
   RUN_TEST(test_garbled_replies);
   RUN_TEST(test_garbled_getsystem_then_restart);
+  RUN_TEST(test_lookback_limit);
   return UNITY_END();
 }

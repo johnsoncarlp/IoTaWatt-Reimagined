@@ -236,7 +236,7 @@ uint32_t PVoutput_uploader::tickGotStatus(){
     }
 
     trace(T_PVoutput,78);
-    uint32_t lookback = localTime() - UNIX_DAY * _donator ? PV_DONATOR_STATUS_DAYS : PV_DEFAULT_STATUS_DAYS;
+    uint32_t lookback = localTime() - UNIX_DAY * (_donator ? PV_DONATOR_STATUS_DAYS : PV_DEFAULT_STATUS_DAYS);   // B119: was (x - y) ? 90 : 14
     lookback -= lookback % UNIX_DAY;
     if(_lastPostTime < lookback || _reload){
         _lastPostTime = lookback;
