@@ -334,6 +334,22 @@ static std::string emoncmsConfig(const char* userid){
     "\"outputs\":[{\"name\":\"1\",\"units\":\"Watts\",\"script\":\"@1\"},{\"name\":\"3\",\"units\":\"Volts\",\"script\":\"@0\"}]}";
 }
 
+// B136: the apikey is decoded from 32 hex characters; a shorter one made hex2bin() read past the string
+// and produced a garbage key, silently.
+static void test_emoncms_apikey_length(void){
+  for(const char* key : {"abc", "0123456789abcdef", "0123456789abcdef0123456789abcdef00", "0123456789abcdef0123456789abcdeg"}){
+    Emoncms_uploader* u = new Emoncms_uploader;
+    std::string cfg = emoncmsConfig("");
+    size_t k = cfg.find("0123456789abcdef0123456789abcdef");
+    cfg.replace(k, 32, key);
+    TEST_ASSERT_FALSE_MESSAGE(u->config(cfg.c_str()), key);
+    delete u;
+  }
+  Emoncms_uploader* u = new Emoncms_uploader;
+  TEST_ASSERT_TRUE(u->config(emoncmsConfig("").c_str()));
+  delete u;
+}
+
 static void test_emoncms_plaintext(void){
   Emoncms_uploader* u = new Emoncms_uploader;
   TEST_ASSERT_TRUE(u->config(emoncmsConfig("").c_str()));
@@ -612,6 +628,7 @@ int main(int, char**){
   RUN_TEST(test_influxdb_v2_rate_limited);
   RUN_TEST(test_influx_heap_line_both_versions);
   RUN_TEST(test_influxdb_v2_config_validation);
+  RUN_TEST(test_emoncms_apikey_length);
   RUN_TEST(test_emoncms_plaintext);
   RUN_TEST(test_emoncms_encrypted);
   RUN_TEST(test_base_config_validation);

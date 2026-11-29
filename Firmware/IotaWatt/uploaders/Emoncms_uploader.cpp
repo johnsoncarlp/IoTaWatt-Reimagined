@@ -353,6 +353,12 @@ bool Emoncms_uploader::configCB(JsonObject& config){
         log("%s, apikey not specified.", _id);
         return false;
     }
+    bool hex = apikey.length() == 32;
+    for(int i = 0; hex && i < 32; i++) hex = isxdigit((unsigned char)apikey[i]);
+    if( ! hex){                                 // B136: hex2bin() reads 32 characters; a shorter key read past
+        log("%s, apikey must be 32 hexadecimal characters.", _id);   // the string, and a non-hex one decoded to garbage
+        return false;
+    }
     hex2bin(_cryptoKey, apikey.c_str(), 16);
     delete[] _node;
     _node = charstar(jStr(config["node"]));
