@@ -226,6 +226,24 @@ static void test_failed_batch_is_resent(void){
   failedBatchIsResent(400, "Bad request 400: Load in progress");                  // LOAD_IN_PROGRESS
 }
 
+// B134: a status reply dated in the future must not stall posting until the clock catches up (the
+// up-to-date check compared the log against a point years ahead and returned, second after second).
+static void test_future_status_date_is_clamped(void){
+  PVoutput = new PVoutput_uploader();
+  TEST_ASSERT_TRUE(PVoutput->config(CFG));
+  serviceBlock* sb = hostServices.back();
+  hostHttpReplies.push_back({200, "PVOutput System,1000,,,,,,,,,,,,,,5;;1"});
+  hostHttpReplies.push_back({200, "21000101,00:00,100,100"});         // the server says it is far ahead
+  for(int i = 0; i < 10; i++) hostHttpReplies.push_back({200, "1"});
+  runSteps(sb, 400);
+  bool posted = false;
+  for(auto& q : hostHttpLog) if(q.url.find("addbatchstatus") != std::string::npos) posted = true;
+  TEST_ASSERT_TRUE_MESSAGE(posted, "a future status date stalled posting");
+  PVoutput->end();
+  for(int i = 0; i < 400 && PVoutput; i++) runSteps(sb, 1);
+  delete sb;
+}
+
 // Bad configurations are rejected without crashing (each a fresh instance).
 static void test_bad_configs(void){
   const char* bad[] = {"", "{", "[]", "{\"apikey\":5}", "{\"systemid\":\"1\"}",
@@ -261,5 +279,6 @@ int main(int, char**){
   RUN_TEST(test_garbled_getsystem_then_restart);
   RUN_TEST(test_lookback_limit);
   RUN_TEST(test_failed_batch_is_resent);
+  RUN_TEST(test_future_status_date_is_clamped);
   return UNITY_END();
 }

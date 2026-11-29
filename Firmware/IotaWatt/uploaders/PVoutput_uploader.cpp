@@ -235,6 +235,16 @@ uint32_t PVoutput_uploader::tickGotStatus(){
         } 
     }
 
+            // B134: a reply dated in the future (a server-side glitch, or a wrapped value) would set the
+            // posting point ahead of now: the up-to-date check then returns until the clock caught up, so
+            // nothing was posted for hours or years.
+
+    if(_lastPostTime > localTime()){
+        log("%s: status date %s is in the future, starting from now.", _id, datef(_lastPostTime).c_str());
+        _lastPostTime = localTime();
+        _lastPostTime -= _lastPostTime % _interval;
+    }
+
     trace(T_PVoutput,78);
     uint32_t lookback = localTime() - UNIX_DAY * (_donator ? PV_DONATOR_STATUS_DAYS : PV_DEFAULT_STATUS_DAYS);   // B119: was (x - y) ? 90 : 14
     lookback -= lookback % UNIX_DAY;
