@@ -137,10 +137,10 @@ uint32_t influxDB_uploader::handle_checkQuery_s(){
  * **************************************************************************************/
 String influxDB_uploader::writeEndpoint(){
     String endpoint = "/write?precision=s&db=";
-    endpoint += _database;
+    endpoint += urlEncode(_database);           // B136: the names go in a URL: a space or & broke the request
     if(_retention){
         endpoint += "&rp=";
-        endpoint += _retention;
+        endpoint += urlEncode(_retention);
     }
     return endpoint;
 }

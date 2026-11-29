@@ -69,7 +69,7 @@ uint32_t influxDB2_uploader::handle_query_s(){
     // Initiate the HTTP request.
 
     String endpoint = "/api/v2/query?orgID=";
-    endpoint += _orgID;
+    endpoint += urlEncode(_orgID);              // B136: encoded, as in the write endpoint
     HTTPPost(endpoint.c_str(), checkQuery_s, "application/vnd.flux");
     return 1;
 }
@@ -155,9 +155,9 @@ uint32_t influxDB2_uploader::handle_checkQuery_s(){
  * **************************************************************************************/
 String influxDB2_uploader::writeEndpoint(){
     String endpoint = "/api/v2/write?precision=s&orgID=";
-    endpoint += _orgID;
+    endpoint += urlEncode(_orgID);              // B136: as above
     endpoint += "&bucket=";
-    endpoint += _bucket;
+    endpoint += urlEncode(_bucket);
     return endpoint;
 }
 

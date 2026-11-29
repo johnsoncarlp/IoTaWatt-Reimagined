@@ -144,6 +144,8 @@ static void test_influx_escape_helpers(void){
     {"plain_1.2", "\"plain_1.2\"", "\"plain_1.2\"", "'plain_1.2'", "plain_1.2", "plain_1.2"},
     {"",          "\"\"",        "\"\"",       "''",       "",             ""},
   };
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("my%20db%26x%3D1", urlEncode("my db&x=1").c_str(), "a URL query value: space is %20");
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("plain_1.2", urlEncode("plain_1.2").c_str(), "urlEncode");
   for(auto& k : c){
     TEST_ASSERT_EQUAL_STRING_MESSAGE(k.flux,  fluxString(k.in).c_str(), k.in);
     TEST_ASSERT_EQUAL_STRING_MESSAGE(k.ident, iqlIdent(k.in).c_str(), k.in);
@@ -164,6 +166,41 @@ static std::string influxSeries(const char* m, uint32_t t){
   return r;
 }
 static bool logged(const char* text){ for(auto& l : hostLog) if(l.find(text) != std::string::npos) return true; return false; }
+
+// B136: the database, retention policy, bucket and org names go into the write URL: unencoded, a space or
+// an '&' in one of them made the device post to the wrong place.
+static void test_influx_write_url_encoded(void){
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(influxV1Config(1, ",\"database\":\"my db&x=1\"").c_str()));
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  hostHttpReplies.push_back({200, influxSeries("Main", T0 + 3600)});
+  hostHttpReplies.push_back({204, ""});
+  runUntil(hostServices.back(), 4, 400);
+  std::string writeUrl;
+  for(auto& q : hostHttpLog) if(q.url.find("/write") != std::string::npos) writeUrl = q.url;
+  TEST_ASSERT_TRUE_MESSAGE(!writeUrl.empty(), "no write request was made");
+  TEST_ASSERT_TRUE_MESSAGE(writeUrl.find("db=my%20db%26x%3D1") != std::string::npos, writeUrl.c_str());
+  delete u;
+  for(auto* b : hostServices) delete b;
+  hostServices.clear(); hostLog.clear();
+}
+
+// ... and for influxDB v2, the org (in the query and the write endpoint) and the bucket.
+static void test_influx2_urls_encoded(void){
+  std::string cfg = std::string("{\"type\":\"influxdb2\",\"revision\":1,\"url\":\"http://influx2.lan:8086\",\"bucket\":\"my bucket\","
+    "\"orgid\":\"0123 456789abcde\",\"authtoken\":\"") + std::string(88, 'A') + "\",\"postInterval\":10,\"bulksend\":1,\"outputs\":" + OUTPUTS + "}";
+  influxDB2_uploader* u = new influxDB2_uploader;
+  TEST_ASSERT_TRUE(u->config(cfg.c_str()));
+  char csv[200]; snprintf(csv, sizeof csv, ",result,table,_measurement,_time\r\n,_result,0,Main,%u\r\n", T0 + 3600);
+  hostHttpReplies.push_back({200, csv});
+  hostHttpReplies.push_back({204, ""});
+  runUntil(hostServices.back(), 2);
+  TEST_ASSERT_EQUAL_INT(2, hostHttpLog.size());
+  TEST_ASSERT_EQUAL_STRING("http://influx2.lan:8086/api/v2/query?orgID=0123%20456789abcde", hostHttpLog[0].url.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(hostHttpLog[1].url.find("orgID=0123%20456789abcde") != std::string::npos, hostHttpLog[1].url.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(hostHttpLog[1].url.find("bucket=my%20bucket") != std::string::npos, hostHttpLog[1].url.c_str());
+  delete u;
+}
 
 static void test_influxdb_v1_failures_and_retry(void){
   influxDB_uploader* u = new influxDB_uploader;
@@ -619,6 +656,8 @@ int main(int, char**){
   RUN_TEST(test_influxdb_v1_query_and_write);
   RUN_TEST(test_influx_escaping_v1);
   RUN_TEST(test_influx_escaping_v2);
+  RUN_TEST(test_influx_write_url_encoded);
+  RUN_TEST(test_influx2_urls_encoded);
   RUN_TEST(test_influx_escape_helpers);
   RUN_TEST(test_influxdb_v1_failures_and_retry);
   RUN_TEST(test_influxdb_v1_auth_failure_stops);

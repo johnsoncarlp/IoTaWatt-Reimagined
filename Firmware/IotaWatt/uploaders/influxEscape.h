@@ -15,6 +15,7 @@
  *   iqlString(s)      InfluxQL string literal: 's', with \ and ' escaped
  *   fluxString(s)     Flux string literal: "s", with \ and " escaped and ${ as \${ (no interpolation)
  *   formEncode(s)     application/x-www-form-urlencoded value (unreserved kept, space as +, rest %XX)
+ *   urlEncode(s)      URL query value (as formEncode but space as %20): database, bucket, org names
  ******************************************************************************************************/
 
 inline String influxBackslash(const char* s, const char* specials){
@@ -36,6 +37,16 @@ inline String fluxString(const char* s){
     out += *s;
   }
   return out + '"';
+}
+inline String urlEncode(const char* s){      // B136: a URL query value: space is %20, never + (a database or
+  static const char hex[] = "0123456789ABCDEF";   // bucket name with a space must survive the round trip)
+  String out;
+  for(; s && *s; s++){
+    unsigned char c = *s;
+    if(isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~') out += (char)c;
+    else { out += '%'; out += hex[c >> 4]; out += hex[c & 15]; }
+  }
+  return out;
 }
 inline String formEncode(const char* s){
   static const char hex[] = "0123456789ABCDEF";
