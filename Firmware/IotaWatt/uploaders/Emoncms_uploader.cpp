@@ -297,6 +297,7 @@ uint32_t Emoncms_uploader::handle_checkWrite_s(){
         }
         Serial.println(response.substring(0, 80));
         String msg = "Invalid response: " + response.substring(0, 80);
+        delete[] _statusMessage;                // B136: as above: a server answering wrongly leaked one per try
         _statusMessage = charstar(msg.c_str());
     }
     
