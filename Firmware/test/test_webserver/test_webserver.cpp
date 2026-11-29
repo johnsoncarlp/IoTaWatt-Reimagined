@@ -428,6 +428,25 @@ static void test_guard_home_assistant_poll(void){
   TEST_ASSERT_EQUAL_INT_MESSAGE(503, server.responses.back().code, "past the burst");
 }
 
+// B127: a query whose client went away stops at once, instead of reading the rest of the log for nobody
+// (it used to run out its whole 60 s budget).
+static void test_query_stops_when_client_gone(void){
+  auto run = [](int writesBeforeGone) -> size_t {
+    server.reset(); server._uri = "/query"; server._method = HTTP_GET;
+    server.argv = {{"select", "[time.utc.unix,Main.watts]"}, {"begin", std::to_string(T0)},
+                   {"end", std::to_string(T0 + 3600)}, {"group", "5s"}, {"format", "csv"}};
+    webGuard = WebGuard();
+    server.sendsBeforeGone = writesBeforeGone;
+    handleQuery();
+    return server.content.size();
+  };
+  size_t full = run(-1);
+  TEST_ASSERT_TRUE_MESSAGE(full > 3000, "the fixture must give several chunks");
+  size_t partial = run(3);
+  TEST_ASSERT_TRUE_MESSAGE(partial <= 3 * 1440, "the query kept streaming to a client that had gone");
+  TEST_ASSERT_TRUE_MESSAGE(partial < full, "nothing was cut short");
+}
+
 static void test_guard_low_heap(void){
   WebGuard g;
   TEST_ASSERT_EQUAL_INT(webGuardLowHeap, webGuardCheck(g, webLight, WEB_GUARD_MIN_HEAP - 1, 0));
@@ -730,6 +749,7 @@ int main(int, char**){
   RUN_TEST(test_guard_per_client);
   RUN_TEST(test_guard_low_heap);
   RUN_TEST(test_guard_challenge_is_free);
+  RUN_TEST(test_query_stops_when_client_gone);
   RUN_TEST(test_guard_home_assistant_poll);
   RUN_TEST(test_guard_in_handleRequest);
   RUN_TEST(test_webui_embedded_matches_sources);

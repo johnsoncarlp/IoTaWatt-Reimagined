@@ -28,6 +28,8 @@ enum HTTPUploadStatus { UPLOAD_FILE_START, UPLOAD_FILE_WRITE, UPLOAD_FILE_END, U
 struct HTTPUpload { HTTPUploadStatus status; String filename, name, type; size_t totalSize = 0, currentSize = 0; uint8_t buf[2048]; };
 struct HostClient {
   bool stopped = false; std::string written;
+  bool gone = false;                               // a client that disappeared mid-reply (B127)
+  bool connected() { return ! stopped && ! gone; }
   void stop() { stopped = true; }
   IPAddress ip = IPAddress(192, 168, 1, 10);       // tests may change the caller
   IPAddress remoteIP() { return ip; }
@@ -42,9 +44,11 @@ class HostWebServer {
   std::map<std::string, std::string> argv, reqHeaders, sentHeaders;
   std::string _uri = "/"; HTTPMethod _method = HTTP_GET;
   std::vector<HostResponse> responses; std::string content; size_t contentLength = 0;
+  int sendsBeforeGone = -1;                        // models a client that disappears mid-reply (B127)
+  void chunkSent() { if(sendsBeforeGone > 0 && --sendsBeforeGone == 0) _client.gone = true; }
   HostClient _client; HTTPUpload _upload;
   uint32_t millisPerChunk = 0;                    // models the time each streamed chunk takes
-  void reset() { millisPerChunk = 0; argv.clear(); reqHeaders.clear(); sentHeaders.clear(); responses.clear(); content.clear(); _client = HostClient(); _uri = "/"; _method = HTTP_GET; }
+  void reset() { millisPerChunk = 0; argv.clear(); reqHeaders.clear(); sentHeaders.clear(); responses.clear(); content.clear(); _client = HostClient(); _uri = "/"; _method = HTTP_GET; sendsBeforeGone = -1; }
   bool hasArg(const char* k) { return argv.count(k); }
   bool hasArg(const String& k) { return hasArg(k.c_str()); }
   String arg(const char* k) { auto it = argv.find(k); return it == argv.end() ? String() : String(it->second); }
@@ -59,8 +63,8 @@ class HostWebServer {
   void send_P(int code, const char* type, const char* data, size_t n) { responses.push_back({code, type ? type : "", std::string(data, n)}); }
   void sendHeader(const String& n, const String& v, bool = false) { sentHeaders[n.str()] = v.str(); }
   void setContentLength(size_t n) { contentLength = n; }
-  void sendContent(const String& s) { content += s.str(); hostMillis += millisPerChunk; }
-  void sendContent(const char* s, size_t n) { content.append(s, n); hostMillis += millisPerChunk; }
+  void sendContent(const String& s) { chunkSent(); content += s.str(); hostMillis += millisPerChunk; }
+  void sendContent(const char* s, size_t n) { chunkSent(); content.append(s, n); hostMillis += millisPerChunk; }
   HostClient& client() { return _client; }
   HTTPUpload& upload() { return _upload; }
   bool hasHeader(const char* n) { return reqHeaders.count(n); }
