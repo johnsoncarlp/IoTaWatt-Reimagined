@@ -30,7 +30,8 @@
 
 #define WEB_GUARD_MIN_HEAP        6000      // bytes: below this, refuse everything
 #define WEB_GUARD_MIN_HEAP_HEAVY 10000      // bytes: below this, refuse heavy requests
-#define WEB_GUARD_BURST              6      // heavy requests allowed back to back
+#define WEB_GUARD_BURST             10      // heavy requests allowed back to back: one Home Assistant
+                                            // poll is 7 (its connect() runs twice), so 6 covered three
 #define WEB_GUARD_REFILL_MS        400      // one more heavy request allowed every this many ms
 #define WEB_GUARD_CLIENTS            4      // callers tracked separately
 

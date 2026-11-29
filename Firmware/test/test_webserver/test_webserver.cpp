@@ -400,6 +400,34 @@ static void test_guard_challenge_is_free(void){
   hostAuthResult = true;
 }
 
+// B142: one Home Assistant poll is 7 heavy requests back to back (connect() runs twice: /status?wifi
+// twice, then inputs&outputs, show=series and three selects; its Digest handshakes are free now). A
+// burst of 6 covered three of them, so the poll was refused 503 partway through; 10 covers it.
+static void test_guard_home_assistant_poll(void){
+  webGuard = WebGuard();
+  hostMillis = 600000;
+  auto heavy = [](const char* uri, std::initializer_list<std::pair<const char*, std::string>> a) -> int {
+    hostMillis += 20;                                  // one request round trip on the LAN
+    request(a); server._uri = uri; server._method = HTTP_GET; handleRequest();
+    return server.responses.empty() ? 0 : server.responses.back().code;
+  };
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/status", {{"wifi", "yes"}}), "poll 1 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/status", {{"wifi", "yes"}}), "poll 2 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/status", {{"inputs", "yes"}, {"outputs", "yes"}}), "poll 3 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/query", {{"show", "series"}}), "poll 4 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/query", {{"select", "[time,Main.watts]"}, {"begin", "s-30s"}, {"end", "s"}, {"group", "30s"}}), "poll 5 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/query", {{"select", "[time.iso,Main.watts]"}, {"begin", "y"}, {"end", "s"}, {"group", "all"}}), "poll 6 of 7 refused");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(503, heavy("/query", {{"select", "[time,Main.watts]"}, {"begin", "s-30s"}, {"end", "s"}, {"group", "30s"}}), "poll 7 of 7 refused");
+  webGuard = WebGuard();                               // the boundary: a full burst is served, one more is not
+  hostMillis += 10;
+  for(int i = 0; i < WEB_GUARD_BURST; i++){
+    request({{"wifi", "yes"}}); server._uri = "/status"; server._method = HTTP_GET; handleRequest();
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(503, server.responses.back().code, "inside the burst");
+  }
+  request({{"wifi", "yes"}}); server._uri = "/status"; server._method = HTTP_GET; handleRequest();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(503, server.responses.back().code, "past the burst");
+}
+
 static void test_guard_low_heap(void){
   WebGuard g;
   TEST_ASSERT_EQUAL_INT(webGuardLowHeap, webGuardCheck(g, webLight, WEB_GUARD_MIN_HEAP - 1, 0));
@@ -702,6 +730,7 @@ int main(int, char**){
   RUN_TEST(test_guard_per_client);
   RUN_TEST(test_guard_low_heap);
   RUN_TEST(test_guard_challenge_is_free);
+  RUN_TEST(test_guard_home_assistant_poll);
   RUN_TEST(test_guard_in_handleRequest);
   RUN_TEST(test_webui_embedded_matches_sources);
   RUN_TEST(test_webui_find);
