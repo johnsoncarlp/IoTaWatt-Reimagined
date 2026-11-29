@@ -1537,7 +1537,8 @@ void handleUpdateUploadDone(){
   }
   SD.remove(path.c_str());                          // installed: the release file isn't needed any more
   log("Updater: firmware %s installed from upload, restarting.", version.c_str());
-  server.send(200, txtPlain_P, F("Firmware installed, restarting."));
+  server.sendHeader(F("X-IotaWatt-Version"), version);      // B139: the page compares this with what the
+  server.send(200, txtPlain_P, F("Firmware installed, restarting."));   // device reports after the restart
   delay(1000);
   ESP.restart();
 }
