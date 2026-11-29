@@ -1,4 +1,5 @@
 #include "IotaWatt.h"
+#include "feedArgs.h"
 
 /***************************************************************************************************
  *  GetFeedData SERVICE.
@@ -76,23 +77,21 @@ uint32_t getFeedData(){ //(struct serviceBlock* _serviceBlock){
 
         // Validate the request parameters
       
-      startUnixTime = server.arg("start").substring(0,10).toInt();
-      endUnixTime = server.arg("end").substring(0,10).toInt();
+      startUnixTime = feedUnixTime(server.arg("start").c_str());      // B130: unsigned (toInt() saturated at
+      endUnixTime = feedUnixTime(server.arg("end").c_str());          // 2038); the interval is per request
+      intervalSeconds = 0;
       if(server.hasArg("interval")){
-        intervalSeconds = server.arg("interval").toInt();
-        modeRequest = false;;
+        intervalSeconds = feedUnixTime(server.arg("interval").c_str());
+        modeRequest = false;
       }
       else if(server.hasArg("mode")){
         modeRequest = true;
-        if(server.arg("mode")== "daily") intervalSeconds = 86400;
-        else if(server.arg("mode") == "weekly") intervalSeconds = 86400 * 7;
-        else if(server.arg("mode") == "monthly") intervalSeconds = 86400 * 30;
-        else if(server.arg("mode") == "yearly") intervalSeconds = 86400 * 365;
+        intervalSeconds = feedModeInterval(server.arg("mode").c_str());
       }
       if((startUnixTime % 5) ||
          (endUnixTime % 5) ||
          (intervalSeconds % 5) ||
-         (intervalSeconds <= 0) ||
+         ( ! intervalSeconds) ||
          (endUnixTime < startUnixTime) ||
          ((endUnixTime - startUnixTime) / intervalSeconds > 2000)) {
         server.send(400, "text/plain", "Invalid request");

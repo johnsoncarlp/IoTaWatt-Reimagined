@@ -13,6 +13,7 @@ Each `test_*` folder is one test program (Unity). Device code is compiled direct
 | `test_jsonutil` | `jsonUtil.h`: ArduinoJson 5 compatible conversions, checked against values generated from ArduinoJson 5.13.4 |
 | `test_splitstr` | `splitstr` parsing, trimming and edge cases (run under AddressSanitizer) |
 | `test_ntp` | `ntpReplyPlausible()`: NTP reply validation across 2028, the 2036 NTP rollover, up to 2106 |
+| `test_feedargs` | `/feed/data.json` request fields (`feedArgs.h`): unsigned times past 2038, the mode intervals, an unrecognized mode giving none |
 | `test_integrator` | The real integrator class on the uploader stand-ins: reconfiguration frees the old name and starts no second service |
 | `test_iotalog` | IotaLog against a model: keyed reads, holes, bounds, wrap, reopen/findWrap, write cache, damaged and truncated files, random workload, a synthesized 3.84 GB wrapped log (>2 GB math) |
 | `test_iotascript` | Script engine: every unit, left-to-right evaluation, parentheses, min/max/abs, divide by zero, integrations, per-unit precision, JSON ScriptSet + sort; bad scripts, 31+ constants, long integration names, random-script fuzz |
