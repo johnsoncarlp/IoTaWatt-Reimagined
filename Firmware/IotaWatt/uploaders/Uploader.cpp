@@ -203,19 +203,31 @@ uint32_t Uploader::handle_HTTPpost_s(){
     }
     trace(T_uploader,120);
     {
-        char URL[200];
-        size_t len;
+            // B136: a 200-byte buffer cut a long server URL or endpoint short, and the request then went to a
+            // truncated address. Built in a String now, with a bound and a status message instead of silence.
+
+        String URL;
         if(_useProxyServer){
             trace(T_uploader,121);
-            len = snprintf_P(URL, 200, PSTR("%s%s"), HTTPSproxy, _POSTrequest->endpoint);
+            URL = String(HTTPSproxy) + _POSTrequest->endpoint;
         }
         else {
             trace(T_uploader,122);
-            len = snprintf_P(URL, 200,  PSTR("%s%s"),  _url->build().c_str(), _POSTrequest->endpoint);
+            URL = _url->build() + _POSTrequest->endpoint;
+        }
+        if(URL.length() > 500){                 // a configuration error: it won't get shorter by retrying
+            log("%s: URL longer than 500 characters - stopping.", _id);
+            HTTPrelease(_HTTPtoken);
+            delete _request;
+            _request = nullptr;
+            stop();
+            delete[] _statusMessage;
+            _statusMessage = charstar(F("URL too long (over 500 characters): stopped."));
+            return 1;
         }
 
         trace(T_uploader,123);
-        if( ! _request->open(_POSTrequest->method == method_POST ? "POST" : "GET", URL)){
+        if( ! _request->open(_POSTrequest->method == method_POST ? "POST" : "GET", URL.c_str())){
             trace(T_uploader,123);
             HTTPrelease(_HTTPtoken);
             delete _request;

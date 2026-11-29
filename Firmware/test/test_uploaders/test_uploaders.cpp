@@ -607,6 +607,49 @@ static void test_emoncms_reconfig_no_leak(void){
   hostServices.clear(); hostLog.clear();
 }
 
+// B136: the request URL was built in a 200-byte buffer, so a long server URL (or endpoint) was cut short
+// and the request went to a truncated address. It is built whole now, and refuses to send an absurd one.
+static void test_long_server_url_not_truncated(void){
+  std::string longUrl = "http://influx.lan:8086/" + std::string(180, 'p') + "/marker";
+  influxDB_uploader* u = new influxDB_uploader;
+  std::string cfg = influxV1Config(1);
+  size_t a = cfg.find("http://influx.lan:8086");
+  cfg.replace(a, 22, longUrl);
+  TEST_ASSERT_TRUE(u->config(cfg.c_str()));
+  hostHttpReplies.push_back({200, "{\"results\":[{\"statement_id\":0}]}"});
+  hostHttpReplies.push_back({200, influxSeries("Main", T0 + 3600)});
+  hostHttpReplies.push_back({204, ""});
+  runUntil(hostServices.back(), 4, 400);
+  std::string writeUrl;
+  for(auto& q : hostHttpLog) if(q.url.find("/write") != std::string::npos) writeUrl = q.url;
+  TEST_ASSERT_TRUE_MESSAGE(!writeUrl.empty(), "no write request was made");
+  TEST_ASSERT_TRUE_MESSAGE(writeUrl.find("/marker/write") != std::string::npos, writeUrl.c_str());   // the tail survived
+  TEST_ASSERT_TRUE_MESSAGE(writeUrl.find("db=iotawatt") != std::string::npos, writeUrl.c_str());
+  delete u;
+  for(auto* b : hostServices) delete b;
+  hostServices.clear(); hostLog.clear();
+}
+
+// ... and an absurd one isn't sent: the uploader stops and says why, instead of retrying for ever.
+static void test_absurd_server_url_stops(void){
+  influxDB_uploader* u = new influxDB_uploader;
+  std::string cfg = influxV1Config(1);
+  cfg.replace(cfg.find("http://influx.lan:8086"), 22, "http://influx.lan:8086/" + std::string(600, 'p'));
+  TEST_ASSERT_TRUE(u->config(cfg.c_str()));
+  runUntil(hostServices.back(), 1, 200);
+  hostUTC += 3600;
+  runUntil(hostServices.back(), 1, 200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, hostHttpLog.size(), "a URL over 500 characters was sent");
+  JsonDocument d; JsonObject o = d.to<JsonObject>();
+  u->getStatusJson(o);
+  TEST_ASSERT_EQUAL_STRING("stopped", o["status"].as<const char*>());
+  TEST_ASSERT_TRUE(String(o["message"].as<const char*>()).startsWith("URL too long"));
+  TEST_ASSERT_TRUE(logged("URL longer than 500 characters"));
+  delete u;
+  for(auto* b : hostServices) delete b;
+  hostServices.clear(); hostLog.clear();
+}
+
 // B100: configured twice before its service first ran: still one service, not two dispatchers.
 static void test_one_service_per_uploader(void){
   size_t before = hostServices.size();
@@ -680,6 +723,8 @@ int main(int, char**){
   RUN_TEST(test_end_frees_everything);
   RUN_TEST(test_reconfig_without_outputs_then_end);
   RUN_TEST(test_emoncms_reconfig_no_leak);
+  RUN_TEST(test_long_server_url_not_truncated);
+  RUN_TEST(test_absurd_server_url_stops);
   RUN_TEST(test_one_service_per_uploader);
   RUN_TEST(test_fuzz_server_replies);
   return UNITY_END();
