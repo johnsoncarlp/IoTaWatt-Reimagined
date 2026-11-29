@@ -504,6 +504,9 @@ uint32_t PVoutput_uploader::tickCheckUploadStatus(){
         case LOAD_IN_PROGRESS: 
             delete[] _statusMessage;
             _statusMessage = charstar(F("Load in progress?"));
+            _lastReqTime = _lastPostTime;       // B128: the batch wasn't taken: build it again from the last
+            reqData.flush();                    // confirmed point, or its records are skipped for good
+            _reqEntries = 0;
             _state = uploadStatus;
             return UTCtime() + 15;
 
@@ -521,6 +524,9 @@ uint32_t PVoutput_uploader::tickCheckUploadStatus(){
                 _statusMessage = charstar(F("HTTP completion, upload "), String(_errorCode).c_str());
                 _errorCount = 0;
             }
+            _lastReqTime = _lastPostTime;       // B128: as above: the batch is resent, not skipped
+            reqData.flush();
+            _reqEntries = 0;
             _state = uploadStatus;
             return UTCtime() + 15;
 

@@ -193,6 +193,39 @@ static void test_lookback_limit(void){
   hostLocalTime = hostUTC;
 }
 
+// B128: a batch that failed for a transient reason (here the connection drops) is sent again from where
+// it started. It used to be
+// skipped: the upload loop carried on from the end of the refused batch, so those records were never posted.
+static void failedBatchIsResent(int code, const char* reply){
+  hostHttpLog.clear(); hostHttpReplies.clear();
+  PVoutput = new PVoutput_uploader();
+  TEST_ASSERT_TRUE(PVoutput->config(CFG));
+  serviceBlock* sb = hostServices.back();
+  hostHttpReplies.push_back({200, "PVOutput System,1000,,,,,,,,,,,,,,5;;1"});      // getsystem
+  hostHttpReplies.push_back({200, "20261123,02:00,100,100"});                     // getstatus: last posted
+  hostHttpReplies.push_back({code, reply});                                       // the first batch is refused
+  for(int i = 0; i < 10; i++) hostHttpReplies.push_back({200, "1"});
+  runSteps(sb, 400);
+  std::vector<std::string> batches;
+  for(auto& q : hostHttpLog){
+    if(q.url.find("addbatchstatus") != std::string::npos && q.body.find("data=") != std::string::npos) batches.push_back(q.body);
+  }
+  TEST_ASSERT_TRUE_MESSAGE(batches.size() >= 2, reply);
+  auto firstEntry = [](const std::string& b){
+    size_t d = b.find("data=") + 5;
+    size_t e = b.find(';', d);
+    return b.substr(d, e == std::string::npos ? std::string::npos : e - d);
+  };
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(firstEntry(batches[0]).c_str(), firstEntry(batches[1]).c_str(), reply);
+  PVoutput->end();
+  for(int i = 0; i < 400 && PVoutput; i++) runSteps(sb, 1);
+  delete sb;
+}
+static void test_failed_batch_is_resent(void){
+  failedBatchIsResent(-4, "connection lost");                                     // HTTP_FAILURE
+  failedBatchIsResent(400, "Bad request 400: Load in progress");                  // LOAD_IN_PROGRESS
+}
+
 // Bad configurations are rejected without crashing (each a fresh instance).
 static void test_bad_configs(void){
   const char* bad[] = {"", "{", "[]", "{\"apikey\":5}", "{\"systemid\":\"1\"}",
@@ -227,5 +260,6 @@ int main(int, char**){
   RUN_TEST(test_garbled_replies);
   RUN_TEST(test_garbled_getsystem_then_restart);
   RUN_TEST(test_lookback_limit);
+  RUN_TEST(test_failed_batch_is_resent);
   return UNITY_END();
 }
