@@ -42,6 +42,7 @@ enum opCodes // Must match opChars[] in .cpp
 #define SCRIPT_CHAR_CONSTANT '#'
 #define SCRIPT_CHAR_INTEGRATION '!'
 #define SCRIPT_CHAR_VIRTUAL '~'
+#define MAX_PAREN_DEPTH 8                  // B132: runRecursive recurses once per level on the 4 KB stack
 
 enum tokenTypes
 {

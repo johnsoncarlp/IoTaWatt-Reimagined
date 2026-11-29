@@ -197,7 +197,8 @@ bool    Script::encodeScript(const char* script){
     return false;
   }
   int j = 0;
-  int i = 0;     
+  int i = 0;
+  int parenDepth = 0;
   while(script[j]){
 
     // Input operand
@@ -230,6 +231,10 @@ bool    Script::encodeScript(const char* script){
       char* endptr;
       int n = strtol(&script[j+1], &endptr, 10);
       trace(T_Script, 20, n);
+      if(n < 0 || n > 31){                    // B132: a 5-bit detail; tokenVirtual + n wrapped into other tokens
+        _tokens[0] = opEq;
+        return false;
+      }
       j = endptr - script;
       _tokens[i++] = tokenVirtual + n;
     }
@@ -280,7 +285,14 @@ bool    Script::encodeScript(const char* script){
 
     else if(strchr(opChars, script[j])){
       trace(T_Script, 30);
-      _tokens[i++] = tokenOperator + strchr(opChars, script[j++]) - opChars;
+      char op = script[j++];
+      if(op == '(' && ++parenDepth > MAX_PAREN_DEPTH){      // B132: the evaluator recurses once per '(' on the
+        log("Script: more than %d nested parentheses in script %s.", MAX_PAREN_DEPTH, this->_name);   // 4 KB stack
+        _tokens[0] = opEq;
+        return false;
+      }
+      if(op == ')') parenDepth -= parenDepth ? 1 : 0;
+      _tokens[i++] = tokenOperator + strchr(opChars, op) - opChars;
     }
 
     // invalid token/script

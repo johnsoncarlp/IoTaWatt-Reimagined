@@ -138,6 +138,26 @@ static void test_invalid_scripts_evaluate_to_zero(void){
   NEAR(0.0, runAs("@32", "Watts"));
 }
 
+// B132: the evaluator recurses once per pair of parentheses on the 4 KB stack. Eight deep is fine; deeper
+// is refused when the script is compiled, not run until the stack is gone.
+static void test_deep_parentheses_rejected(void){
+  std::string ok = "#2";
+  for(int i = 0; i < 8; i++) ok = "(" + ok + ")";            // the limit is 8 (MAX_PAREN_DEPTH)
+  NEAR(2.0, runAs(ok.c_str(), "Watts"));
+  NEAR(0.0, runAs(("(" + ok + ")").c_str(), "Watts"));        // 9: one past it
+  std::string deep = "#2";
+  for(int i = 0; i < 200; i++) deep = "(" + deep + ")";
+  NEAR(0.0, runAs(deep.c_str(), "Watts"));
+}
+
+// B132: the virtual channel index is a 5-bit token field; an index past it used to wrap into another token
+// type. It is refused now.
+static void test_virtual_index_bounded(void){
+  NEAR(0.0, runAs("~40", "Watts"));
+  NEAR(0.0, runAs("~160", "Watts"));                  // 0x80 + 160 wraps to tokenInput: it read input 0
+  NEAR(0.0, runAs("~999999", "Watts"));
+}
+
 static void test_many_constants(void){
   // B37: the constant index is a 5-bit token field. 31 constants work; more are rejected (0), not garbage.
   std::string s = "#1";
@@ -179,6 +199,8 @@ int main(int, char**){
   RUN_TEST(test_units_name_is_case_insensitive);
   RUN_TEST(test_scriptset_from_json_and_sort);
   RUN_TEST(test_invalid_scripts_evaluate_to_zero);
+  RUN_TEST(test_deep_parentheses_rejected);
+  RUN_TEST(test_virtual_index_bounded);
   RUN_TEST(test_many_constants);
   RUN_TEST(test_long_integration_name);
   RUN_TEST(test_fuzz_random_scripts);
