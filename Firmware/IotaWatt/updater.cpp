@@ -448,15 +448,30 @@ bool copyUpdate(String version){
     log("Updater: Installing %s", inFile.name());
     SD.remove(inFile.name());
     File outFile = SD.open(inFile.name(), FILE_WRITE);
+    if( ! outFile){                            // B138: a full card made this null, and every write below
+      log("Updater: couldn't create %s, update abandoned.", inFile.name());   // then did nothing, silently
+      inFile.close();
+      delete[] buff;
+      return false;
+    }
     uint32_t fileSize = inFile.size();
-    while(fileSize){
+    bool written = true;
+    while(fileSize && written){
       int chunk = MIN(fileSize, buffSize);
-      inFile.read(buff, chunk);
-      outFile.write(buff, chunk);
+      if((int)inFile.read(buff, chunk) != chunk || (int)outFile.write(buff, chunk) != chunk){
+        written = false;                       // a short read or write (the card is full): not a valid file
+        break;
+      }
       fileSize -= chunk;
     }
     inFile.close();
     outFile.close();
+    if( ! written){
+      log("Updater: couldn't write %s (card full?), update abandoned.", inFile.name());
+      SD.remove(inFile.name());                // never leave a truncated file where the device expects one
+      delete[] buff;
+      return false;
+    }
   }
   delete[] buff;
   log("Updater: Installation complete.");
