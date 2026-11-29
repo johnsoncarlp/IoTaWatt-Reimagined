@@ -216,6 +216,16 @@ static void test_graphs(void){
 }
 
 // B53: bad files in /graphs (empty, a few bytes, not JSON) must not crash either list.
+// B140: deleting an ESP (SPIFFS) file that isn't there said OK; it answers BAD PATH, as for the SD card.
+static void test_spiffs_delete_answer(void){
+  hostSpiffs["/a.txt"] = "x";
+  request({{"path", "/esp_spiffs/a.txt"}}); handleDelete();
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_INT(0, hostSpiffs.count("/a.txt"));
+  request({{"path", "/esp_spiffs/a.txt"}}); handleDelete();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(400, server.responses.back().code, "a missing ESP file was reported deleted");
+}
+
 static void test_graph_lists_survive_bad_files(void){
   SD.reset(); SD.mkdir("graphs");
   SD.create("/graphs/empty.txt");
@@ -760,6 +770,7 @@ int main(int, char**){
   RUN_TEST(test_passwords);
   RUN_TEST(test_feed_list);
   RUN_TEST(test_graphs);
+  RUN_TEST(test_spiffs_delete_answer);
   RUN_TEST(test_graph_lists_survive_bad_files);
   RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_upload_answers);

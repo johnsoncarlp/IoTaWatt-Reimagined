@@ -56,11 +56,19 @@ String spiffsRead(const char* path){
 //************************************* remove a file from the SPIFFS ****************************************************
 bool spiffsRemove(const char* path){
     if( ! spiffsBegin()) return false;
-    Dir dir = SPIFFS.openDir(path);
+        // B140: openDir() matches every file whose name starts with path, so removing /table.txt also
+        // removed /table.txt.bak. A file is removed by its own name. SPIFFS has no folders: the Files page
+        // shows the names with a '/' in them as folders (spiffsDirectory), and deleting one of those takes
+        // the files under it, path + "/...", and nothing else. False when nothing was removed.
+    if(SPIFFS.exists(path)) return SPIFFS.remove(path);
+    String folder = path;
+    folder += "/";
+    bool removed = false;
+    Dir dir = SPIFFS.openDir(folder);
     while(dir.next()){
-        SPIFFS.remove(dir.fileName());
+        if(SPIFFS.remove(dir.fileName())) removed = true;
     }
-    return true;
+    return removed;
 }
 //************************************* does a SPIFFS path exist? ****************************************************
 bool spiffsFileExists(const char* path){

@@ -54,6 +54,7 @@ class HostWebServer {
   String arg(const char* k) { auto it = argv.find(k); return it == argv.end() ? String() : String(it->second); }
   String arg(const String& k) { return arg(k.c_str()); }
   int args() { return (int)argv.size(); }
+  String arg(int i) { if(i < 0 || i >= (int)argv.size()) return String(); auto it = argv.begin(); std::advance(it, i); return String(it->second); }
   String uri() { return String(_uri); }
   HTTPMethod method() { return _method; }
   void send(int code, const char* type, const String& body) { responses.push_back({code, type ? type : "", body.str()}); }

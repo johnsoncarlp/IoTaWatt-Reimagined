@@ -453,7 +453,7 @@ void handleDelete(){
   if(server.args() == 0) return returnFail("BAD ARGS");
   String path = server.arg(0);
   if(path.startsWith(F("/esp_spiffs"))){
-    spiffsRemove(path.substring(11).c_str());
+    if( ! spiffsRemove(path.substring(11).c_str())) return returnFail("BAD PATH", 400);   // as for the SD card
     returnOK();
     return;
   } 
