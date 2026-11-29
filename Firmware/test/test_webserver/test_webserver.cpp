@@ -641,6 +641,22 @@ static void upload(const char* name, const char* data, bool finish = true){
   u.status = finish ? UPLOAD_FILE_END : UPLOAD_FILE_ABORTED; handleFileUpload();
   if(finish) handleUploadDone();
 }
+// B129: an upload of the pending configuration (/config+1.txt) must carry the hash of the configuration its
+// sender saw, which the web page always sends; without it a stale copy could be put in place.
+static void test_config_upload_needs_the_hash(void){
+  SD.reset(); hostAuthResult = hostAdminResult = true;
+  auto c = SD.create("/config+1.txt"); c->writeAt(0, (const uint8_t*)"{\"old\":1}", 9); c->size = 9;
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  upload("/config+1.txt", "{\"new\":1}");                                  // no X-configSHA256 header
+  TEST_ASSERT_EQUAL_INT_MESSAGE(409, server.responses.back().code, "a config upload without the hash was accepted");
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("{\"old\":1}", sdText("/config+1.txt").c_str(), "the stale config was replaced");
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  server.reqHeaders["X-configSHA256"] = std::string(base64encode(configSHA256, 32).c_str());   // as the page sends it
+  upload("/config+1.txt", "{\"new\":1}");
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_STRING("{\"new\":1}", sdText("/config+1.txt").c_str());
+}
+
 static void test_upload_answers(void){
   SD.reset(); hostAuthResult = hostAdminResult = true;
   auto k = SD.create("/keep.txt"); k->writeAt(0, (const uint8_t*)"old", 3); k->size = 3;
@@ -736,6 +752,7 @@ int main(int, char**){
   RUN_TEST(test_feed_list);
   RUN_TEST(test_graphs);
   RUN_TEST(test_graph_lists_survive_bad_files);
+  RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_upload_answers);
   RUN_TEST(test_protected_file_one_answer);
   RUN_TEST(test_password_not_string);

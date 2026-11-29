@@ -339,11 +339,10 @@ void handleFileUpload(){
     }
     if( ! authenticate(authAdmin)) return;
     if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
-      if(server.hasHeader(F("X-configSHA256"))){
-        if(server.header(F("X-configSHA256")) != base64encode(configSHA256, 32)){
-          server.send(409, txtPlain_P, F("Config not current"));
-          return;
-        }
+      if( ! server.hasHeader(F("X-configSHA256")) ||                       // B129: the header is what proves
+          server.header(F("X-configSHA256")) != base64encode(configSHA256, 32)){   // the sender saw the current
+        server.send(409, txtPlain_P, F("Config not current"));            // configuration; without it a stale
+        return;                                                           // copy could be put in place
       }
     }
     partPath = upload.filename + F(".part");
