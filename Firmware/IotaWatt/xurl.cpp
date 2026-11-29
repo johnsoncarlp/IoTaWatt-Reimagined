@@ -34,9 +34,12 @@ bool    xurl::parse(const char* _url_){
             strcpy(_method, "http://");
         }
 
-            // Check for auth
+            // Check for auth (B131: in the authority only, which ends at the path or the query; an '@'
+            // after either is not userinfo)
 
         loc = strchr(pos,'@');
+        const char* authorityEnd = strpbrk(pos, "/?");
+        if(loc && authorityEnd && loc > authorityEnd) loc = nullptr;
         if(loc){
             loc++;
             _auth = new char[loc-pos+1];

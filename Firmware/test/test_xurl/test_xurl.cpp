@@ -16,6 +16,9 @@ static void test_parse_parts(void){
     {"host/", "http://", nullptr, "host", nullptr, nullptr, nullptr},
     {"host/a/b/", "http://", nullptr, "host", nullptr, "/a/b", nullptr},
     {"host?q=1", "http://", nullptr, "host", nullptr, nullptr, "?q=1"},
+    {"http://host/a@b", "http://", nullptr, "host", nullptr, "/a@b", nullptr},          // B131: an '@' in the path
+    {"http://host/x?to=a@b", "http://", nullptr, "host", nullptr, "/x", "?to=a@b"},     // ... or the query
+    {"http://host?to=a@b", "http://", nullptr, "host", nullptr, nullptr, "?to=a@b"},    // ... with no path
   };
   for(auto& k : c){
     xurl u; TEST_ASSERT_TRUE_MESSAGE(u.parse(k.url), k.url);
