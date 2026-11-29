@@ -34,6 +34,14 @@ VENDORED = ["bootstrap.min.css", "bootstrap.min.js", "uplot.min.css", "uplot.min
 def walk(path):
     for root, dirs, files in os.walk(path):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        # B141: os.walk lists a symlinked directory in dirs but doesn't descend it, and only files were
+        # hashed, so a link that appeared, moved or went showed no change. The link itself (its target) is
+        # recorded now; what the target holds is outside the tree and is not hashed.
+        for d in list(dirs):
+            full = os.path.join(root, d)
+            if os.path.islink(full):
+                dirs.remove(d)
+                yield os.path.relpath(full, path).replace(os.sep, "/"), full
         for f in sorted(files):
             if f in SKIP_FILES or f.endswith(".pyc"):
                 continue
@@ -150,6 +158,10 @@ have = current_state()
 vend = vendored_state()
 
 if os.environ.get("IOTAWATT_LOCK_UPDATE") == "1":
+    running = env.subst("$PIOENV")
+    if key != running:                        # B141: core3_local records core3's entry, from core3_local's
+        sys.exit("lock_check: IOTAWATT_LOCK_UPDATE records the environment it runs in: this is %s, it would "
+                 "record %s. Run it with -e %s." % (running, key, key))
     lock.setdefault("envs", {})[key] = have
     lock["vendored"] = vend
     with open(LOCK, "w") as fh:
@@ -163,9 +175,10 @@ else:
         problems.append("no entry for %s: record it with IOTAWATT_LOCK_UPDATE=1" % key)
     else:
         problems += differences(lock["envs"][key], have)
-    for name, digest in sorted(lock.get("vendored", {}).items()):
-        if vend.get(name) != digest:
-            problems.append("vendored SD/%s: not the recorded file" % name)
+    for name in sorted(set(VENDORED) | set(lock.get("vendored", {}))):   # B141: a file added to VENDORED
+        want = lock.get("vendored", {}).get(name)                          # but not yet in the lock was never
+        if want != vend.get(name):                                         # looked at
+            problems.append("vendored SD/%s: %s" % (name, "not the recorded file" if vend.get(name) else "missing"))
     if problems:
         sys.stderr.write("lock_check: the dependencies don't match dependencies.lock (%s):\n  %s\n"
                          "If a version was changed on purpose, record it (see scripts/lock_check.py).\n"
