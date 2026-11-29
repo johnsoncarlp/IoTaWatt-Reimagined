@@ -39,10 +39,12 @@ static WebGuardClient& webGuardClient(WebGuard& guard, uint32_t ip, uint32_t now
   return *oldest;
 }
 
-webGuardReason webGuardCheck(WebGuard& guard, webGuardCost cost, uint32_t freeHeap, uint32_t nowMs, uint32_t clientIP){
+webGuardReason webGuardCheck(WebGuard& guard, webGuardCost cost, uint32_t freeHeap, uint32_t nowMs, uint32_t clientIP, bool charge){
   if(freeHeap < WEB_GUARD_MIN_HEAP) return webGuardLowHeap;
   if(cost == webLight) return webGuardOK;
   if(freeHeap < WEB_GUARD_MIN_HEAP_HEAVY) return webGuardLowHeap;
+  if( ! charge) return webGuardOK;          // B142: only the heap is checked here; the bucket is charged
+                                            // when a handler will actually run (after the login)
 
           // Token bucket, kept in milliseconds of credit so nothing is lost to rounding. millis()
           // wraps after 49 days: unsigned subtraction gives the right elapsed time across it.

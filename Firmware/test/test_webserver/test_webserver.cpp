@@ -379,6 +379,27 @@ static void test_guard_per_client(void){
   TEST_ASSERT_EQUAL_INT(webGuardOK, webGuardCheck(g, webHeavy, 40000, t, ha));     // ha too (fresh again)
 }
 
+// B142: a Digest 401 challenge reaches no handler, so it takes no token; the authenticated request that
+// follows takes one. Without the fix the challenges alone spend the burst, and the integration's first
+// real request is answered 503 (Home Assistant polls with Digest, so every request is a challenge first).
+static void test_guard_challenge_is_free(void){
+  webGuard = WebGuard();
+  hostMillis = 500000;
+  for(int i = 0; i < 20; i++){
+    hostAuthResult = false;                          // as an unauthenticated request arrives
+    request({{"wifi", "yes"}}); server._uri = "/status"; server._method = HTTP_GET; handleRequest();
+    hostAuthResult = true;                           // restored before the assert, so a failure doesn't leak
+    TEST_ASSERT_EQUAL_INT_MESSAGE(401, server.responses.back().code, "a challenge was charged (and then refused)");
+  }
+  for(int i = 0; i < WEB_GUARD_BURST; i++){
+    request({{"wifi", "yes"}}); server._uri = "/status"; server._method = HTTP_GET; handleRequest();
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(503, server.responses.back().code, "the burst was spent on challenges");
+  }
+  request({{"wifi", "yes"}}); server._uri = "/status"; server._method = HTTP_GET; handleRequest();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(503, server.responses.back().code, "the bucket must still protect the handler");
+  hostAuthResult = true;
+}
+
 static void test_guard_low_heap(void){
   WebGuard g;
   TEST_ASSERT_EQUAL_INT(webGuardLowHeap, webGuardCheck(g, webLight, WEB_GUARD_MIN_HEAP - 1, 0));
@@ -680,6 +701,7 @@ int main(int, char**){
   RUN_TEST(test_guard_bucket);
   RUN_TEST(test_guard_per_client);
   RUN_TEST(test_guard_low_heap);
+  RUN_TEST(test_guard_challenge_is_free);
   RUN_TEST(test_guard_in_handleRequest);
   RUN_TEST(test_webui_embedded_matches_sources);
   RUN_TEST(test_webui_find);

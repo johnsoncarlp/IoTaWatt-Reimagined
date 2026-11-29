@@ -17,7 +17,10 @@
  *
  * Each caller (remote IP) has its own bucket, WEB_GUARD_CLIENTS of them, the least recently used one
  * reused for a new caller: a script polling too fast is refused, not Home Assistant or the web UI
- * beside it. Buckets are charged before authentication, but only the caller's own. The small device
+ * beside it. A bucket is charged only when a request is going to be handled: the web server asks with
+ * charge=false before authenticating (the heap checks apply to every request) and charges after a login
+ * succeeds (B142: a Digest 401 challenge reaches no handler, so it costs nothing; Home Assistant's
+ * polling authenticates every request, which used to spend the burst twice over). The small device
  * status request the menu bar makes on every page (/status?device=yes) is light.
  *
  * The logic is pure (heap and time are arguments), so it is unit tested on the host.
@@ -50,7 +53,7 @@ struct WebGuard {
 };
 
 webGuardCost   webRequestCost(const char* uri, bool statusDeviceOnly = false);
-webGuardReason webGuardCheck(WebGuard& guard, webGuardCost cost, uint32_t freeHeap, uint32_t nowMs, uint32_t clientIP = 0);
+webGuardReason webGuardCheck(WebGuard& guard, webGuardCost cost, uint32_t freeHeap, uint32_t nowMs, uint32_t clientIP = 0, bool charge = true);
 uint32_t       webGuardRetryAfter(webGuardReason reason);   // seconds, for the Retry-After header
 
 #endif

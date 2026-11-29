@@ -86,10 +86,10 @@ static void webGuardLog(){
   webGuard.logged = true;
 }
 
-static bool webGuardRefuse(const String& uri){
+static bool webGuardRefuse(const String& uri, bool charge = true){
   bool deviceOnly = server.args() == 1 && server.hasArg(F("device"));      // the menu bar's /status?device=yes
   webGuardReason reason = webGuardCheck(webGuard, webRequestCost(uri.c_str(), deviceOnly), ESP.getFreeHeap(), millis(),
-                                        (uint32_t)server.client().remoteIP());
+                                        (uint32_t)server.client().remoteIP(), charge);
   bool due = millis() - webGuard.lastLogMs >= 60000UL;
   if(reason == webGuardOK){
     if(due && (webGuard.refusedHeap || webGuard.refusedFast)) webGuardLog();   // the refusals since the last line
@@ -104,8 +104,12 @@ static bool webGuardRefuse(const String& uri){
 }
 
 void handleRequest(){
+        // B142: only the heap is checked before the login. A 401 challenge reaches no handler, so it
+        // costs the caller nothing: Home Assistant authenticates every request, and the guard used to
+        // spend its burst twice over that way. The bucket is charged in serverOn(), once a request is
+        // about to be handled.
   String uri = server.uri();
-  if(webGuardRefuse(uri)) return;
+  if(webGuardRefuse(uri, false)) return;
   if(serverOn(authUser,  F("/status"),HTTP_GET, handleStatus)) return;
   if(serverOn(authAdmin, F("/vcal"),HTTP_GET, handleVcal)) return;
   if(serverOn(authAdmin, F("/command"), HTTP_GET, handleCommand)) return;
@@ -143,6 +147,7 @@ void handleRequest(){
 bool serverOn(authLevel level, const __FlashStringHelper *uri, HTTPMethod method, genericHandler fn){
   if(strcmp_P(server.uri().c_str(),(PGM_P)uri) == 0 && server.method() == method){
     if( ! authenticate(level)) return true;
+    if(webGuardRefuse(server.uri())) return true;      // B142: this handler will run, so it takes the token
     fn();
     return true;
   }
