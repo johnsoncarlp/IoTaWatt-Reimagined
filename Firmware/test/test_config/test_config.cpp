@@ -312,6 +312,26 @@ static void test_tables_hostile(void){
   TEST_ASSERT_FLOAT_WITHIN(0.01, 1.5, inputChannel[1]->lookupPhase(p60, 50));
 }
 
+// B137: a config whose inputs array gets shorter leaves the channels past its end measuring with their old
+// settings (name, calibration, active). They are reset now.
+static void test_shorter_inputs_reset_the_rest(void){
+  putFile("/config.txt", FULL);
+  TEST_ASSERT_TRUE(setConfig("config.txt"));
+  TEST_ASSERT_TRUE(inputChannel[2]->_active);
+  std::string c = FULL;
+  size_t a = c.find("\"inputs\":[");
+  size_t b = c.find("\"outputs\":");
+  TEST_ASSERT_TRUE(a != std::string::npos && b != std::string::npos && a < b);
+  c.replace(a, b - a,
+    "\"inputs\":[{\"channel\":0,\"name\":\"Volts\",\"type\":\"VT\",\"model\":\"TDC DA-10-09\",\"cal\":9.8,\"phase\":1.14},"
+    "{\"channel\":1,\"name\":\"Main1\",\"type\":\"CT\",\"model\":\"SCT013-000\",\"turns\":2000,\"cal\":100,\"phase\":2.7,\"vchan\":0,\"signed\":true}],\n ");
+  putFile("/config.txt", c);
+  TEST_ASSERT_TRUE(setConfig("config.txt"));
+  TEST_ASSERT_TRUE_MESSAGE(inputChannel[1]->_active, "channel 1 was reset as well");
+  TEST_ASSERT_FALSE_MESSAGE(inputChannel[2]->_active, "channel 2 kept measuring with its old settings");
+  TEST_ASSERT_NULL_MESSAGE(inputChannel[2]->_name, "channel 2 kept its old name");
+}
+
 // Saving a config in the web UI reloads it; on an 80 KB device a leak per reload adds up.
 static void test_reload_does_not_leak(void){
   putFile("/config.txt", FULL);
@@ -394,6 +414,7 @@ int main(int, char**){
   RUN_TEST(test_minimal_and_wrong_types);
   RUN_TEST(test_tables_array_longer_than_100_chars);
   RUN_TEST(test_tables_hostile);
+  RUN_TEST(test_shorter_inputs_reset_the_rest);
   RUN_TEST(test_reload_does_not_leak);
   RUN_TEST(test_fuzz_mutated_config);
   return UNITY_END();

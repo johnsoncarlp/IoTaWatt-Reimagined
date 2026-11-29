@@ -544,6 +544,9 @@ bool configInputs(const char* JsonStr){
       inputChannel[i]->reset();
     }
   }
+  if(JsonInputs.is<JsonArray>()){                 // B137: a shorter array leaves the channels past its end as
+    for(int i = JsonInputs.size(); i < maxInputs; i++) inputChannel[i]->reset();   // they were: still measuring
+  }
   return true;
 }
 
