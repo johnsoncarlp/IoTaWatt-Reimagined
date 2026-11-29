@@ -550,6 +550,10 @@ void printDirectory() {
 void handlePasswords(){
   trace(T_WEB,21);
   int len = server.arg("plain").length();
+  if(len > 1024){                           // B140: a password request is a few hundred bytes at most (three
+    server.send(400, txtPlain_P, F("Request too large."));   // long passphrases); larger only costs heap
+    return;
+  }
   char* buff = new char[(len + 2) * 3 / 4];
   len = base64_decode_chars(server.arg("plain").c_str(), len, buff);
   buff[len] = 0;

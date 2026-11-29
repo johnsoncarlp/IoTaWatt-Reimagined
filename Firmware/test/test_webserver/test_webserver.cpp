@@ -168,6 +168,15 @@ static void test_passwords(void){
   TEST_ASSERT_NULL(adminH1); TEST_ASSERT_NULL(userH1);
   request({{"plain", b64("{not json")}}); handlePasswords();
   TEST_ASSERT_EQUAL_INT(400, server.responses.back().code);
+  request({{"plain", b64(std::string("{\"newadmin\":\"") + std::string(1200, 'A') + "\"}")}});   // B140: valid JSON, but
+  handlePasswords();                                                                         // far larger than a password request
+  TEST_ASSERT_EQUAL_INT_MESSAGE(400, server.responses.back().code, "a large /auth body was decoded and copied");
+  TEST_ASSERT_NULL_MESSAGE(adminH1, "the oversized body was taken");
+  std::string longPwd(200, 'p');                                     // ... but long passphrases still fit
+  postPasswords("{\"oldadmin\":\"" + longPwd + "\",\"newadmin\":\"" + longPwd + "\",\"newuser\":\"" + longPwd + "\"}");
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("Passwords reset.", server.responses.back().body.c_str(), "three 200-character passwords were refused");
+  postPasswords("{\"oldadmin\":\"" + longPwd + "\",\"newadmin\":\"\"}");
+  TEST_ASSERT_NULL(adminH1);
 }
 
 static void test_feed_list(void){
