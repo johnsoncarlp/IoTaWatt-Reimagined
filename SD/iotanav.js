@@ -100,7 +100,7 @@
     // Help → Documentation: the docs of the firmware this device runs (a release tag, e.g. 03_00_r3),
     // otherwise the latest docs. The docs site's 404 page sends an unknown version to the same page
     // under latest/, so a local or unpublished build still lands somewhere useful.
-    function docsUrl() { return docsBase + (docsVersion || "latest") + "/"; }
+    function docsUrl() { return docsBase + encodeURIComponent(docsVersion || "latest") + "/"; }
 
     function build(nav) {
         nav.classList.add("navbar", "navbar-expand-md");   // add: a page may have its own (Graph+'s "embed")
