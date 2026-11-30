@@ -85,11 +85,28 @@ of them and of the vendored web files. Every build checks it first and stops if 
 
 ## Integrations
 
-Home Assistant, Telegraf, Node-RED and scripts read the device through its data plane: `/status`,
-`/query` and `/feed/*`, documented in [Docs/api.rst](Docs/api.rst) (query parameters in
-[Docs/query.rst](Docs/query.rst)). Give them a **user** login: it reads measurements and status, never
-the configuration, passwords or files. Those are the control plane: the web interface, with the admin
-login. The data plane stays compatible: fields are added, never removed.
+Data leaves the device in two ways: it **pushes** it to a service on a schedule, or another program
+**pulls** it when it wants it. Both can run at once; the device keeps its own logs either way.
+
+**Push (uploaders).** Set up under Setup → Data uploaders. Each uploader remembers the last point it
+sent and, after an outage of the network or the service, uploads the backlog from the device's log.
+
+| Uploader | Sends to | Setup |
+|---|---|---|
+| Emoncms | emoncms.org or your own Emoncms server (optionally encrypted) | [Docs/Emoncms.rst](Docs/Emoncms.rst) |
+| InfluxDB v1 | InfluxDB 1.x: database and retention policy, user and password | [Docs/influxDB.rst](Docs/influxDB.rst) |
+| InfluxDB v2 | InfluxDB 2.x and InfluxDB Cloud: organization and bucket, API token | [Docs/influxDB.rst](Docs/influxDB.rst) |
+| PVOutput | pvoutput.org: solar generation and consumption | [Docs/PVoutput.rst](Docs/PVoutput.rst) |
+
+Overview: [Docs/uploaders.rst](Docs/uploaders.rst). An https server needs an HTTPS proxy
+(Setup → HTTPS proxy server, [Docs/HTTPSproxy.rst](Docs/HTTPSproxy.rst)).
+
+**Pull (HTTP API).** Home Assistant, Telegraf, Node-RED, Emoncms-style graph apps and scripts read the
+device through its data plane: `/status`, `/query` and `/feed/*`, documented in
+[Docs/api.rst](Docs/api.rst) (query parameters in [Docs/query.rst](Docs/query.rst)). Give them a **user**
+login: it reads measurements and status, never the configuration, passwords or files. Those are the
+control plane: the web interface, with the admin login. The data plane stays compatible: fields are
+added, never removed.
 
 ## Contributing
 
