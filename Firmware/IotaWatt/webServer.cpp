@@ -1512,7 +1512,7 @@ void handleUpdateUploadDone(){
     server.send(400, txtPlain_P, F("Invalid version in release header."));
     return;
   }
-  if(strcmp(version.c_str(), IOTAWATT_VERSION) < 0 && ! server.arg(F("older")).equals("yes")){
+  if(releaseVersionCompare(version.c_str(), IOTAWATT_VERSION) < 0 && ! server.arg(F("older")).equals("yes")){   // B104
     SD.remove("download/upload.tmp");
     log("Updater: uploaded release %s is older than %s, not installed.", version.c_str(), IOTAWATT_VERSION);
     server.send(409, txtPlain_P, F("This release is older than the installed firmware. Allow an older version to install it."));

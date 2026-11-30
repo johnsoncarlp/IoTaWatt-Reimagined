@@ -152,6 +152,29 @@ static void test_versions(void){
   TEST_ASSERT_EQUAL_INT(2, (int)hostLocalUnpacks.size());
 }
 
+// B104: a letter in the last field marks a pre-release of NN_NN_00, older than any release of it. With a
+// plain strcmp, 03_00_00 sorted before 03_00_r1 (3.0.0 refused on a release candidate) and 02_08_d1 after
+// 02_08_04.
+static void test_version_order(void){
+  struct { const char *a, *b; int want; } c[] = {
+    {"03_00_00", "03_00_r1", 1}, {"03_00_r1", "03_00_00", -1}, {"03_00_r2", "03_00_r1", 1},
+    {"03_00_f2", "03_00_r1", -1}, {"03_00_e9", "03_00_f1", -1}, {"03_00_01", "03_00_00", 1},
+    {"03_01_d1", "03_00_05", 1}, {"02_09_d6", "02_08_03", 1}, {"03_00_r1", "03_00_r1", 0},
+  };
+  for(auto& k : c){
+    int got = releaseVersionCompare(k.a, k.b);
+    got = got < 0 ? -1 : got > 0 ? 1 : 0;
+    char msg[40]; snprintf(msg, sizeof msg, "%s vs %s", k.a, k.b);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(k.want, got, msg);
+  }
+  std::string pre = release("02_08_d1");                         // running 02_08_04: a 2.8.0 pre-release is older
+  upload(&pre);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(409, lastCode(), "a pre-release of an older version was taken as newer");
+  std::string next = release("02_09_d1");                        // a 2.9.0 pre-release is newer
+  upload(&next);
+  TEST_ASSERT_EQUAL_INT(1, (int)hostLocalUnpacks.size());
+}
+
 // S16: an upload larger than a release can be, or one the card can't hold, isn't stored or installed.
 static void test_upload_limits(void){
   std::string big = release("02_09_d9") + std::string(2000000, 'y');
@@ -229,6 +252,7 @@ int main(int, char**){
   RUN_TEST(test_stale_authorisation_not_reused);
   RUN_TEST(test_aborted_upload_not_installed);
   RUN_TEST(test_versions);
+  RUN_TEST(test_version_order);
   RUN_TEST(test_upload_limits);
   RUN_TEST(test_upload_needs_room);
   RUN_TEST(test_update_key_rules);
