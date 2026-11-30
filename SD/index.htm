@@ -3057,6 +3057,7 @@
             statusTable.innerHTML = null;
             addRow();
             column3.appendChild(document.createTextNode("Firmware: " + firmwareName(status.stats)));
+            if (window.iotanav) iotanav.setVersion(status.stats.version);
             addRow();
             column3.appendChild(document.createTextNode("Running time: " + formatRunTime(status.stats.runseconds)));
             addRow();

@@ -30,6 +30,9 @@
         ["passwords", "Passwords", "setPasswords"],
         ["burden", "Burden resistors", "configBurden"]
     ];
+    var docsBase = "https://johnsoncarlp.github.io/IoTaWatt-Reimagined/";
+    var docsVersion = "";                                   // set by setVersion once Status knows it
+
     var tools = [
         ["files", "Files", null, "edit.htm"],
         ["messages", "Message log", null, "iotawatt/iotamsgs.txt?textpos=-10000", true],   // its last 10,000 bytes, own tab
@@ -58,7 +61,8 @@
         var a;
         if (s[3]) {
             a = el("a", { "class": cls, href: s[3] }, s[1]);
-            if (s[4]) { a.target = "_blank"; a.rel = "noopener"; }
+            if (s[0] === "docs") a.setAttribute("data-docs", "");   // Help → Documentation (its own tab)
+            if (s[0] === "docs" || s[4]) { a.target = "_blank"; a.rel = "noopener"; }
             if (page === s[3]) { a.classList.add("active"); a.removeAttribute("target"); }
         } else if (isMain()) {
             a = el("a", { "class": cls, href: "#" + s[0], "data-section": s[0] }, s[1]);
@@ -93,6 +97,11 @@
         return li;
     }
 
+    // Help → Documentation: the docs of the firmware this device runs (a release tag, e.g. 03_00_r3),
+    // otherwise the latest docs. The docs site's 404 page sends an unknown version to the same page
+    // under latest/, so a local or unpublished build still lands somewhere useful.
+    function docsUrl() { return docsBase + (docsVersion || "latest") + "/"; }
+
     function build(nav) {
         nav.classList.add("navbar", "navbar-expand-md");   // add: a page may have its own (Graph+'s "embed")
         var box = el("div", { "class": "container-fluid" });
@@ -112,6 +121,8 @@
         ul.appendChild(dropdown("Setup", setup));
         ul.appendChild(navItem(["graph", "Graph+", null, "graph2.htm"]));
         ul.appendChild(dropdown("Tools", tools));
+        var help = [ ["docs", "Documentation", null, docsUrl()] ];
+        ul.appendChild(dropdown("Help", help));
         menu.appendChild(ul);
         box.appendChild(menu);
         nav.appendChild(box);
@@ -143,6 +154,14 @@
     }
 
     window.iotanav = {
+        // The firmware version, once it is known (Status): the Documentation link follows it.
+        setVersion: function (v) {
+            if (!v || v == docsVersion) return;
+            docsVersion = v;
+            var a = document.querySelector("#iotanav a[data-docs]");
+            if (a) a.href = docsUrl();
+        },
+
         // A firmware version as people read it: "03_00_00" -> "3.0.0", "03_00_d7" -> "3.0-d7".
         version: function (v) {
             var m = /^(\d\d)_(\d\d)_(\w\w)$/.exec(v || "");
