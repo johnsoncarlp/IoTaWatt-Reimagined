@@ -20,7 +20,7 @@ access your data directly from the IoTaWatt:
 *   You need to see data that is collected by IoTaWatt but is not being
     uploaded to your cloud service.
 
-There are two graphing packages available with the current release:
+The graphing tool built into IoTaWatt is Graph+:
 
 `Graph+ <graphPlus.html>`_
 --------------------------------------
@@ -34,13 +34,7 @@ and "Last Month", and a calendar interface that can be used to select custom dat
 bounds. Data can be grouped by hour, day, week or month. The IoTaWatt query recognizes
 week and month boundaries and daylight-time changes.
 
-`Original Graph <originalGraph.html>`_
---------------------------------------
-
-The graph program provided in the initial releases through 02_03_02 is still
-supported and available for those who may have become comfortable with it and
-whose capabilities are adequate for your needs.  It remains as a menu pick under
-Data tab.
-
-The new Graphic Viewer is a superset of the functions of the Original Graph, so
-this feature should be considered depricated and may be removed in a future release.
+Graphs saved with the original Graph page (removed in IoTaWatt Reimagined) are still listed in
+Graph+, marked "(original Graph page)", and open there: they are converted when opened, and saving
+keeps them as Graph+ graphs. Graph+ is built into the firmware and works without an internet
+connection.

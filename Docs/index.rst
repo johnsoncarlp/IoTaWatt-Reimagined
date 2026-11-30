@@ -27,7 +27,6 @@ IoTaWatt documentation
     Split-phase power <split-phase.rst>
     Data Visualization <dataVisualization>
     Graph+ <graphPlus>
-    Original Graph <originalGraph>
     File Manager and Editor <fileManager>
     Query API <query.rst>
     HTTP API for integrations <api>
