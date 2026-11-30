@@ -19,7 +19,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.   
 ***********************************************************************************/
 #ifndef IOTAWATT_VERSION                    // Overridable from the build (exactly 8 chars: release file format)
-#define IOTAWATT_VERSION "03_00_r1"                // IoTaWatt Reimagined 3.0.0, release candidate 1 (shown as 3.0-r1)
+#define IOTAWATT_VERSION "03_00_r2"                // IoTaWatt Reimagined 3.0.0, release candidate 2 (shown as 3.0-r2)
 #endif
 static_assert(sizeof(IOTAWATT_VERSION) == 9, "IOTAWATT_VERSION must be 8 characters, e.g. 03_00_00 (release file format)");
 #define IOTAWATT_PRODUCT "IoTaWatt Reimagined"   // this firmware: a fork of IoTaWatt (README.md), not an official release
