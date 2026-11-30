@@ -259,6 +259,11 @@ String calcH1(const char* username, const char* realm, const char* password){
 
 static const char authFilePath[] PROGMEM = "/IoTaWatt/auth.txt";
 
+// B144: the device name at the time the passwords were set. It is the Digest realm, so the hashes only
+// match a device with that name; saved with them, the boot can keep the name a configuration copied
+// onto the SD card would otherwise change (which locked every login out).
+char* authRealm = nullptr;
+
 bool  authSavePwds(){
   String pwdsFilePath(FPSTR(authFilePath));
   SD.remove(pwdsFilePath.c_str()); 
@@ -269,6 +274,7 @@ bool  authSavePwds(){
   if( ! pwdsFile){
     return false;
   }
+  pwdsFile.printf("realm:%s\n", deviceName ? deviceName : "");     // B144: read back before the config
   pwdsFile.write(bin2hex(adminH1,16).c_str());
   if(userH1){
     pwdsFile.write(bin2hex(userH1,16).c_str());
@@ -281,40 +287,38 @@ bool  authSavePwds(){
 }
 
 void authLoadPwds(){
-  char buf[32];
-  String pwdsFilePath(FPSTR(authFilePath));
   delete[] adminH1;
   adminH1 = nullptr;
   delete[] userH1;
   userH1 = nullptr;
+  delete[] authRealm;
+  authRealm = nullptr;
   localAccess = false;
+  String pwdsFilePath(FPSTR(authFilePath));
   File pwdsFile = SD.open(pwdsFilePath.c_str(), FILE_READ);
   if( ! pwdsFile){
     return;
   }
-  if(pwdsFile.available() >= 32){
-    pwdsFile.read((uint8_t*)buf, 32);
-    adminH1 = new uint8_t[16];
-    hex2bin(adminH1, buf, 16);
-  }
-  if(pwdsFile.available() == 1){
-    uint8_t local = pwdsFile.read();
-    if(local == 1){
-      localAccess = true;
-    }
-  }
-  if(pwdsFile.available() >= 32){
-    pwdsFile.read((uint8_t*)buf, 32);
-    userH1 = new uint8_t[16];
-    hex2bin(userH1, buf, 16);
-  }
-  if(pwdsFile.available() == 1){
-    uint8_t local = pwdsFile.read();
-    if(local == 1){
-      localAccess = true;
-    }
-  }
+  String contents = pwdsFile.readString();
   pwdsFile.close();
+  if(contents.startsWith(F("realm:"))){                  // B144; older files have no line and no realm
+    int end = contents.indexOf('\n');
+    authRealm = charstar(contents.substring(6, end < 0 ? contents.length() : end).c_str());
+    contents = end < 0 ? String("") : contents.substring(end + 1);
+  }
+  if(contents.length() >= 32){                           // admin H1, then optionally user H1, then 0x01
+    adminH1 = new uint8_t[16];
+    hex2bin(adminH1, contents.c_str(), 16);
+    int at = 32;
+    if(contents.length() >= 64 && (contents.length() == 64 || contents.length() == 65)){   // hex, not 0x01
+      userH1 = new uint8_t[16];
+      hex2bin(userH1, contents.c_str() + at, 16);
+      at += 32;
+    }
+    if(contents.length() > (unsigned)at && contents[at] == 1){
+      localAccess = true;
+    }
+  }
 }
 
 int     authCount(){

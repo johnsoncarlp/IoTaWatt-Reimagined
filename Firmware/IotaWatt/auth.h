@@ -25,5 +25,6 @@ void  purgeAuthSessions();
 void  getNonce(uint8_t* nonce);
 String calcH1(const char* username, const char* realm, const char* password);
 bool authSavePwds();
+extern char* authRealm;             // the device name the stored password hashes were made with (B144)
 void authLoadPwds();
 int authCount();

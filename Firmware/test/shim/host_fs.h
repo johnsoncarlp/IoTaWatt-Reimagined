@@ -90,6 +90,7 @@ class File {
   uint32_t position() const { return (uint32_t)_pos; }
   uint32_t size() const { return _d ? (uint32_t)_d->size : 0; }     // 32-bit, as on the device
   int available() const { return _d && _pos < _d->size ? (int)std::min<uint64_t>(_d->size - _pos, 0x7fffffff) : 0; }
+  String readString() { String s; int c; while((c = read()) >= 0) s += (char)c; return s; }   // Stream::readString
   void flush() {}
   void close() { _d.reset(); _isDir = false; }
   const char* name() const { size_t s = _name.rfind('/'); return s == std::string::npos ? _name.c_str() : _name.c_str() + s + 1; }

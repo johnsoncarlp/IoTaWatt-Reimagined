@@ -3,6 +3,7 @@
 #include "user_interface.h"
 #include "splitstr.h"
 #include "uploaders/Uploader_Registry.h"
+#include "auth.h"
 
 void dropDead(void);
 void dropDead(const char*);
@@ -165,6 +166,16 @@ declare_uploaders();
 //************************************* Process Config file *****************************************
   deviceName = charstar(F(DEVICE_NAME));
   updateClass = charstar(F("NONE"));
+
+        // B144: the passwords first: their file records the device name they were made with (the Digest
+        // realm), and a configuration naming another device mustn't change it, or every login fails.
+        // Before that line, older password files carry no realm and the configuration's name is used.
+
+  authLoadPwds();
+  if(authRealm && authRealm[0] && strcmp(authRealm, deviceName) != 0){
+    delete[] deviceName;
+    deviceName = charstar(authRealm);
+  }
   validConfig = setConfig("config.txt");
   if(! validConfig){
     log("config file invalid, attempting recovery.");
@@ -178,10 +189,6 @@ declare_uploaders();
 #ifdef IOTAWATT_EMBED_WEBUI
   log("webui: %s web UI %s", webuiFromSD ? "SD card (embedded as fallback)," : "embedded", WEBUI_ID);
 #endif 
-
-//************************************* Load passwords *******************************************
-
-  authLoadPwds();  
 
 //*************************************** Start the WiFi  connection *****************************
   WiFi.hostname(deviceName);
