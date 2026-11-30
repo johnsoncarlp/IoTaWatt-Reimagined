@@ -420,65 +420,6 @@ bool installUpdate(String version){
   return true;
 }
 
-/************************************************************************************************************
- * bool copyUpdate(String version)
- * 
- * Copy release files staged in the update directory to the SD root.
- * Delete the files as they are copied and delete the directory when complete.
- * 
- ***********************************************************************************************************/
-
-bool copyUpdate(String version){
-  File updtDir = SD.open((char*)version.c_str());
-  if( ! updtDir) return false;
-  if( ! updtDir.isDirectory()){
-    updtDir.close();
-    SD.remove((char*)version.c_str());
-    return false;
-  }
-  log("Updater: Installing update files for version %s", version.c_str());
-  int buffSize = 512;
-  uint8_t* buff = new uint8_t [buffSize];
-  File inFile;
-  while(inFile = updtDir.openNextFile()){
-    if(strcmp_ci(inFile.name(),"config.txt") == 0 && SD.exists(inFile.name())){
-      inFile.close();
-      continue;
-    }
-    log("Updater: Installing %s", inFile.name());
-    SD.remove(inFile.name());
-    File outFile = SD.open(inFile.name(), FILE_WRITE);
-    if( ! outFile){                            // B138: a full card made this null, and every write below
-      log("Updater: couldn't create %s, update abandoned.", inFile.name());   // then did nothing, silently
-      inFile.close();
-      delete[] buff;
-      return false;
-    }
-    uint32_t fileSize = inFile.size();
-    bool written = true;
-    while(fileSize && written){
-      int chunk = MIN(fileSize, buffSize);
-      if((int)inFile.read(buff, chunk) != chunk || (int)outFile.write(buff, chunk) != chunk){
-        written = false;                       // a short read or write (the card is full): not a valid file
-        break;
-      }
-      fileSize -= chunk;
-    }
-    inFile.close();
-    outFile.close();
-    if( ! written){
-      log("Updater: couldn't write %s (card full?), update abandoned.", inFile.name());
-      SD.remove(inFile.name());                // never leave a truncated file where the device expects one
-      delete[] buff;
-      return false;
-    }
-  }
-  delete[] buff;
-  log("Updater: Installation complete.");
-  deleteRecursive(version);
-  return true;
-}
-
         // A tables file is a JSON object of at most 32 KB with the expected version and the VT and CT
         // model lists (checked from a depth-1 summary, so the whole file isn't parsed into memory).
 
