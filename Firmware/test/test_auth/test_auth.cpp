@@ -43,12 +43,50 @@ static bool login(const String& nonce, const Login& l, authLevel level = authAdm
 }
 
 void setUp(void){
+  SD.reset();
   while(authSessions){ authSession* s = authSessions; authSessions = s->next; delete s; }
   delete[] adminH1; adminH1 = new uint8_t[16];
   hex2bin(adminH1, calcH1("admin", deviceName, "secret").c_str(), 16);
   delete[] userH1; userH1 = nullptr; localAccess = false;
+  delete[] authRealm; authRealm = nullptr;
 }
 void tearDown(void){}
+
+// B144: the password file records the device name the hashes were made with (the Digest realm), so the
+// boot can keep it when a configuration names another device. A file from an older firmware has no realm
+// and still loads.
+static void test_password_file_keeps_its_realm(void){
+  char* saved = deviceName; deviceName = charstar("house");
+  hex2bin(adminH1, calcH1("admin", "house", "secret").c_str(), 16);      // as Setup makes them: this realm
+  delete[] userH1; userH1 = new uint8_t[16];
+  hex2bin(userH1, calcH1("user", "house", "viewer").c_str(), 16);
+  localAccess = true;
+  TEST_ASSERT_TRUE(authSavePwds());
+  String file = SD.open("/IoTaWatt/auth.txt").readString();
+  TEST_ASSERT_TRUE_MESSAGE(file.startsWith("realm:house\n"), file.c_str());
+  authLoadPwds();                                              // frees what it replaces
+  TEST_ASSERT_EQUAL_STRING("house", authRealm);
+  TEST_ASSERT_NOT_NULL(adminH1);
+  TEST_ASSERT_NOT_NULL(userH1);
+  TEST_ASSERT_TRUE(localAccess);
+  TEST_ASSERT_EQUAL_STRING(calcH1("admin", "house", "secret").c_str(), bin2hex(adminH1, 16).c_str());
+  TEST_ASSERT_EQUAL_STRING(calcH1("user", "house", "viewer").c_str(), bin2hex(userH1, 16).c_str());
+  delete[] deviceName; deviceName = saved;
+}
+
+static void test_password_file_without_realm_still_loads(void){
+  std::string old = calcH1("admin", "house", "secret").c_str();          // 32 hex, as before 30Nov2026
+  old += calcH1("user", "house", "viewer").c_str();
+  old += (char)1;
+  { File f = SD.open("/IoTaWatt/auth.txt", FILE_WRITE); f.write((const uint8_t*)old.data(), old.size()); }
+  authRealm = charstar("stale");                               // as if a realm were remembered
+  authLoadPwds();
+  TEST_ASSERT_NULL(authRealm);
+  TEST_ASSERT_EQUAL_STRING(calcH1("admin", "house", "secret").c_str(), bin2hex(adminH1, 16).c_str());
+  TEST_ASSERT_EQUAL_STRING(calcH1("user", "house", "viewer").c_str(), bin2hex(userH1, 16).c_str());
+  TEST_ASSERT_TRUE(localAccess);
+  SD.remove("/IoTaWatt/auth.txt");
+}
 
 // The way browsers and Home Assistant log in: qop=auth, the request target with its query.
 static void test_login_works(void){
@@ -167,6 +205,8 @@ static void test_stale_edge_cases(void){
 int main(int, char**){
   hostUTC = 1795600000;
   UNITY_BEGIN();
+  RUN_TEST(test_password_file_keeps_its_realm);
+  RUN_TEST(test_password_file_without_realm_still_loads);
   RUN_TEST(test_login_works);
   RUN_TEST(test_digest_checks);
   RUN_TEST(test_user_login);
