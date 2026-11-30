@@ -65,23 +65,26 @@ the `troubleshooting <troubleshooting.html>`__ section.
 When the LED glows dull green, proceed to the next step
 `Device Configuration  <devConfig.html>`__
 
-Resetting WiFi to Defaults
---------------------------
+Changing to another network
+---------------------------
 
-If you wish to change the WiFi SSID that the IoTaWatt is connected to
-(you might have done some testing and want to deploy 'live' somewhere where the SSID is different)
-BEFORE moving the device you should reset the WiFi.
+A working IoTaWatt can move to another network without going back to setup mode. Go to
+``Tools → Wi-Fi`` and click ``Change network…``. ``Scan`` lists the networks in range (or type the
+name), enter the password and click ``Connect``.
 
-Using the configuration app go to ``Tools->WiFi``
+If the IoTaWatt can't connect to the new network within about a minute (a wrong password, out of
+range), it goes back to the network it was on, so a mistake doesn't leave it unreachable. Once it
+connects, find it on the new network by its name (``http://<device name>.local``) or the address your
+router gives it.
 
-.. image:: pics/connectWiFi/disconnectWiFi.png
-    :scale: 100 %
-    :align: center
-    :alt: Disconnect WiFi image
+Where one network has several access points, the IoTaWatt also moves by itself to one that is clearly
+stronger; see the roaming setting in `Device Configuration <devConfig.html>`_.
 
-After the command to disconnect the existing WiFi connection has been sent, 
-IoTaWatt will respond "ok" and the LED will change from a dull green to a dull red as the IoTaWatt disconnects,
-indicating that the WiFi link has been severed.
+Forgetting the network (setup mode)
+-----------------------------------
 
-Then power cycle the IoTaWatt. It should restart with the RED-GREEN-GREEN led sequence like a new
-IoTaWatt ready to connect to the new SSID
+To set the IoTaWatt up from scratch on a network you can't reach from here (for example before moving
+it to another building), use ``Tools → Wi-Fi``, ``Forget Wi-Fi (setup mode)``, ``Disconnect``. The
+IoTaWatt disconnects and keeps measuring. The next time it is powered up and can't connect, it offers
+its setup hotspot (``iota`` and a number; the password is the device name), as described in
+`New connection`_ above.
