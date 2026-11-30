@@ -294,7 +294,6 @@ bool configDevice(const char* JsonStr){
   ADC_selectPin[0] = pin_CS_ADC0;
   ADC_selectPin[1] = pin_CS_ADC1;
 
-  int channels = 15; 
   JsonDocument Json;
   DeserializationError parseError = deserializeJson(Json, JsonStr);
   JsonObject device = Json.as<JsonObject>();
@@ -334,28 +333,21 @@ bool configDevice(const char* JsonStr){
   } 
           
   trace(T_CONFIG,5);
-  channels = MIN((jInt<unsigned int>(device[F("channels")]) | MAXINPUTS), MAXINPUTS);
-  
+
             // If first time after restart
-            // Instantiate the inputs
+            // Instantiate the inputs: the board's MAXINPUTS (B13). The config's "channels" is not used: since
+            // 2020 (upstream 5cdad0a) "channels.as<unsigned>() | MAXINPUTS" was a bitwise OR and always gave
+            // MAXINPUTS, and the input count belongs to the build (ADC wiring, the log's 15-input records),
+            // not to the configuration. The web UI still writes "channels": 15; it is ignored.
 
   if(maxInputs == 0) {
-    inputChannel = new IotaInputChannel*[channels];
-    for(int i=0; i<channels; i++){
+    inputChannel = new IotaInputChannel*[MAXINPUTS];
+    for(int i=0; i<MAXINPUTS; i++){
       inputChannel[i] = new IotaInputChannel(i);
       String name = "Input(" + String(i) + ")";
       inputChannel[i]->_name = charstar(name);
     }
-    maxInputs = channels;
-  }
-
-        // If channels has changed, restart.
-        // Too many downsteam dependencies, safer to just restart.
-
-  if(channels != maxInputs){
-    log("Channels changing from %d to %d, restarting.", maxInputs, channels);
-    delay(500);
-    ESP.restart();
+    maxInputs = MAXINPUTS;
   }
 
         // Override all defaults with user specification

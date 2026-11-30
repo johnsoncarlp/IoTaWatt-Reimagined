@@ -314,6 +314,25 @@ static void test_tables_hostile(void){
 
 // B137: a config whose inputs array gets shorter leaves the channels past its end measuring with their old
 // settings (name, calibration, active). They are reset now.
+// B13: the input count is the board's MAXINPUTS; the config's "channels" (7, "15", 99 or none) doesn't
+// change it, and a later config saying something else doesn't restart the device.
+static void test_channels_is_the_board_count(void){
+  for(const char* ch : {"\"channels\":7,", "\"channels\":\"15\",", "\"channels\":99,", ""}){
+    for(auto& u : hostUploaders) delete u.second;
+    hostUploaders.clear(); maxInputs = 0; inputChannel = nullptr; ESP.restarts = 0;
+    std::string c = FULL;
+    const std::string from = "\"channels\":\"15\",";
+    size_t at = c.find(from);
+    TEST_ASSERT_TRUE(at != std::string::npos);
+    c.replace(at, from.size(), ch);
+    putFile("/config.txt", c);
+    TEST_ASSERT_TRUE_MESSAGE(setConfig("config.txt"), ch);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("house", deviceName, ch);          // the device section was read
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MAXINPUTS, maxInputs, ch);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ESP.restarts, ch);
+  }
+}
+
 static void test_shorter_inputs_reset_the_rest(void){
   putFile("/config.txt", FULL);
   TEST_ASSERT_TRUE(setConfig("config.txt"));
@@ -414,6 +433,7 @@ int main(int, char**){
   RUN_TEST(test_minimal_and_wrong_types);
   RUN_TEST(test_tables_array_longer_than_100_chars);
   RUN_TEST(test_tables_hostile);
+  RUN_TEST(test_channels_is_the_board_count);
   RUN_TEST(test_shorter_inputs_reset_the_rest);
   RUN_TEST(test_reload_does_not_leak);
   RUN_TEST(test_fuzz_mutated_config);
