@@ -94,6 +94,40 @@ static void test_rejects_missing_file_or_firmware(void){
   TEST_ASSERT_FALSE(unpackUpdate("02_09_00"));                          // signed, but no IOTAWATT.BIN
 }
 
+// copyUpdate(): the staged files are installed in the SD root at the next boot. B138: a file that couldn't be
+// created, or a write the card cut short, went unnoticed, and the device then served a truncated index.htm.
+static void stage(const char* path, size_t size, char fill){
+  File f = SD.open(path, FILE_WRITE);
+  std::string body(size, fill);
+  f.write((const uint8_t*)body.data(), body.size());
+  f.close();
+}
+static void stageRelease(void){
+  SD.mkdir("/03_00_99");
+  stage("/03_00_99/index.htm", 2000, 'n');
+  stage("/03_00_99/config.txt", 10, 'c');
+  stage("/index.htm", 500, 'o');                                     // the old page
+  stage("/config.txt", 20, 'k');                                     // the device's configuration
+}
+static void test_copy_update_installs(void){
+  stageRelease();
+  TEST_ASSERT_TRUE(copyUpdate(String("/03_00_99")));
+  TEST_ASSERT_EQUAL_UINT32(2000, SD.open("/index.htm").size());
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(20, SD.open("/config.txt").size(), "the device's config.txt was replaced");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/03_00_99/index.htm"), "the staged files were left behind");
+}
+static void test_copy_update_create_fails(void){
+  stageRelease();
+  SD.failCreate = true;
+  TEST_ASSERT_FALSE_MESSAGE(copyUpdate(String("/03_00_99")), "an install whose file couldn't be created succeeded");
+}
+static void test_copy_update_card_full(void){
+  stageRelease();
+  hostSDSpace = 1000;                                                // room for half of index.htm
+  TEST_ASSERT_FALSE_MESSAGE(copyUpdate(String("/03_00_99")), "a short write was reported installed");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/index.htm"), "a truncated index.htm was left in place");
+}
+
 int main(int, char**){
   for(int i = 0; i < 32; i++) testPriv[i] = (uint8_t)(i * 7 + 3);
   Ed25519::derivePublicKey(testPub, testPriv);
@@ -103,5 +137,8 @@ int main(int, char**){
   RUN_TEST(test_rejects_tampering);
   RUN_TEST(test_rejects_bad_header);
   RUN_TEST(test_rejects_missing_file_or_firmware);
+  RUN_TEST(test_copy_update_installs);
+  RUN_TEST(test_copy_update_create_fails);
+  RUN_TEST(test_copy_update_card_full);
   return UNITY_END();
 }
