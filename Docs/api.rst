@@ -86,7 +86,9 @@ per input or output ``id`` (``IV``, ``IP`` or ``IE`` plus the name: voltage, pow
 monthly|yearly``) returns one array per interval, from ``start``, with a value per id in the order
 asked (at most 64 ids; the rows carry no time). Times outside the
 data log (before its start, or past its last entry, such as the last point of a range ending now) give
-``null``: the original firmware repeated the last value there.
+``null``: the original firmware repeated the last value there. A request with neither ``interval`` nor a
+recognised ``mode`` is refused (400): the original firmware reused the previous request's interval.
+``start`` and ``end`` are read as unsigned, so times after 2038 work.
 
 /graph/getallplus
 .................
