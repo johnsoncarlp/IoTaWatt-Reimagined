@@ -21,6 +21,7 @@ IoTaWatt documentation
     Configure influxDB <influxDB>
     Home Assistant <homeAssistant>
     Setting up Passwords <passConfig>
+    Backup and restore <backupRestore>
     Three-phase power <threePhase>
     CT Basics <CTbasics>
     Split-phase power <split-phase.rst>
