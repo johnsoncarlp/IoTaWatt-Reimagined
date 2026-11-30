@@ -153,3 +153,27 @@ configuration.  It may be possible to repair the file
 by mounting the SDcard in another computer and using
 a Json linter to find the errors.  Otherwise, it may 
 be necessary to replace the config.txt file.
+
+Web pages and requests
+----------------------
+
+The web pages don't work after changing files on the SD card
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The pages are built into the firmware. If ``Use web UI files from SD card`` is on (Setup → Device) and
+a page on the card is broken or out of date, open ``http://iotawatt.local/?ui=embedded`` (or the
+device's address) to get the built-in pages back, then turn the setting off.
+
+"Busy, try again shortly" (503)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The IoTaWatt answers 503 instead of running out of memory: when its free memory is low, or when one
+caller sends data requests faster than it can serve them (10 back to back, then one every 0.4 seconds).
+Programs that retry (Home Assistant does) recover by themselves. If a script of yours gets it often,
+slow it down; see `HTTP API for integrations <api.html>`_.
+
+A firmware upload pauses logging
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While a firmware file is being received, the IoTaWatt doesn't measure or log, so a slow upload leaves a
+short gap in the data (seconds to a minute normally).
