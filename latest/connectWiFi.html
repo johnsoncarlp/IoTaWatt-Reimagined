@@ -1,0 +1,211 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connecting to WiFi &mdash; IoTaWatt Reimagined latest documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Device Configuration" href="devConfig.html" />
+    <link rel="prev" title="Installation" href="installation.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Connecting to WiFi</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#purpose">Purpose</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#new-connection">New connection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#changing-to-another-network">Changing to another network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#forgetting-the-network-setup-mode">Forgetting the network (setup mode)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Connecting to WiFi</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/connectWiFi.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="connecting-to-wifi">
+<h1>Connecting to WiFi<a class="headerlink" href="#connecting-to-wifi" title="Link to this heading"></a></h1>
+<section id="purpose">
+<h2>Purpose<a class="headerlink" href="#purpose" title="Link to this heading"></a></h2>
+<p>When IoTaWatt powers up, it attempts to connect to the
+last WiFi network used.
+A connection must be established to an internet connected network if the real
+time clock is not set, or to run the configuration utility,
+or if logging to an external server like Emoncms is desired.
+<em>It is strongly recommended to connect the IoTaWatt to a WiFi network
+with a reliable internet connection</em>.</p>
+<p>If the power-up connection is successful,
+the LED will begin to glow dull green.
+This indicates that the IoTaWatt has connected
+and is in normal operating mode.
+At this point you can skip ahead to the next
+section <a class="reference external" href="devConfig.html">Device Configuration</a></p>
+</section>
+<section id="new-connection">
+<h2>New connection<a class="headerlink" href="#new-connection" title="Link to this heading"></a></h2>
+<p>If the IoTaWatt has never been connected to a WiFi network (new),
+or the last used network is not available, the ESP8266 will enter
+AP (Access Point) mode when powered-up (not on a software restart).
+This state is indicated when the LED flashes the
+three color sequence RED-GREEN-GREEN.
+It will broadcast an SSID recognizable by the
+prefix <code class="docutils literal notranslate"><span class="pre">iota</span></code> followed by a unique number.
+Connect to it using a smartphone or tablet.
+Use the password <code class="docutils literal notranslate"><span class="pre">IotaWatt</span></code> (case sensitive).
+If the device was previously configured and the
+device name was changed,
+that new name will be the password required in this step.</p>
+<p>After connecting, a page will be rendered with several choices.  Select <code class="docutils literal notranslate"><span class="pre">Configure</span> <span class="pre">WiFi</span></code>.</p>
+<a class="reference internal image-reference" href="_images/CaptivePortal.jpg"><img alt="captive portal image" class="align-center" src="_images/CaptivePortal.jpg" style="width: 370.0px; height: 512.0px;" />
+</a>
+<p>A few seconds may elapse while the IoTaWatt scans for the local networks,
+then another page will be rendered allowing you to select one of the listed
+networks, or specify another network not listed.</p>
+<p>Note that the IotaWatt only supports 2.4 GHz wireless networks. If you have a 5 GHz
+only network you can either enable 2.4 GHz on it, or create a separate (optionally hidden)
+network on 2.4 GHz for the IotaWatt to use.</p>
+<a class="reference internal image-reference" href="_images/SSIDpwd.jpg"><img alt="Specify Network image" class="align-center" src="_images/SSIDpwd.jpg" style="width: 423.0px; height: 469.5px;" />
+</a>
+<p>Select your network and enter the password, then save. Once connected,
+the new WiFi network credentials will be saved and the device
+will continue it’s
+startup procedure.  If you see another LED sequence, refer to
+the <a class="reference external" href="troubleshooting.html">troubleshooting</a> section.</p>
+<p>When the LED glows dull green, proceed to the next step
+<a class="reference external" href="devConfig.html">Device Configuration</a></p>
+</section>
+<section id="changing-to-another-network">
+<h2>Changing to another network<a class="headerlink" href="#changing-to-another-network" title="Link to this heading"></a></h2>
+<p>A working IoTaWatt can move to another network without going back to setup mode. Go to
+<code class="docutils literal notranslate"><span class="pre">Tools</span> <span class="pre">→</span> <span class="pre">Wi-Fi</span></code> and click <code class="docutils literal notranslate"><span class="pre">Change</span> <span class="pre">network…</span></code>. <code class="docutils literal notranslate"><span class="pre">Scan</span></code> lists the networks in range (or type the
+name), enter the password and click <code class="docutils literal notranslate"><span class="pre">Connect</span></code>.</p>
+<p>If the IoTaWatt can’t connect to the new network within about a minute (a wrong password, out of
+range), it goes back to the network it was on, so a mistake doesn’t leave it unreachable. Once it
+connects, find it on the new network by its name (<code class="docutils literal notranslate"><span class="pre">http://&lt;device</span> <span class="pre">name&gt;.local</span></code>) or the address your
+router gives it.</p>
+<p>Where one network has several access points, the IoTaWatt also moves by itself to one that is clearly
+stronger; see the roaming setting in <a class="reference external" href="devConfig.html">Device Configuration</a>.</p>
+</section>
+<section id="forgetting-the-network-setup-mode">
+<h2>Forgetting the network (setup mode)<a class="headerlink" href="#forgetting-the-network-setup-mode" title="Link to this heading"></a></h2>
+<p>To set the IoTaWatt up from scratch on a network you can’t reach from here (for example before moving
+it to another building), use <code class="docutils literal notranslate"><span class="pre">Tools</span> <span class="pre">→</span> <span class="pre">Wi-Fi</span></code>, <code class="docutils literal notranslate"><span class="pre">Forget</span> <span class="pre">Wi-Fi</span> <span class="pre">(setup</span> <span class="pre">mode)</span></code>, <code class="docutils literal notranslate"><span class="pre">Disconnect</span></code>. The
+IoTaWatt disconnects and keeps measuring. The next time it is powered up and can’t connect, it offers
+its setup hotspot (<code class="docutils literal notranslate"><span class="pre">iota</span></code> and a number; the password is the device name), as described in
+<a class="reference internal" href="#new-connection">New connection</a> above.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="devConfig.html" class="btn btn-neutral float-right" title="Device Configuration" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
