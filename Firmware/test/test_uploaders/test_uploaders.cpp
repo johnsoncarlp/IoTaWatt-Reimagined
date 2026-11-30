@@ -387,6 +387,20 @@ static void test_emoncms_apikey_length(void){
   delete u;
 }
 
+// B136: an Emoncms output's name is its input number, and every frame writes ",null" for each number it
+// skips: an output called 100000 put ~500 KB into each 10-second frame, far more heap than the device has.
+static void test_emoncms_input_number_bounded(void){
+  for(const char* n : {"100", "101", "100000", "4294967297"}){
+    std::string cfg = emoncmsConfig("");
+    cfg.replace(cfg.find("{\"name\":\"3\""), 11, std::string("{\"name\":\"") + n + "\"");
+    Emoncms_uploader* u = new Emoncms_uploader;
+    bool ok = u->config(cfg.c_str());
+    delete u;
+    if(strcmp(n, "100") == 0) TEST_ASSERT_TRUE_MESSAGE(ok, n);
+    else TEST_ASSERT_FALSE_MESSAGE(ok, n);
+  }
+}
+
 static void test_emoncms_plaintext(void){
   Emoncms_uploader* u = new Emoncms_uploader;
   TEST_ASSERT_TRUE(u->config(emoncmsConfig("").c_str()));
@@ -747,6 +761,7 @@ int main(int, char**){
   RUN_TEST(test_influx_heap_line_both_versions);
   RUN_TEST(test_influxdb_v2_config_validation);
   RUN_TEST(test_emoncms_apikey_length);
+  RUN_TEST(test_emoncms_input_number_bounded);
   RUN_TEST(test_emoncms_plaintext);
   RUN_TEST(test_emoncms_encrypted);
   RUN_TEST(test_base_config_validation);

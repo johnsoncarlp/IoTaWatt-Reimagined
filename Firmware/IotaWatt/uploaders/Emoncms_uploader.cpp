@@ -382,7 +382,12 @@ bool Emoncms_uploader::configCB(JsonObject& config){
     Script* script = _outputs->first();
     int index = 0;
     while(script){
-        if(String(script->name()).toInt() <= index){
+        long number = String(script->name()).toInt();
+        if(number > 100){                       // B136: each frame pads with ",null" up to the input number,
+            log("%s: output %s: input numbers go up to 100, stopping.", _id, script->name());   // so 100000 meant
+            return false;                       // ~500 KB per 10-second frame: out of heap, a restart
+        }
+        if(number <= index){
             log("%s: output sequence error, stopping.", _id);
             return false;
         }
