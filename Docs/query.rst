@@ -125,6 +125,9 @@ select=[*series1* [, *series2* ...]]
         * 1h (one hour)
         * 1M (one month) *note case sensitive m=minutes, M=months*
 
+    The smallest group is 5 seconds, the resolution of the data log: ``group=1s`` to ``group=4s``
+    are refused with 400 (``Invalid group``).
+
 &format={ **json** | csv}
 .........................
 
@@ -202,6 +205,13 @@ select=[*series1* [, *series2* ...]]
     the UTC timestamp of the next line that would have been produced.
 
     ``Limit exceeded at <UTCtime>``
+
+    Whatever the line limit (``limit=none`` included), a query is also ended after 60 seconds, so it
+    can't keep the IoTaWatt from measuring for longer than that. The response then ends the same way,
+    with ``"limit":<UTCtime>`` and ``"timeout":true`` (JSON with ``header=yes``) or
+    ``Limit exceeded at <UTCtime> (time limit)`` (CSV), and you continue from that time with another
+    query. A JSON query without a header has nowhere to put that, so it is cut off instead and the
+    client sees an incomplete response: use ``header=yes`` or CSV for long queries.
     
 
 ---------------
