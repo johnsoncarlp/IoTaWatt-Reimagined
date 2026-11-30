@@ -85,14 +85,15 @@
         log("dataLog: Last log entry %s", datef(UTC2Local(Current_log.lastKey())).c_str());
       }
  
-        // If not at multiple of interval, return when we are.
+        // Start measuring now (B133). After a new log or a gap of more than GapFill, the first entry is the
+        // next interval boundary (the time is advanced at the end) and holds the part of the interval
+        // measured; after a shorter gap, the gap is filled first and the first entry at or after now gets
+        // everything since this snapshot. A check
+        // here meant to wait for the boundary first was never true ("! UTCtime() % interval" is
+        // (!UTCtime()) % interval, always 0): removed rather than fixed, since waiting would only drop
+        // that part of the interval.
 
       state = synchronize;
-      if( ! UTCtime() % Current_log.interval()){
-        return UTCtime() + Current_log.interval() - (UTCtime() % Current_log.interval());
-      }
-      
-      // In sync, drop through.
 
     }
 
