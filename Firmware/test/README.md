@@ -8,6 +8,15 @@ Run on a PC, no device needed:
 Each `test_*` folder is one test program (Unity). Device code is compiled directly from `../IotaWatt`
 (`test_build_src = no`); `test/shim/` stands in for the Arduino headers the code under test needs.
 
+The build scripts have their own tests (Python `unittest`, `scripts/test_*.py`; CI runs them too):
+
+    cd Firmware
+    python3 -B -m unittest discover -s scripts -p 'test_*.py'
+
+`test_lock_check.py` runs `lock_check.py` on a temporary project: a recorded state matches, a moved symlinked
+package directory and a vendored file missing from the lock are caught, and an update refuses to record
+another environment's entry.
+
 | Test | Covers |
 |---|---|
 | `test_jsonutil` | `jsonUtil.h`: ArduinoJson 5 compatible conversions, checked against values generated from ArduinoJson 5.13.4 |
