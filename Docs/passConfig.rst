@@ -37,8 +37,8 @@ use it only on a network you trust.
 
 Setting and changing passwords
 ------------------------------
-Hover over |Setup| and select |Passwords|. Specify a new **admin** password and optionally a **user** password.
-Check the "Unrestricted LAN access" if so desired. Click |save|. 
+Hover over Setup and select Passwords. Specify a new **admin** password and optionally a **user** password.
+Check the "Unrestricted LAN access" if so desired. Click Save. 
 Your changes will be saved. 
 
 Once an admin password is set, changing or removing the passwords asks for the current admin password
@@ -47,20 +47,3 @@ device name can't be changed (it is part of the password hash): remove them, ren
 again.
 
 The new password specifications will take effect immediately.
-
-.. image:: pics/passConfig/configPasswords.png
-    :scale: 60 %
-    :align: center
-    :alt: Passwords setup display
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |Passwords| image:: pics/passConfig/PasswordsButton.png
-    :scale: 60 %
-    :alt: **Passwords button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 50 %
-    :alt: **Save**

@@ -25,12 +25,6 @@ We're plotting power for the current day
 (midnight to 5:42pm).  Along with that we've plotted the accrued Watt-hours for the day, 
 14.2 kWh as of 5:42.
 
-.. image:: pics/graphPlus/graphPlus.png
-    :scale: 40%
-    :align: center
-    :alt: Graph+ image
-
-
 Unit/Source selector
 --------------------
 
@@ -40,11 +34,6 @@ Every input (or output) can produce a variety of measurements.
 VTs measure Voltage and frequency(Hz), and CTs measure Watts, Watt-hours, Amps, VA,
 and Power-Factor (PF).  So the first thing is to select the measurement you are interested in.
 At the top are the unit selection buttons. Click on the particular unit you are interested in.
-
-.. image:: pics/graphPlus/powerSource.png
-    :scale: 50 %
-    :align: right
-    :alt: CT sources
 
 The Source list that appears below the unit selection will list all of the sources 
 that can produce a measurement with the selected until.  
@@ -57,11 +46,6 @@ as power channels (CT inputs or CT based outputs). Note that the last entry show
 blue trash-can indicating that particular unit/source has been selected and is 
 currently graphed.
 
-.. image:: pics/graphPlus/voltageSource.png
-    :scale: 50 %
-    :align: left
-    :alt: VT sources
-
 To the left Volts are selected, so a different set of data sources corresponding to voltage
 inputs (VTs) are listed.
 
@@ -73,10 +57,8 @@ assigned color as a background.  The trace should also appear on the graph withi
 
 While the list of sources may be the same for different units like Watts and Wh,
 they only show active if they are being graphed in the currently selected unit.
-In the case of the graph above, Total-Power is plotted as both Watts and Wh, so it
-will appear as selected under both units, but note in the large picture above 
-that the color is blue under the Watts unit, while it is green under the Wh units, 
-indicating they are different traces.
+In the case of a value plotted as both Watts and Wh, it appears as selected under both
+units, with a different color for each trace.
 
 One final note about the sidebar.  It will disappear when the screen size gets to be 
 too narrow to accomodate it.  When that happens, it is replaced by a list icon at the 
@@ -94,23 +76,12 @@ Once data has been plotted, the zoom/pan buttons can be used to modify the
 time-frame.  Graphs with relative time-periods ending in the present can be set to 
 automatically refresh.
 
-.. image:: pics/graphPlus/timeSelector.png
-    :scale: 80%
-    :align: center
-    :alt: Time timeSelector
-
 Period Selector
 ...............
 
 This is where you specify an initial time period, and where you go to change it.
 In the upper left is a dropdown selector that is used to specify common relative 
 time periods.
-
-.. image:: pics/graphPlus/periodList.png
-    :scale: 80%
-    :align: center
-    :alt: Period list
-
 
 For most analysis of recent activity, these selections should make things
 quick and easy.  All of these predefined periods are relative to the current date/time.
@@ -133,11 +104,6 @@ usage and will group by day.  This will return the average or change in value fo
 the 28-31 days in the past month.  All units are averaged except Wh, which return the
 total used in each grouping.  So in this case, there would be 28-31 data points plotted.
 
-
-.. image:: pics/graphPlus/groupSelect.png
-    :scale: 80%
-    :align: center
-    :alt: Group Selecting
 
 It's important to note that when selecting grouping by day, week, month or year, you are
 not just getting the nominal grouping of 24 hours, 168 hours, etc.  The selection process
@@ -162,11 +128,6 @@ This is only one of several ways to manipulate custom dates. There are two other
 ways to modify the dates bounding the current graph.  The most obvious is the 
 zoom/scroll bar.
 
-.. image:: pics/graphPlus/zoomScroll.png
-    :scale: 100%
-    :align: center
-    :alt: Zoom/Scroll bar
-
 This bar works just as you think.
 
 * Zoom (+) will zoom in 50% on the center of the graph.
@@ -180,45 +141,26 @@ There is one last way to modify graph period.  You can simply select a subset of
 the graph window holding down the left mouse button.  When you release it, the 
 highlighted selection will become the new time period.
 
-.. image:: pics/graphPlus/screenSelect.png
-    :scale: 40%
-    :align: center
-    :alt: Screen Selection
-
 Refresh/Freeze
 ..............
 
-The |refreshImage| button will immediately refresh the current plot.
+The Refresh button will immediately refresh the current plot.
 If the time period of the current plot ends at the current time, 
 as in the "Today", "Last 10 minutes", etc., the display 
 will continue to refresh at the "interval" rate.  
 For example if the auto interval is 2 minutes, it will continually refresh every 2 minutes.
 You will know it is auto refresh mode because the Refresh button will change to
-|freezeImage|. If you click this button the auto refresh will stop and the button will
-revert to the manual |refreshImage| button.
+Freeze. If you click this button the auto refresh will stop and the button will
+revert to the manual Refresh button.
 
 The Refresh/Freeze state is retained when saving and subsequently restoring graphs.
 This feature is useful when loading a saved graph as an embeded window where there are
 no controls, allowing an auto refresh graph can be displayed in a frame.
 
-.. |refreshImage| image:: pics/graphPlus/refreshButton.png
-    :scale: 80%
-    :alt: Refresh Button
-
-.. |freezeImage| image:: pics/graphPlus/freezeButton.png
-    :scale: 80%
-    :alt: Freeze Button
-
 Graph window
 -------------
 
 Once data sources are selected, the graph window comes to life.
-
-.. image:: pics/graphPlus/graphWindow.png
-    :scale: 40%
-    :align: center
-    :alt: Graph Window
-
 
 In the upper left is the legend, a list of all of the unit/source combinations that are 
 being plotted. The color of each trace matches the color used to designate 
@@ -239,11 +181,6 @@ top row. There are four tables:
 
 Options Table 
 .............
-
-.. image:: pics/graphPlus/optionsTable.png
-    :scale: 80%
-    :align: center
-    :alt: Options Table
 
 This table lists all of the traces selected for the current graph, and allows 
 modifying the default settings for each trace.  Changing an option will have
@@ -293,11 +230,6 @@ an immediate effect on the graph.  There is no Save or Refresh required.
 Statistics Table 
 ................
 
-.. image:: pics/graphPlus/statsTable.png
-    :scale: 80%
-    :align: center
-    :alt: Statistics Table
-
 This is a list the traces with useful statistics.
 
 :Arrows:
@@ -331,11 +263,6 @@ This is a list the traces with useful statistics.
 Yaxes Range Table 
 .................
 
-.. image:: pics/graphPlus/yaxesTable.png
-    :scale: 80%
-    :align: center
-    :alt: Yaxes Range Table
-
 This list is used to modify the Yaxis range for each unit.  The default is "auto",
 which works well to represent the full range of the data, however the Min and/or Max 
 can be specified here to overide the auto default.  Once changed, the new limit will remain 
@@ -359,11 +286,6 @@ Max:
 
 CSV Data 
 ........
-
-.. image:: pics/graphPlus/csvTable.png
-    :scale: 80%
-    :align: center
-    :alt: CSV Data area
 
 This is a comma-separated-values listing of all of the data used in the current graph.
 The first column is the time, subsequent columns are the group values for the
@@ -397,20 +319,10 @@ At the bottom of the sidebar you can save and reload any number of graphs.
 Each graph is saved in the IoTaWatt, so it doesn't matter if you use a different 
 browser or device to recall them, they will always be there.
 
-.. image:: pics/graphPlus/savedGraphList.png
-    :scale: 60%
-    :align: center
-    :alt: Saved Graphs
-
 Once you have a graph that you like, enter a description in the *Graph name:* box. 
 The **save** button will appear.  Click it. The graph has been saved. Click the 
 *Saved Graphs:* selector and a list of all of the saved graphs will appear.
 Click any selection and Graph+ will load that graph specification.
-
-.. image:: pics/graphPlus/savedMonthlyWh.png
-    :scale: 40%
-    :align: center
-    :alt: Saveds Monthly Wh
 
 This is a graph of total monthly kWh to date.  Once loaded, I can do a lot with it:
 

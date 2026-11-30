@@ -9,16 +9,7 @@ The configuration app can provide a continuously
 updating display of many aspects of IoTaWatt operation.  
 The output is organized into expandable tabs containing 
 various categories of information. 
-Simply click the |Status| button.
-
-.. |Status| image:: pics/status/StatusButton.png
-    :scale: 60 %
-    :alt: **Status button**
-
-.. image:: pics/status/statusDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Status Display
+Simply click the Status button.
 
 The initial display will always have the Inputs/Outputs Status tab expanded.  
 Simply clicking on that tab, or any of the other tabs, 
@@ -27,11 +18,6 @@ The various tabs as of this writing are detailed as follows:
 
 Inputs/Outputs
 --------------
-
-.. image:: pics/status/inputsOutputsDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Inputs/Outputs Display
 
 This tab lists all of the configured input channels on the left, 
 and all of the defined outputs on the right. 
@@ -51,11 +37,6 @@ settles in on small changes within a few seconds.
 Statistics
 ----------
 
-.. image:: pics/status/statisticsDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Statistics Display
-
 The statistics tab provides insight into the current operation of the 
 IoTaWatt with the following information:
     
@@ -71,11 +52,6 @@ IoTaWatt with the following information:
 
 Web Servers
 -----------
-
-.. image:: pics/status/webServersDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Web Servers Display
 
 These tabs appear when `data upload <webServer.html>`_ to PVoutput, 
 Emoncms, influxDB has been configured.  
@@ -93,11 +69,6 @@ sending the data to the respective server.
 
 Data Logs
 ---------
-
-.. image:: pics/status/dataLogsDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Data Logs Display
 
 This tab displays the date/time of the first and last entry 
 in both the Current Log and the History Log.  

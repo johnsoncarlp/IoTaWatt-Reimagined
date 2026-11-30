@@ -48,22 +48,11 @@ the integrated results are available for use in output Scripts (calculator)
 Creating an Integrator
 -----------------------
 
-Hover over |Setup| and click |Integrations| in the dropdown buttons.
-
-.. image:: pics/integrators/integratorsDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Outputs Display
-
+Hover over Setup and click Integrations in the dropdown buttons.
 
 This will list any integrations that you have already configured, 
-and allow you to click |add| to create a new one.  
-You can click |edit| on existing integrations to change or delete them.
-
-.. image:: pics/integrators/configureIntegrator.png
-    :scale: 60 %
-    :align: center
-    :alt: Configure Integrator
+and allow you to click Add to create a new one.  
+You can click Edit on existing integrations to change or delete them.
 
 From here, the process is identical to adding any other output.
 For a refresher, see `Adding a new Output <outputs.html>`_ 
@@ -78,11 +67,6 @@ Using the data
 Once the Integration is *synchronized*, it should remain so going forward.
 When creating a new output Script, there will be three new selections
 available in the inputs list.  
-
-.. image:: pics/integrators/inputsList.png
-    :scale: 60 %
-    :align: right
-    :alt: Inputs List
 
 They will all begin with the name of the
 integration with these appendages:
@@ -122,13 +106,6 @@ in the service panel, or to the mains cable(s) after the mains CT.
 With this configuration, the solar reduces the energy flow in the mains
 and will drive the mains negative when generation exceeds energy use.  
 
-.. figure:: pics/integrators/configureMainIntegrator.png
-    :scale: 60 %
-    :align: right
-    :alt: Configure Integrator
-
-    Split-phase mains example
-
 Create an output that is the sum of all of the mains.
 Typically a 230V single-phase service will have one main,
 a split-phase North-American servive will have two mains and
@@ -150,13 +127,6 @@ In this configuration, the solar inverter is connected to the mains feeder
 before (on meter side) the mains CT. Solar generation does not effect the energy measured
 by the mains CTs.
 
-.. figure:: pics/integrators/configureType1Solar.png
-    :scale: 60 %
-    :align: right
-    :alt: Configure Integrator
-
-    Single-phase solar connected before mains.
-
 You must subtract the solar from the grid total:
 
   (single-phase)
@@ -172,11 +142,6 @@ Now plot the grid and solar output using graph+ for yesterday.
 Hopefully the sun was shining and your plot looks something like this
 where you can see the solar directly reduce the grid power.
 
-.. image:: pics/integrators/gridoutput.png
-    :scale: 60 %
-    :align: right
-    :alt: grid plot
-
 When you are satisfied the grid output correctly reflects your grid power flow,
 delete the grid output and add an integrator named grid with that same Script.
 
@@ -186,43 +151,9 @@ When the end time is the same as the current log, the integration is "synchroniz
 and you can use it to add import and export outputs.
 You can reference or query the import and export outputs to get accurate Wh. 
 
-.. image:: pics/integrators/addExport.png
-    :scale: 50 %
-    :align: left
-    :alt: add output "export"
-    
-.. image:: pics/integrators/addImport.png
-    :scale: 50 %
-    :align: center
-    :alt: Add output "import"
-
 Home Assistant Energy
 ---------------------
 
 If you followed the examples above, configuration of Home Assistant Energy is
 simple and easy.  Once you install a Home Assistant IoTaWatt Integration,
 configure Energy like this.
-
-.. image:: pics/integrators/homeAssistantEnergyConfig.png
-    :scale: 80 %
-    :align: center
-    :alt: Home Assistant Energy Config
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |Integrations| image:: pics/integrators/integratorsButton.png
-    :scale: 60 %
-    :alt: **Integrations button**
-
-.. |add| image:: pics/addButton.png
-    :scale: 60 %
-    :alt: **Add button**
-
-.. |edit| image:: pics/editButton.png
-    :scale: 70 %
-    :alt: **edit button**
-
-
-
