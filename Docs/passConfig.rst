@@ -19,22 +19,32 @@ There is a procedure to remove the Admin password, but it involves physically re
 
 User Authorization
 ------------------
-The optional *user* password is effectively a read only password for use by apps that visualize data. 
-The username is **user**. Sessions authorized as user 
-do not allow access to the configuration or SD file system, except for a special /user/ directory
+The optional *user* password is a read-only login for programs that read your data: Home Assistant,
+Node-RED, Telegraf, scripts. The username is **user**. It reaches the device's *data plane* only:
+measurements and status (``/status``, ``/query``, ``/feed/*``, the saved Graph+ graphs) and the files in
+a special ``/user/`` directory. It never reaches the configuration, the passwords, the file manager or
+commands: those are the *control plane*, for the **admin** login. The endpoints are listed in
+`HTTP API for integrations <api.html>`_. Give integrations the user login and keep the admin password
+out of them.
 
 Unrestricted LAN access
 -----------------------
-Checking this option will allow unrestricted access, i.e. without passwords, for any sessions originating on the local LAN.
-This is defined as requests that come from an IP that is not the gateway IP.
-With this option, you can have the best of both worlds: Unrestricted access in your home or on your VLAN, 
-and authorization protection from unwanted access via the internet when port forwarding is enabled. 
+Checking this option allows access without a password for requests from the IoTaWatt's own subnet
+(the network part of the requesting address matches the IoTaWatt's, by its subnet mask). Requests
+from anywhere else, including through port forwarding from the internet, still need the login.
+Anyone who can join that network, or another device on the same subnet, then has full access, so
+use it only on a network you trust.
 
 Setting and changing passwords
 ------------------------------
 Hover over |Setup| and select |Passwords|. Specify a new **admin** password and optionally a **user** password.
 Check the "Unrestricted LAN access" if so desired. Click |save|. 
 Your changes will be saved. 
+
+Once an admin password is set, changing or removing the passwords asks for the current admin password
+first. Leaving the new admin password empty removes the passwords. While passwords are set, the
+device name can't be changed (it is part of the password hash): remove them, rename, and set them
+again.
 
 The new password specifications will take effect immediately.
 
