@@ -40,32 +40,13 @@ conductor be disconnected and reconnected to install, thus
 exposing the installer to high-voltage and disrupting the
 primary circuit.
 
-.. figure:: pics/CTbasics/solidCoreCT.jpg
-    :scale: 30 %
-    :align: center
-    :alt: Solid Core CT
-
-    Solid Core CT
-
 Split-core CTs also require an iron core around the primary,
 but do so using two hinged halves that mate to form the continuous
 iron loop. This type of CT can be installed by simply snapping
 the two halves over an active primary conductor.
 
-.. figure:: pics/CTbasics/splitCoreCT.jpg
-    :scale: 30 %
-    :align: center
-    :alt: Split Core CT
-
-    Split Core CT
-
 Installation
 ------------
-
-.. image:: pics/warningSymbol.png
-    :scale: 30 %
-    :align: left
-    :alt: **Warning!**
 
 *The installation of CTs can be dangerous and/or
 cause hazardous situations resulting serious injury or death.
@@ -119,42 +100,6 @@ be the circuit-breaker side, and the *load* would be the appliance side.
 For a solar inverter connection, the *source* would be the inverter side, 
 and the *load* would be the circuit-breaker or other point of
 interconnect.
-
-.. figure:: pics/CTbasics/orientationECOL09.jpg
-    :scale: 30 %
-    :alt: ECOL09
-
-    Here you can plainly see "This side toward source"
-
-.. figure:: pics/CTbasics/orientationECS1050.jpg
-    :scale: 30 %
-    :alt: ECS1050
-
-    Here the arrow points source(K)->load(L)
-
-.. figure:: pics/CTbasics/orientationECS25200.jpg
-    :scale: 30 %
-    :alt: ECS25200
-
-    This is an Echun ECS25200 clamp type CT
-    used for 200A mains. Both sides are shown.
-    Note the arrows just under the opening.
-    The arrow pointing up to the opening
-    indicates the source side, and the down
-    arrow indicates the load side.
-
-.. figure:: pics/CTbasics/orientationSCT013.jpg
-    :scale: 30 %
-    :alt: SCT013
-
-    This is the common SCT013 CT.  If you are using
-    them exclusively, the arrow can be aligned consistently
-    as source to load.  But note that if using with 
-    the Echun CTs, they must be installed with the
-    arrow pointing from load to source.  This isn't
-    a fault of either manufacturer.  It just reflects
-    the lack of a standard for how to connect the
-    CT secondary to the 3.5mm jack used to connect.
 
 Single and three-phase systems
 ------------------------------
@@ -246,13 +191,6 @@ You can use this U configuration to easily reverse one of the conductors.
 In this case, the CT needs to handle the combined capacity of the two 
 circuit breakers when added together.  
 A 50A CT can probably be used up to about a 2x30A breaker.
-
-.. figure:: pics/CTbasics/reverse240V.jpg
-    :scale: 30 %
-    :alt: Reversed CT conductors
-
-    The CT is clamped around the RED wire going down and 
-    the BLACK wire going up.
 
 An alternate method, and recommended with high amperage 
 sub-panel circuits, is to put a separate CT on each leg. 

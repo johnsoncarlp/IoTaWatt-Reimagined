@@ -38,11 +38,6 @@ that new name will be the password required in this step.
 
 After connecting, a page will be rendered with several choices.  Select ``Configure WiFi``.
 
-.. image:: pics/connectWiFi/CaptivePortal.jpg
-    :scale: 50 %
-    :align: center
-    :alt: captive portal image
-
 A few seconds may elapse while the IoTaWatt scans for the local networks,
 then another page will be rendered allowing you to select one of the listed
 networks, or specify another network not listed.
@@ -50,11 +45,6 @@ networks, or specify another network not listed.
 Note that the IotaWatt only supports 2.4 GHz wireless networks. If you have a 5 GHz
 only network you can either enable 2.4 GHz on it, or create a separate (optionally hidden)
 network on 2.4 GHz for the IotaWatt to use.
-
-.. image:: pics/connectWiFi/SSIDpwd.jpg
-    :scale: 50 %
-    :align: center
-    :alt: Specify Network image
 
 Select your network and enter the password, then save. Once connected,
 the new WiFi network credentials will be saved and the device 

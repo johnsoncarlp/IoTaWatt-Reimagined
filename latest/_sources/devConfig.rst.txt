@@ -10,17 +10,7 @@ web browser to access the configuration app.
 Use the url: ``http://iotawatt.local`` or, if your device
 has been renamed, use ``http://<newname>.local``. The configuration app starts with a row of buttons:
 
-.. image:: pics/mainMenu.png
-    :scale: 75 %
-    :align: center
-    :alt: Main Menu image
-
-Hover over |Setup| and click |device| in the dropdown menu.
-
-.. image:: pics/devConfig/configDevice.png
-    :scale: 43 %
-    :align: center
-    :alt: Config Device image
+Hover over Setup and click Device in the dropdown menu.
 
 Device name
 -----------
@@ -84,21 +74,9 @@ described in the README.
 Save
 ~~~~
 
-Click |save|. Your changes will be saved. 
+Click Save. Your changes will be saved. 
 If you changed the name of your device,
 it will restart when you press save and you will need to 
 restart the configuration application from ``http://<newname>.local``.
 
 The next step is `VT Configuration <VTconfig.html>`__
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |device| image:: pics/deviceButton.png
-    :scale: 60 %
-    :alt: **Device Button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 50 %
-    :alt: **Save**

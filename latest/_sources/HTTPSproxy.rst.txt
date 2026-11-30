@@ -55,24 +55,8 @@ Configure the proxy in IoTaWatt
 -------------------------------
 
 Using a fixed IP address for the NGINX host, setup it's address in IoTaWatt.
-Select |setup| then |HTTPSproxyButton| from the dropdown.
-Add the URL with port :9000 and press |save|.
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |HTTPSproxyButton| image:: pics/HTTPSproxy/HTTPSproxyButton.png
-    :scale: 60 %
-
-.. figure:: pics/HTTPSproxy/HTTPSproxy.png
-    :scale: 80 %
-    :align: center
-    :alt: **HTTPSproxy Setup**
+Select Setup then HTTPS proxy server from the dropdown.
+Add the URL with port :9000 and press Save.
 
 Using the HTTPS proxy
 ---------------------
@@ -81,9 +65,3 @@ Once the HTTPS proxy address is specified, using it is easy.
 PVoutput will automatically start to use HTTPS.
 For influx or Emoncms uploaders, simply change the server
 URL method to HTTPS://.
-
-.. figure:: pics/HTTPSproxy/serverURL.png
-    :scale: 80 %
-    :align: center
-    :alt: **server URL example**
-

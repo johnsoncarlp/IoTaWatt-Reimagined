@@ -19,12 +19,6 @@ CTs are connected with 3.5mm stereo jacks (headphone jacks).
 The CTs that are sold at the `IoTaWatt stuff store <http://stuff.iotawatt.com>`_  
 are manufactured with 3.5mm jacks.  
 
-.. figure:: pics/CTconfig/CT.jpg
-    :scale: 20 %
-    :alt: Echun ECS16-100
-
-    Echun ECS16-100 CT
-
 Connecting the CTs
 ------------------
 
@@ -48,23 +42,13 @@ Configuring the Input Channels
 At this point, you should have the IoTaWatt up and running with the voltage 
 channel connected, configured, and calibrated if necessary. 
 You are using the config app in a browser connected to your WiFi network.  
-Hover over |Setup| and click |inputs| in the dropdown buttons.
-
-.. image:: pics/CTconfig/setupInputs.png
-    :scale: 60 %
-    :align: center
-    :alt: Setup Inputs List
+Hover over Setup and click inputs in the dropdown buttons.
 
 This screen should look familiar. We came here to configure the voltage 
 transformer (VT). Now we will configure current transformers (CTs) to other 
 inputs. To add or edit the CT specification for an input channel, 
-click the channel's number button. Let's add a CT to channel |Input1|.
+click the channel's number button. Let's add a CT to channel Input 1.
 
-
-.. image:: pics/CTconfig/configGenericInput.png
-    :scale: 60 %
-    :align: center
-    :alt: Config Generic CT
 
 The app enters channel edit mode. Here you specify the model and other 
 details about the CT connected to this particular channel.  
@@ -79,17 +63,6 @@ The default type is **CT** and that's correct.
 The next drop-down box is the model of the CT.  
 Initially it will be `generic`, 
 Click the drop-down list and select the **ECS24200** CT.  
-
-.. image:: pics/CTconfig/selectECS24200.png
-    :scale: 60 %
-    :align: center
-    :alt: Select ECS24200 CT
-
-
-.. image:: pics/CTconfig/configECS24200.png
-    :scale: 60 %
-    :align: center
-    :alt: Config ECS24200 CT
 
 Notice that after selecting a specific device from the table, 
 the input fields for "turns" and "phase" disappear.  
@@ -137,13 +110,8 @@ next to each, a brief description will appear. They are explained below:
     is a necessity in three-phase installations because the IoTaWatt 
     cannot automatically sense a reversed CT and correct for it.
 
-Press |save| to finish.
+Press Save to finish.
 
-
-.. image:: pics/CTconfig/inputsECS24200.png
-    :scale: 60 %
-    :align: center
-    :alt: Inputs List w/ECS24200
 
 That's it.  The screen returns to the complete list of inputs where you 
 can add more channels or change the configuration of existing inputs. 
@@ -154,7 +122,7 @@ Input Channel `Status screen <status.html>`_.
 
 When you have configured all of the CTs connected to the IoTaWatt, 
 basic configuration is complete.
-Click the |Status| button to see the IoTaWatt in action.
+Click the Status button to see the IoTaWatt in action.
 
 The following additional information may provide guidance for more advanced installations.
 
@@ -212,23 +180,3 @@ This checkbox enables advanced features used to configure inputs in a
 three-phase power system. Refer to the 
 section `Three Phase Power <threePhase.html>`_ for more information.
 
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |Inputs| image:: pics/CTconfig/InputsButton.png
-    :scale: 60 %
-    :alt: **Inputs button**
-
-.. |Input1| image:: pics/CTconfig/Input1Button.png
-    :scale: 60 %
-    :alt: **Input 1 button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 60 %
-    :alt: **Save**
-
-.. |Status| image:: pics/status/StatusButton.png
-    :scale: 60 %
-    :alt: **Status button**

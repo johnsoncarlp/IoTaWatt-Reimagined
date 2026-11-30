@@ -123,18 +123,8 @@ Check `Enable derived three-phase`.
 The configured input channels will now have "phase:A" 
 appended to their descriptions.
 
-.. image:: pics/threePhase/derivedInputs.png
-    :scale: 60 %
-    :align: center
-    :alt: **Derived Three-phase Inputs**
-
 You know which of the three is the `real` phase A. 
 Edit the other two and assign to phase B.
-
-.. image:: pics/threePhase/derivedCTs.png
-    :scale: 60 %
-    :align: center
-    :alt: **Derived Three-phase Selection**
 
 Locate another outlet that you know or suspect is not on phase A.
 Connect the load and cycle as before.  Notice which main changes.
@@ -174,11 +164,6 @@ of the unit.  They are labelled VT-13 and VT-14.
 When these are used, the standard channel 13 and 14
 jacks cannot not be used for CTs.
 
-.. image:: pics/threePhase/V5inputs.jpg
-    :scale: 10 %
-    :align: center
-    :alt: **V5 VT Inputs**
-
 Configuring the voltage inputs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -193,11 +178,6 @@ use those to plug in each VT in turn along with a voltage
 reference while you calibrate. Once calibrated, 
 the VTs can be moved to the appropriate phase/socket.
 
-.. image:: pics/threePhase/configVTs.png
-    :scale: 60 %
-    :align: center
-    :alt: **Add Additional VTs**
-
 Name each of the phases to uniquely identify each reference. 
 You can use phase_A, phase_B etc., 
 or maybe use the color coding of your system to be more descriptive - 
@@ -211,17 +191,7 @@ The twist here is that because more than one VT is configured,
 an additional selection box is displayed to specify 
 which VT is associated with the phase of that particular CT.
 
-.. image:: pics/threePhase/selectVT.png
-    :scale: 60 %
-    :align: center
-    :alt: **Select Reference VT**
-
 Set associated Vref in each CT
-
-.. image:: pics/threePhase/directConfig.png
-    :scale: 60 %
-    :align: center
-    :alt: **Select Reference VT**
 
 Branch Circuits
 ---------------

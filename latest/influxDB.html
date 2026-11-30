@@ -147,19 +147,11 @@ breakouts where needed to address the differences.</p>
 <section id="configure-influxdb-uploader">
 <h2>Configure influxDB uploader<a class="headerlink" href="#configure-influxdb-uploader" title="Link to this heading"></a></h2>
 <p>To configure the influxDB upload service in IoTaWatt,
-Hover over <a class="reference internal" href="_images/SetupButton.png"><img alt="**Setup button**" src="_images/SetupButton.png" style="width: 169.79999999999998px; height: 21.0px;" /></a> and click
-<a class="reference internal" href="_images/uploadersButton.png"><img alt="**Web Server**" src="_images/uploadersButton.png" style="width: 102.6px; height: 22.2px;" /></a> from the dropdown menu.</p>
-<a class="reference internal image-reference" href="_images/selectUploaders.png"><img alt="**Setup Menu**" class="align-center" src="_images/selectUploaders.png" style="width: 363.0px; height: 220.2px;" />
-</a>
+Hover over Setup and click
+Data uploaders from the dropdown menu.</p>
 <p>Choose the appropriate version of influxDB…</p>
-<a class="reference internal image-reference" href="_images/selectInflux.png"><img alt="**Select influxDB**" class="align-center" src="_images/selectInflux.png" style="width: 357.59999999999997px; height: 151.79999999999998px;" />
-</a>
 <p>Depending on the version that you selected, you will get one of two
 similar setup menus.</p>
-<a class="reference internal image-reference" href="_images/v1Setup.png"><img alt="**Version 1 Setup**" src="_images/v1Setup.png" style="width: 282.24px; height: 351.36px;" />
-</a>
-<a class="reference internal image-reference" href="_images/v2Setup.png"><img alt="**Version 2 Setup**" src="_images/v2Setup.png" style="width: 282.24px; height: 349.44px;" />
-</a>
 <dl>
 <dt><strong>post interval</strong></dt><dd><p>Number of seconds that each data point will represent.
 The trade-off is between higher resolution (small interval) and
@@ -271,10 +263,6 @@ or can include variables as explained below under variables</p>
 <p>edit an existing tag by clicking on it’s associated edit button,
 or add a new one with the add button. add tag-set</p>
 </dd>
-</dl>
-<a class="reference internal image-reference" href="_images/addTagSet.png"><img alt="**Influx tag-set**" class="align-center" src="_images/addTagSet.png" style="width: 352.8px; height: 226.2px;" />
-</a>
-<dl class="simple">
 <dt><strong>field-key</strong></dt><dd><p>Each measurement contains a field key and field value.
 The field value is always the value specified in the “calculator” function.
 The field key to be used is specified here.
@@ -344,8 +332,6 @@ for measurement field key or a tag value,
 the instance of the variable name is replaced by it’s value.
 Evaluation proceeds left to right in a string.</p>
 <p>So as an example, when generating a measurement configured as:</p>
-<a class="reference internal image-reference" href="_images/addInfluxSolar.png"><img alt="**Influx Solar Output**" class="align-center" src="_images/addInfluxSolar.png" style="width: 240.0px; height: 197.4px;" />
-</a>
 <p>with a device name of IotaHome and the current value of the input
 solar of 2944.6,
 the following different measurements could be generated:</p>

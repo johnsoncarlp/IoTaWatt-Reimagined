@@ -149,14 +149,10 @@ the integrated results are available for use in output Scripts (calculator)</p>
 </section>
 <section id="creating-an-integrator">
 <h2>Creating an Integrator<a class="headerlink" href="#creating-an-integrator" title="Link to this heading"></a></h2>
-<p>Hover over <a class="reference internal" href="_images/SetupButton.png"><img alt="**Setup button**" src="_images/SetupButton.png" style="width: 169.79999999999998px; height: 21.0px;" /></a> and click <a class="reference internal" href="_images/integratorsButton.png"><img alt="**Integrations button**" src="_images/integratorsButton.png" style="width: 98.39999999999999px; height: 26.4px;" /></a> in the dropdown buttons.</p>
-<a class="reference internal image-reference" href="_images/integratorsDisplay.png"><img alt="Outputs Display" class="align-center" src="_images/integratorsDisplay.png" style="width: 345.59999999999997px; height: 58.199999999999996px;" />
-</a>
+<p>Hover over Setup and click Integrations in the dropdown buttons.</p>
 <p>This will list any integrations that you have already configured,
-and allow you to click <a class="reference internal" href="_images/addButton.png"><img alt="**Add button**" src="_images/addButton.png" style="width: 24.599999999999998px; height: 14.399999999999999px;" /></a> to create a new one.
-You can click <a class="reference internal" href="_images/editButton.png"><img alt="**edit button**" src="_images/editButton.png" style="width: 28.7px; height: 16.799999999999997px;" /></a> on existing integrations to change or delete them.</p>
-<a class="reference internal image-reference" href="_images/configureIntegrator.png"><img alt="Configure Integrator" class="align-center" src="_images/configureIntegrator.png" style="width: 240.0px; height: 352.2px;" />
-</a>
+and allow you to click Add to create a new one.
+You can click Edit on existing integrations to change or delete them.</p>
 <p>From here, the process is identical to adding any other output.
 For a refresher, see <a class="reference external" href="outputs.html">Adding a new Output</a>
 Integrations must be uniquely named using alpha-numeric characters and the
@@ -168,8 +164,6 @@ underscore (_) character.</p>
 <p>Once the Integration is <em>synchronized</em>, it should remain so going forward.
 When creating a new output Script, there will be three new selections
 available in the inputs list.</p>
-<a class="reference internal image-reference" href="_images/inputsList.png"><img alt="Inputs List" class="align-right" src="_images/inputsList.png" style="width: 112.8px; height: 243.6px;" />
-</a>
 <p>They will all begin with the name of the
 integration with these appendages:</p>
 <blockquote>
@@ -202,13 +196,6 @@ If they indicate negative at night, reverse the CT or check the
 in the service panel, or to the mains cable(s) after the mains CT.
 With this configuration, the solar reduces the energy flow in the mains
 and will drive the mains negative when generation exceeds energy use.</p>
-<figure class="align-right" id="id1">
-<a class="reference internal image-reference" href="_images/configureMainIntegrator.png"><img alt="Configure Integrator" src="_images/configureMainIntegrator.png" style="width: 240.0px; height: 352.2px;" />
-</a>
-<figcaption>
-<p><span class="caption-text">Split-phase mains example</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
-</figcaption>
-</figure>
 <p>Create an output that is the sum of all of the mains.
 Typically a 230V single-phase service will have one main,
 a split-phase North-American servive will have two mains and
@@ -229,13 +216,6 @@ a three-phase service will have three:</p>
 <p>In this configuration, the solar inverter is connected to the mains feeder
 before (on meter side) the mains CT. Solar generation does not effect the energy measured
 by the mains CTs.</p>
-<figure class="align-right" id="id2">
-<a class="reference internal image-reference" href="_images/configureType1Solar.png"><img alt="Configure Integrator" src="_images/configureType1Solar.png" style="width: 240.0px; height: 352.2px;" />
-</a>
-<figcaption>
-<p><span class="caption-text">Single-phase solar connected before mains.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
-</figcaption>
-</figure>
 <p>You must subtract the solar from the grid total:</p>
 <blockquote>
 <div><dl class="simple">
@@ -250,8 +230,6 @@ by the mains CTs.</p>
 <p>Now plot the grid and solar output using graph+ for yesterday.
 Hopefully the sun was shining and your plot looks something like this
 where you can see the solar directly reduce the grid power.</p>
-<a class="reference internal image-reference" href="_images/gridoutput.png"><img alt="grid plot" class="align-right" src="_images/gridoutput.png" style="width: 704.4px; height: 352.2px;" />
-</a>
 <p>When you are satisfied the grid output correctly reflects your grid power flow,
 delete the grid output and add an integrator named grid with that same Script.</p>
 <p>You will see the integration “grid” listed under the Data Logs tab in the Status Display.
@@ -259,10 +237,6 @@ Wait about 10-15 minutes for the integration to process the last 24 hours of dat
 When the end time is the same as the current log, the integration is “synchronized”
 and you can use it to add import and export outputs.
 You can reference or query the import and export outputs to get accurate Wh.</p>
-<a class="reference internal image-reference" href="_images/addExport.png"><img alt="add output &quot;export&quot;" class="align-left" src="_images/addExport.png" style="width: 200.0px; height: 293.5px;" />
-</a>
-<a class="reference internal image-reference" href="_images/addImport.png"><img alt="Add output &quot;import&quot;" class="align-center" src="_images/addImport.png" style="width: 200.0px; height: 293.5px;" />
-</a>
 </section>
 </section>
 <section id="home-assistant-energy">
@@ -270,8 +244,6 @@ You can reference or query the import and export outputs to get accurate Wh.</p>
 <p>If you followed the examples above, configuration of Home Assistant Energy is
 simple and easy.  Once you install a Home Assistant IoTaWatt Integration,
 configure Energy like this.</p>
-<a class="reference internal image-reference" href="_images/homeAssistantEnergyConfig.png"><img alt="Home Assistant Energy Config" class="align-center" src="_images/homeAssistantEnergyConfig.png" style="width: 635.2px; height: 367.20000000000005px;" />
-</a>
 </section>
 </section>
 

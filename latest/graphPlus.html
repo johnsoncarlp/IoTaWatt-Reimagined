@@ -144,8 +144,6 @@ devices from mobile to desktop.</p>
 We’re plotting power for the current day
 (midnight to 5:42pm).  Along with that we’ve plotted the accrued Watt-hours for the day,
 14.2 kWh as of 5:42.</p>
-<a class="reference internal image-reference" href="_images/graphPlus.png"><img alt="Graph+ image" class="align-center" src="_images/graphPlus.png" style="width: 634.0px; height: 401.20000000000005px;" />
-</a>
 <section id="unit-source-selector">
 <h2>Unit/Source selector<a class="headerlink" href="#unit-source-selector" title="Link to this heading"></a></h2>
 <p>So now lets break it down.  On the left is the “sidebar” where you select each of the
@@ -154,8 +152,6 @@ Every input (or output) can produce a variety of measurements.
 VTs measure Voltage and frequency(Hz), and CTs measure Watts, Watt-hours, Amps, VA,
 and Power-Factor (PF).  So the first thing is to select the measurement you are interested in.
 At the top are the unit selection buttons. Click on the particular unit you are interested in.</p>
-<a class="reference internal image-reference" href="_images/powerSource.png"><img alt="CT sources" class="align-right" src="_images/powerSource.png" style="width: 125.0px; height: 348.0px;" />
-</a>
 <p>The Source list that appears below the unit selection will list all of the sources
 that can produce a measurement with the selected until.
 Basically Volts and Hz pertain to VT inputs and all other units pertain to inputs
@@ -165,8 +161,6 @@ The list will change immediately when a new unit is selected.</p>
 as power channels (CT inputs or CT based outputs). Note that the last entry shows a
 blue trash-can indicating that particular unit/source has been selected and is
 currently graphed.</p>
-<a class="reference internal image-reference" href="_images/voltageSource.png"><img alt="VT sources" class="align-left" src="_images/voltageSource.png" style="width: 125.0px; height: 101.5px;" />
-</a>
 <p>To the left Volts are selected, so a different set of data sources corresponding to voltage
 inputs (VTs) are listed.</p>
 <p>Click on any of the individual sources in the list to add that data source to the graph,
@@ -175,10 +169,8 @@ a distinguishing color and the list entry will now include a trash-can symbol wi
 assigned color as a background.  The trace should also appear on the graph within several seconds.</p>
 <p>While the list of sources may be the same for different units like Watts and Wh,
 they only show active if they are being graphed in the currently selected unit.
-In the case of the graph above, Total-Power is plotted as both Watts and Wh, so it
-will appear as selected under both units, but note in the large picture above
-that the color is blue under the Watts unit, while it is green under the Wh units,
-indicating they are different traces.</p>
+In the case of a value plotted as both Watts and Wh, it appears as selected under both
+units, with a different color for each trace.</p>
 <p>One final note about the sidebar.  It will disappear when the screen size gets to be
 too narrow to accomodate it.  When that happens, it is replaced by a list icon at the
 top left of the main screen.  Pressing that will overlay the main body with the selection
@@ -193,15 +185,11 @@ relative time periods or specify absolute dates and times.
 Once data has been plotted, the zoom/pan buttons can be used to modify the
 time-frame.  Graphs with relative time-periods ending in the present can be set to
 automatically refresh.</p>
-<a class="reference internal image-reference" href="_images/timeSelector.png"><img alt="Time timeSelector" class="align-center" src="_images/timeSelector.png" style="width: 538.4px; height: 138.4px;" />
-</a>
 <section id="period-selector">
 <h3>Period Selector<a class="headerlink" href="#period-selector" title="Link to this heading"></a></h3>
 <p>This is where you specify an initial time period, and where you go to change it.
 In the upper left is a dropdown selector that is used to specify common relative
 time periods.</p>
-<a class="reference internal image-reference" href="_images/periodList.png"><img alt="Period list" class="align-center" src="_images/periodList.png" style="width: 165.60000000000002px; height: 340.8px;" />
-</a>
 <p>For most analysis of recent activity, these selections should make things
 quick and easy.  All of these predefined periods are relative to the current date/time.
 So if you ask for today, you will get a plot of measurements from midnight to the
@@ -220,8 +208,6 @@ one hour or less, the grouping would be the highest resolution 5 seconds.</p>
 usage and will group by day.  This will return the average or change in value for each of
 the 28-31 days in the past month.  All units are averaged except Wh, which return the
 total used in each grouping.  So in this case, there would be 28-31 data points plotted.</p>
-<a class="reference internal image-reference" href="_images/groupSelect.png"><img alt="Group Selecting" class="align-center" src="_images/groupSelect.png" style="width: 444.8px; height: 162.4px;" />
-</a>
 <p>It’s important to note that when selecting grouping by day, week, month or year, you are
 not just getting the nominal grouping of 24 hours, 168 hours, etc.  The selection process
 recognizes daylight-time in determining hours and days, and recognizes day of week,
@@ -243,8 +229,6 @@ the new date specification.</p>
 <p>This is only one of several ways to manipulate custom dates. There are two other
 ways to modify the dates bounding the current graph.  The most obvious is the
 zoom/scroll bar.</p>
-<a class="reference internal image-reference" href="_images/zoomScroll.png"><img alt="Zoom/Scroll bar" class="align-center" src="_images/zoomScroll.png" style="width: 327.0px; height: 42.0px;" />
-</a>
 <p>This bar works just as you think.</p>
 <ul class="simple">
 <li><p>Zoom (+) will zoom in 50% on the center of the graph.</p></li>
@@ -257,19 +241,17 @@ zoom/scroll bar.</p>
 <p>There is one last way to modify graph period.  You can simply select a subset of
 the graph window holding down the left mouse button.  When you release it, the
 highlighted selection will become the new time period.</p>
-<a class="reference internal image-reference" href="_images/screenSelect.png"><img alt="Screen Selection" class="align-center" src="_images/screenSelect.png" style="width: 534.0px; height: 261.6px;" />
-</a>
 </section>
 <section id="refresh-freeze">
 <h3>Refresh/Freeze<a class="headerlink" href="#refresh-freeze" title="Link to this heading"></a></h3>
-<p>The <a class="reference internal" href="_images/refreshButton.png"><img alt="Refresh Button" src="_images/refreshButton.png" style="width: 68.8px; height: 24.0px;" /></a> button will immediately refresh the current plot.
+<p>The Refresh button will immediately refresh the current plot.
 If the time period of the current plot ends at the current time,
 as in the “Today”, “Last 10 minutes”, etc., the display
 will continue to refresh at the “interval” rate.
 For example if the auto interval is 2 minutes, it will continually refresh every 2 minutes.
 You will know it is auto refresh mode because the Refresh button will change to
-<a class="reference internal" href="_images/freezeButton.png"><img alt="Freeze Button" src="_images/freezeButton.png" style="width: 64.0px; height: 24.0px;" /></a>. If you click this button the auto refresh will stop and the button will
-revert to the manual <a class="reference internal" href="_images/refreshButton.png"><img alt="Refresh Button" src="_images/refreshButton.png" style="width: 68.8px; height: 24.0px;" /></a> button.</p>
+Freeze. If you click this button the auto refresh will stop and the button will
+revert to the manual Refresh button.</p>
 <p>The Refresh/Freeze state is retained when saving and subsequently restoring graphs.
 This feature is useful when loading a saved graph as an embeded window where there are
 no controls, allowing an auto refresh graph can be displayed in a frame.</p>
@@ -278,8 +260,6 @@ no controls, allowing an auto refresh graph can be displayed in a frame.</p>
 <section id="graph-window">
 <h2>Graph window<a class="headerlink" href="#graph-window" title="Link to this heading"></a></h2>
 <p>Once data sources are selected, the graph window comes to life.</p>
-<a class="reference internal image-reference" href="_images/graphWindow.png"><img alt="Graph Window" class="align-center" src="_images/graphWindow.png" style="width: 528.0px; height: 264.0px;" />
-</a>
 <p>In the upper left is the legend, a list of all of the unit/source combinations that are
 being plotted. The color of each trace matches the color used to designate
 the source selection and the color associated with the trace in the option table that
@@ -296,8 +276,6 @@ multi-purpose area that displays different tables depending on the selection in 
 top row. There are four tables:</p>
 <section id="options-table">
 <h3>Options Table<a class="headerlink" href="#options-table" title="Link to this heading"></a></h3>
-<a class="reference internal image-reference" href="_images/optionsTable.png"><img alt="Options Table" class="align-center" src="_images/optionsTable.png" style="width: 633.6px; height: 141.6px;" />
-</a>
 <p>This table lists all of the traces selected for the current graph, and allows
 modifying the default settings for each trace.  Changing an option will have
 an immediate effect on the graph.  There is no Save or Refresh required.</p>
@@ -343,8 +321,6 @@ This will affect the values in the CSV table as well.</p>
 </section>
 <section id="statistics-table">
 <h3>Statistics Table<a class="headerlink" href="#statistics-table" title="Link to this heading"></a></h3>
-<a class="reference internal image-reference" href="_images/statsTable.png"><img alt="Statistics Table" class="align-center" src="_images/statsTable.png" style="width: 630.4000000000001px; height: 140.0px;" />
-</a>
 <p>This is a list the traces with useful statistics.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Arrows<span class="colon">:</span></dt>
@@ -379,8 +355,6 @@ Does not include null values.</p>
 </section>
 <section id="yaxes-range-table">
 <h3>Yaxes Range Table<a class="headerlink" href="#yaxes-range-table" title="Link to this heading"></a></h3>
-<a class="reference internal image-reference" href="_images/yaxesTable.png"><img alt="Yaxes Range Table" class="align-center" src="_images/yaxesTable.png" style="width: 624.8000000000001px; height: 128.8px;" />
-</a>
 <p>This list is used to modify the Yaxis range for each unit.  The default is “auto”,
 which works well to represent the full range of the data, however the Min and/or Max
 can be specified here to overide the auto default.  Once changed, the new limit will remain
@@ -403,8 +377,6 @@ in effect until one of these things happens:</p>
 </section>
 <section id="csv-data">
 <h3>CSV Data<a class="headerlink" href="#csv-data" title="Link to this heading"></a></h3>
-<a class="reference internal image-reference" href="_images/csvTable.png"><img alt="CSV Data area" class="align-center" src="_images/csvTable.png" style="width: 624.8000000000001px; height: 564.8000000000001px;" />
-</a>
 <p>This is a comma-separated-values listing of all of the data used in the current graph.
 The first column is the time, subsequent columns are the group values for the
 traces in the order that they are listed in the options or statistics tables.</p>
@@ -436,14 +408,10 @@ the ability to save a set of graph specification comes in handy.</p>
 <p>At the bottom of the sidebar you can save and reload any number of graphs.
 Each graph is saved in the IoTaWatt, so it doesn’t matter if you use a different
 browser or device to recall them, they will always be there.</p>
-<a class="reference internal image-reference" href="_images/savedGraphList.png"><img alt="Saved Graphs" class="align-center" src="_images/savedGraphList.png" style="width: 143.4px; height: 115.19999999999999px;" />
-</a>
 <p>Once you have a graph that you like, enter a description in the <em>Graph name:</em> box.
 The <strong>save</strong> button will appear.  Click it. The graph has been saved. Click the
 <em>Saved Graphs:</em> selector and a list of all of the saved graphs will appear.
 Click any selection and Graph+ will load that graph specification.</p>
-<a class="reference internal image-reference" href="_images/savedMonthlyWh.png"><img alt="Saveds Monthly Wh" class="align-center" src="_images/savedMonthlyWh.png" style="width: 641.2px; height: 384.40000000000003px;" />
-</a>
 <p>This is a graph of total monthly kWh to date.  Once loaded, I can do a lot with it:</p>
 <ul class="simple">
 <li><p>Change group to Weekly to see it by week.</p></li>

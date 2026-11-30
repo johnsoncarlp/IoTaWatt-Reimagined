@@ -26,26 +26,13 @@ Configure IoTaWatt
 ------------------
 
 After establishing an account, run the IoTaWatt 
-configuration application, hover over |Setup| and click 
-|uploaders| from the dropdown menu.
-
-.. image:: pics/selectUploaders.png
-    :scale: 60 %
-    :align: center
-    :alt: **Select Uploaders**
+configuration application, hover over Setup and click 
+Data uploaders from the dropdown menu.
 
 Choose Emoncms.
 
-.. image:: pics/emoncms/selectEmoncms.png
-    :scale: 60 %
-    :alt: **Select Emoncms**
-
 Here you will specify the URL to use for emoncms, your credentials and
 what data to upload.
-
-.. image:: pics/emoncms/configEmoncms.png
-    :scale: 60 %
-    :alt: **Configure Emoncms**
 
 **Node**
     Grouping that you want to assign to all data upload 
@@ -119,7 +106,7 @@ what data to upload.
     Your userid is a four or five digit number located 
     in the "My Account" section of the Emoncms.org site.
 
-Now click |save| and IoTaWatt should begin sending data to 
+Now click Save and IoTaWatt should begin sending data to 
 your Emoncms account. You can see the status of the 
 Emoncms service in the `Status Display <status.html#web-servers>`__
 
@@ -154,19 +141,3 @@ if you add a new entry with the same number as an existing entry,
 or change an entry to the same number as an existing entry, 
 it will replace the existing entry. Each time you save an entry, 
 the list will be reordered.
-
-.. |add| image:: pics/addButton.png
-    :scale: 70 %
-    :alt: **add button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 50 %
-    :alt: **Save**
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |uploaders| image:: pics/uploadersButton.png
-    :scale: 60 %
-    :alt: **Web Server**

@@ -18,13 +18,6 @@ To learn more see the
 Split-phase load centers
 ------------------------
 
-.. figure:: pics/split-phase-load-center.jpg
-    :scale: 30 %
-    :align: right
-    :alt: Split-phase load center
-
-    Maybe neater than normal load center
-
 A typical split-phase load center has two Main circuit breakers, one for each of the two
 "legs" coming from the service entrance.  There is also a third neutral wire that is
 directly connected to the neutral bus - a long bar with holes and screws to connect

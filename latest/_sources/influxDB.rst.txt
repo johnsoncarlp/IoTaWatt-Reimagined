@@ -46,31 +46,13 @@ Configure influxDB uploader
 ---------------------------
 
 To configure the influxDB upload service in IoTaWatt, 
-Hover over |Setup| and click 
-|uploadersButton| from the dropdown menu.
-
-.. image:: pics/selectUploaders.png
-    :scale: 60 %
-    :align: center
-    :alt: **Setup Menu**
+Hover over Setup and click 
+Data uploaders from the dropdown menu.
 
 Choose the appropriate version of influxDB...
 
-.. image:: pics/influxDB/selectInflux.png
-    :scale: 60 %
-    :align: center
-    :alt: **Select influxDB**
-
 Depending on the version that you selected, you will get one of two
 similar setup menus.
-
-.. image:: pics/influxDB/v1Setup.png
-    :scale: 48 %
-    :alt: **Version 1 Setup**
-
-.. image:: pics/influxDB/v2Setup.png
-    :scale: 48 %
-    :alt: **Version 2 Setup**
 
 **post interval**
     Number of seconds that each data point will represent. 
@@ -180,11 +162,6 @@ tag-set
     edit an existing tag by clicking on it's associated edit button,
     or add a new one with the add button. add tag-set
 
-.. image:: pics/influxDB/addTagSet.png
-    :scale: 60 %
-    :align: center
-    :alt: **Influx tag-set**
-
 **field-key** 
     Each measurement contains a field key and field value. 
     The field value is always the value specified in the "calculator" function. 
@@ -256,11 +233,6 @@ Evaluation proceeds left to right in a string.
 
 So as an example, when generating a measurement configured as:
 
-.. image:: pics/influxDB/addInfluxSolar.png
-    :scale: 60 %
-    :align: center
-    :alt: **Influx Solar Output**
-
 with a device name of IotaHome and the current value of the input 
 solar of 2944.6, 
 the following different measurements could be generated:
@@ -274,19 +246,3 @@ $device         $name       $units      IotaHome,tag1=solar kWh=2944.6 152381019
 $name.$units                value       solar.kWh value=2944.6 1523810195
 power           $device.01  $name       power,tag1=IotaHome.01 solar=2944.6 1523810195
 ==============  ==========  ==========  ===================================================
-
-.. |add| image:: pics/addButton.png
-    :scale: 70 %
-    :alt: **add button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 50 %
-    :alt: **Save**
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |uploadersButton| image:: pics/uploadersButton.png
-    :scale: 60 %
-    :alt: **Web Server**

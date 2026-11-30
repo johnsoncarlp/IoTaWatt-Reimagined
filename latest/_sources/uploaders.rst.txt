@@ -33,23 +33,13 @@ so it's not necessary to sacrifice uploading to an influxDB
 database in order to participate in the PVoutput project.
 
 To initiate configuration of any web server uploader, hover over
-|Setup| and select |DataUploaders|.
-
-.. image:: pics/uploaders/uploaderMenu.png
-    :scale: 60 %
-    :align: center
-    :alt: **Setup Menu**
+Setup and select Data uploaders.
 
 click the **Web Service:** dropdown and select a server you would 
 like to use from the dropdown list. Each service is designated as 
 
     *   (add) - New service specification
     *   (edit) - modify existing service configuration (including delete)
-
-.. image:: pics/selectWebServer.png
-    :scale: 60 %
-    :align: center
-    :alt: **Select Web Server Menu**
 
 When you select a server, the configuration menu for that particular server
 will appear. For details of configuring each unique server type, click on
@@ -75,13 +65,6 @@ Both solar generation and energy consumption data can be
 combined to provide a live 'Net' view of energy being  
 generated and consumed.
 
-.. figure:: pics/PVoutput/PVoutputDisplay.png
-    :scale: 50 %
-    :align: center
-    :alt: **PVoutput Display**
-
-    PVoutput Graphic Display
-
 `influxDB <influxDB.html>`_
 ---------------------------
 
@@ -92,13 +75,6 @@ Raspberry Pi, a home server, or a commercial web host site.
 There are several excellent visualization packages that can be used 
 to visualize and report the data.
 
-.. figure:: pics/influxDBGrafana.png
-    :scale: 30 %
-    :align: center
-    :alt: influxDB/Grafana
-
-    grafana dashboard with influxDB
-
 `Emoncms <Emoncms.html>`_
 -------------------------
 
@@ -106,21 +82,6 @@ Emoncms is another open-source time series database that was specifically
 designed to handle energy monitoring data with robust set of
 visualization tools.
 
-.. figure:: pics/quellaDash.png
-    :scale: 30 %
-    :align: center
-    :alt: **An Emoncms Dashboard**
-
-    An Emoncms Dashboard
-
 Like influxDB, it can be local hosted on almost any machine, including 
 Raspberry Pi, but also is available as a  relatively inexpensive
 pay-as-you-go cloud service at emoncms.org.
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |DataUploaders| image:: pics/uploaders/uploadersButton.png
-    :scale: 60 %
-    :alt: **Web Server**

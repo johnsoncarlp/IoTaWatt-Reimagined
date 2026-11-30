@@ -14,11 +14,6 @@ up to six additional data items with the ability to generate
 real-time alerts based on simple rules. IoTaWatt supports 
 uploading in both the basic free mode and the extended donator mode.
 
-.. image:: pics/PVoutput/PVoutputDisplay.png
-    :scale: 60 %
-    :align: center
-    :alt: Sample PVoutput Display
-
 But you don't need to have solar generation to use the service. 
 You can use it to upload consumption and voltage, 
 as well as six more data sets in donator mode. 
@@ -69,33 +64,18 @@ Configure IoTaWatt
 
 It's time to configure IoTaWatt to upload to the new account. 
 From within the IoTaWatt configuration app, 
-click |setup| and then |uploaders| from the dropdown menu.
+click Setup and then Data uploaders from the dropdown menu.
 
 Select PVoutput.
 
-.. image:: pics/PVoutput/selectPVoutput.png
-    :scale: 60 %
-    :align: center
-    :alt: PVoutput Add Service
-
 Complete PVoutput setup.
-
-.. image:: pics/PVoutput/PVoutputAdd.png
-    :scale: 60 %
-    :align: center
-    :alt: PVoutput Add Service
 
 Copy and paste the API Key and System Id from the PVoutput system page. 
 For now, set *upload history from* to a recent date like yesterday. 
 Do not check the *Reload History* box.
 
 All that's left is to specify the data to upload. 
-Under **Status Outputs**, click |add|.
-
-.. image:: pics/PVoutput/PVoutputAddStatus.png
-    :scale: 60 %
-    :align: center
-    :alt: PVoutput Add Status
+Under **Status Outputs**, click Add.
 
 As you can see, it's the standard calculator/script interface. 
 The illustration shows the dropdown menu associated with the name. 
@@ -137,7 +117,7 @@ consumption or both.
     to then as extended_1 through extended_6, 
     other places they are called v7 through v12. They are the same.
 
-When all of the outputs are specified, click |save|. 
+When all of the outputs are specified, click Save. 
 The PVoutput service will start and uploading will begin. 
 You can monitor the progress in the PVoutput tab of the Status display.
 
@@ -149,7 +129,7 @@ and maximum transaction rates. Once you are confident that your
 configuration is correct and uploading what you want, 
 you can upload whatever historical data may be in your data logs. 
 To do this, select the date that you want to begin from, 
-and click the *Reload History* box. When you press |save|, the reload will begin.
+and click the *Reload History* box. When you press Save, the reload will begin.
 
 If necessary, the starting date will be adjusted to coincide 
 with the contents of the data log. Up to 14 days of history can be
@@ -161,19 +141,3 @@ The message log will indicate these pauses and when to expect resumption.
 
 When the reload is complete, you must reset the reload 
 history checkbox manually, or the data will reload after every restart.
-
-.. |add| image:: pics/addButton.png
-    :scale: 70 %
-    :alt: **add button**
-
-.. |save| image:: pics/SaveButton.png
-    :scale: 50 %
-    :alt: **Save**
-
-.. |Setup| image:: pics/SetupButton.png
-    :scale: 60 %
-    :alt: **Setup button**
-
-.. |uploaders| image:: pics/uploadersButton.png
-    :scale: 60 %
-    :alt: **Web Server**
