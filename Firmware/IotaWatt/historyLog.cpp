@@ -32,7 +32,6 @@ void logtoHistory(IotaLogRecord* logRecord){
 uint32_t historyLog(struct serviceBlock* _serviceBlock){
   enum states {initialize, logFill, logData};
   static states state = initialize;
-  static uint32_t lastExitTime = 0;
   static uint32_t fillTarget = 0;                                         
   static IotaLogRecord* logRecord = nullptr;
   trace(T_history,0);  
@@ -46,7 +45,6 @@ uint32_t historyLog(struct serviceBlock* _serviceBlock){
 
       if( ! Current_log.isOpen() || (Current_log.lastKey() - Current_log.firstKey()) < History_log.interval()){
         return UTCtime() + 5;
-         //History_log.interval();
       }
 
       log("historyLog: service started."); 

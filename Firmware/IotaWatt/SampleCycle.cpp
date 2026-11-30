@@ -259,7 +259,6 @@ int sampleCycle(IotaInputChannel *Vchannel, IotaInputChannel *Ichannel, int cycl
     // Reject the cycle if the difference is more than 8.
 
   if(abs(samples - (midCrossSamples * 2)) > 8){
-      // Serial.printf_P(PSTR("Sample imbalance %d %d\r\n"), midCrossSamples, samples - midCrossSamples);
       return 1;
   }
 

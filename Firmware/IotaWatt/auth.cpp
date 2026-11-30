@@ -168,7 +168,6 @@ String extractParam(String& authReq, const String& param, const char delimit){
     _end = authReq.length();
   }  
   String result = authReq.substring(_begin, _end);
-  //if(authDebug) Serial.printf_P(PSTR("Auth: %s:%s\n"),param.c_str(), result.c_str());
   return result;
 }
 

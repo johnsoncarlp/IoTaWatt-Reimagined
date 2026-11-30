@@ -190,8 +190,6 @@ void IotaLog::searchKey(IotaLogRecord* callerRecord, const uint32_t key, const u
   	int32_t floorSerial = max(lowSerial, highSerial - (int32_t)((highKey - key) / _interval));
 	int32_t ceilingSerial = min(highSerial, lowSerial + (int32_t)((key - lowKey) / _interval));
 
-	//Serial.printf("low %d(%d), high %d(%d), floor %d, Ceiling %d\r\n", lowKey, lowSerial, highKey, highSerial,floorSerial, ceilingSerial); 
-
   	if(ceilingSerial < highSerial || floorSerial == ceilingSerial){
 		readSerial(callerRecord, ceilingSerial);
 		

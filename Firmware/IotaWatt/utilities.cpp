@@ -151,7 +151,6 @@ String base64encode(const uint8_t* in, size_t len){
   trace(T_base64,3,len);
   base64encode(&work);
   trace(T_base64,4);
-  //Serial.printf("base64 %s %d\n",work.peekString().c_str(), ESP.getFreeHeap());
   String result = work.readString(work.available());
   return result;
 }

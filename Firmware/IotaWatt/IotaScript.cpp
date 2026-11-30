@@ -324,7 +324,6 @@ double  Script::run(IotaLogRecord* oldRec, IotaLogRecord* newRec, units Units){
   if(oldRec){
     elapsedHours = newRec->logHours - oldRec->logHours;
   }
-  //Serial.printf("run Script %s, units %s\n", this->_name, unitstr[Units]);
   uint8_t *tokens = _tokens;
   double result;
 

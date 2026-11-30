@@ -331,7 +331,6 @@ void handleFileUpload(){
     if(!upload.filename.startsWith("/")){
       upload.filename = "/" + upload.filename;
     }
-    //DBG_OUTPUT_PORT.println(upload.filename);
     if(upload.filename.equals(F(IOTA_CONFIG_PATH)) ||
        upload.filename.startsWith(F(IOTA_SYSTEM_DIR))){
       returnFail("Protected", 403);
@@ -410,14 +409,10 @@ void handleSpiffsUpload(){
     if( ! authenticate(authAdmin)) return;
     uploadAccepted = true;                // B106: handleUploadDone() answers
     upload.filename.toLowerCase();
-    //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: START, filename: %s\r\n"), upload.filename.c_str());
     spiffsWrite(upload.filename.substring(11).c_str(), "", 0);        // Create a null file
 
   } else if(upload.status == UPLOAD_FILE_WRITE){
       spiffsWrite(upload.filename.substring(11).c_str(), upload.buf, upload.currentSize, true);   // append to the file (true)
-
-  } else if(upload.status == UPLOAD_FILE_END){
-      //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: END, Size: %d\r\n"), upload.totalSize);
   }
 }
 
@@ -779,7 +774,6 @@ void handleStatus(){
         wifi[F("SSID")] = WiFi.SSID();
         String ip = WiFi.localIP().toString();
         wifi[F("IP")] = ip;
-        //Serial.printf("SSID: %s, IP: %s\r\n", WiFi.SSID().c_str(), ip.c_str());
         wifi[F("channel")] = WiFi.channel();
         wifi[F("RSSI")] = WiFi.RSSI();
         wifi[F("mac")] = WiFi.macAddress();
@@ -1014,7 +1008,6 @@ void handleQuery(){
   } else {
     trace(T_WEB,52);
     server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-    //server.sendHeader(String("Connection"), String("keep-alive"));
     if(server.hasArg(F("download"))){
       trace(T_WEB,53);
       server.send(200,"application/octet-stream","");
@@ -1046,7 +1039,6 @@ void handleQuery(){
       yield();
     }
     trace(T_WEB,56);
-    //server.sendContent((char*)buf, 0);
     if( ! clientGone && query->timedOut()){
       log("query: time limit reached, transfer aborted (incomplete JSON array).");
       server.client().stop();                 // no final chunk: the client sees an error, not partial data
