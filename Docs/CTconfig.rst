@@ -229,6 +229,6 @@ section `Three Phase Power <threePhase.html>`_ for more information.
     :scale: 60 %
     :alt: **Save**
 
-.. |Status| image:: pics/StatusButton.png
+.. |Status| image:: pics/status/StatusButton.png
     :scale: 60 %
     :alt: **Status button**

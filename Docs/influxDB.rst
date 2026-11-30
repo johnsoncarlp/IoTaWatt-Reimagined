@@ -64,11 +64,11 @@ Choose the appropriate version of influxDB...
 Depending on the version that you selected, you will get one of two
 similar setup menus.
 
-.. image:: pics/influxdb/v1Setup.png
+.. image:: pics/influxDB/v1Setup.png
     :scale: 48 %
     :alt: **Version 1 Setup**
 
-.. image:: pics/influxdb/v2Setup.png
+.. image:: pics/influxDB/v2Setup.png
     :scale: 48 %
     :alt: **Version 2 Setup**
 
@@ -104,7 +104,7 @@ similar setup menus.
     The url may contain a domain name or an IP address. 
     The *:port number* is optional and defaults to the influxDB port 8086 for version 1.
 
-    .. _HTTPSproxy HTTPSproxy.rst
+    .. _HTTPSproxy: HTTPSproxy.html
     
 **upload history from**
     Specify the starting date that IoTaWatt will use to upload history 
@@ -197,7 +197,7 @@ measurements
 ------------
 
 **measurements** 
-    The set of *measurement*s that will be sent at each interval. 
+    The set of *measurement*\ s that will be sent at each interval. 
     The editor uses the "calculator" interface to
     create scripts to generate data using the various IoTaWatt inputs. 
     Each entry will generate a measurement using the influx line protocol::

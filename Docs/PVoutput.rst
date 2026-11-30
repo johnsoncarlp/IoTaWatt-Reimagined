@@ -117,11 +117,15 @@ consumption or both.
 
     *   If the inverter feeds in before the mains breaker,
         then consumption is simply the value of your mains::
+
             (main_1 + main_2)
+
     *   If the inverter feeds in after the mains breaker,
         i.e. into a breaker inside your panel,
         then your consumption is the sum of the mains and the solar::
+
             (main_1 + main_2 + solar) max 0
+
 
 **voltage**
     PVoutput will record and plot your voltage.

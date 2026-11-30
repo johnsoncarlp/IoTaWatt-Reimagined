@@ -1,6 +1,10 @@
-======================
-IoTaWatt documentation
-======================
+==================================
+IoTaWatt Reimagined documentation
+==================================
+
+Documentation for IoTaWatt Reimagined, a fork of the IoTaWatt firmware by Bob Lemaire. Most pages are his
+original documentation, updated where this firmware works differently. The version is shown at the top
+of the menu; the device's Help menu opens the documentation of the firmware it runs.
 
 ..  toctree::
     :maxdepth: 2
