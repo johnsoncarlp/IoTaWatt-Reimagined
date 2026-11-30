@@ -531,6 +531,42 @@ static void test_status_json(void){
   delete u;
 }
 
+// B136: a server that keeps failing sets the status message on every attempt. influxDB v1 (query
+// failed) and Emoncms (a reply that isn't "ok") replaced it without freeing the old one: one leak per try.
+// After two warm-up failures, four more must not grow the heap.
+static long allocsAfterFailures(serviceBlock* sb, int status, const char* body, int failures){
+  for(int i = 0; i < failures; i++){
+    hostHttpReplies.push_back({status, body});
+    runUntil(sb, 1);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, hostHttpLog.size(), "the uploader stopped retrying");
+    for(int k = 0; k < 20; k++) sb->service(sb);               // it takes the reply in and sets the message
+    hostHttpLog.clear(); hostLog.clear(); hostUTC += 60;       // the recorder's copies are the harness's memory
+  }
+  return liveAllocs.load();
+}
+static void test_failing_server_does_not_leak(void){
+  hostHttpLog.reserve(16); hostLog.reserve(256);
+  influxDB_uploader* u = new influxDB_uploader;
+  TEST_ASSERT_TRUE(u->config(influxV1Config().c_str()));
+  serviceBlock* sb = hostServices.back();
+  long before = allocsAfterFailures(sb, 500, "down", 2);
+  TEST_ASSERT_EQUAL_INT32_MESSAGE(0, (int32_t)(allocsAfterFailures(sb, 500, "down", 4) - before), "influxDB v1: a failed query leaked");
+  delete u;
+
+  Emoncms_uploader* e = new Emoncms_uploader;
+  TEST_ASSERT_TRUE(e->config(emoncmsConfig("").c_str()));
+  sb = hostServices.back();
+  char r[120]; snprintf(r, sizeof r, "{\"1\":{\"time\":%u,\"value\":100}}", T0 + 3600);
+  hostHttpReplies.push_back({200, r});                          // the query succeeds: then every write is refused
+  runUntil(sb, 1);
+  hostHttpLog.clear();
+  before = allocsAfterFailures(sb, 200, "<html>wrong server</html>", 2);
+  TEST_ASSERT_EQUAL_INT32_MESSAGE(0, (int32_t)(allocsAfterFailures(sb, 200, "<html>wrong server</html>", 4) - before), "Emoncms: an invalid reply leaked");
+  delete e;
+  for(auto* b : hostServices) delete b;
+  hostServices.clear(); hostLog.clear();
+}
+
 // B47: an uploader that ends deletes itself through Uploader*; everything it allocated must be freed.
 static void uploaderLifecycle(int kind){
   Uploader* u = kind == 0 ? (Uploader*)new influxDB_uploader : kind == 1 ? (Uploader*)new influxDB2_uploader : (Uploader*)new Emoncms_uploader;
@@ -720,6 +756,7 @@ int main(int, char**){
   RUN_TEST(test_failed_config_remembers_nothing);
   RUN_TEST(test_no_wifi_no_requests);
   RUN_TEST(test_status_json);
+  RUN_TEST(test_failing_server_does_not_leak);
   RUN_TEST(test_end_frees_everything);
   RUN_TEST(test_reconfig_without_outputs_then_end);
   RUN_TEST(test_emoncms_reconfig_no_leak);
