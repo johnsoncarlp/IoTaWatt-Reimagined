@@ -5,93 +5,58 @@ File Manager and Editor
 IoTaWatt file systems
 ---------------------
 
-IoTaWatt has two file systems. 
-The primary file system is maintained on the internal SDcard 
-and is formatted as FAT32. Typical SDcard size is 8Gb. 
-All of the web server files as well as the 
-data and message logs are maintained on the SDcard.
+IoTaWatt has two file systems.
+The primary file system is on the SD card, formatted as FAT32. It holds the configuration, the data and
+message logs, and any files you put there.
 
-The ESP8266 also has an onboard file system called the 
-SPI Flash File System or SPIFFS that is much smaller at 1Mb. 
-IoTaWatt uses that area for limited device specific information. 
-This file system uses a flat directory structure, however 
-IoTaWatt presents it as hierarchical through the file manager.
+The ESP8266 also has a small onboard file system (SPIFFS), which IoTaWatt uses for a few device-specific
+files. Its names are flat, but the file manager shows it as folders under ``/esp_spiffs``.
 
-File Manager
+The web pages themselves are built into the firmware, so you don't need to keep them on the SD card
+(see `Device Configuration <devConfig.html>`_ for serving them from the SD card instead).
+
+File manager
 ------------
 
-The integrated web server can be used to access and manage 
-the files on both the SDcard and in the SPIFFS file system. 
-The web server is based on the generic ESPWebserver developed 
-by the folks at the ESP8266/Arduino project. 
-The file manager application is the unmodified application 
-that they distribute. The major functions are:
+Open it from ``Tools → Files``. It needs the admin login.
 
-*   Display file system
-*   Delete files
-*   Upload files to the IoTaWatt
-*   Download files from the IoTaWatt
-*   Edit files
+The left side is the folder tree, with each file's size. Click a folder to open it; the folder you
+opened last is the *current folder*, shown in bold and named in the toolbar. Click a text file to open
+it in the editor, or an image to preview it. Right-click a file or folder for more:
 
-The File Manager is accessed from the dropdown buttons in the 
-Tools main menu.
+* **Files:** ``Edit`` (or ``View the end`` for a large file), ``Preview`` (images), ``Download``,
+  ``Delete``.
+* **Folders:** ``Expand`` / ``Collapse``, ``Refresh``, ``Upload here``, ``Delete`` (with everything in
+  it).
 
-.. image:: pics/fileManager.png
-    :scale: 60 %
-    :align: center
-    :alt: File Manager
+Every delete asks for confirmation first.
 
-The left column is the file list. 
-Directories can be expanded by clicking the + sign 
-as in the typical paradigm. Action can be taken on individual 
-files by right clicking and selecting from the options:
+Uploading and creating files
+----------------------------
 
-*   Edit
-*   Download
-*   Delete - Proceed cautiously. 
-    There is no confirmation popup. Delete is delete now!
+``Upload`` puts a file from your computer into the current folder under its own name, which the path
+box shows and lets you change. You can also drop a file on the toolbar or on a folder. An existing file
+is replaced only after you confirm. ``New file`` and ``New folder`` create them in the current folder.
 
-Downloading Files
------------------
-
-To download a file, right-click it in the file manager as above
-and select the Download option. Exactly how it is handled and
-where the file is downloaded is a function of your operating
-system and browser, but it will follow the normal protocol.
-
-Uploading Files
+Protected files
 ---------------
 
-Files can be uploaded to the IoTaWatt by clicking the 
-Browse button at the top and selecting a file in the manner 
-provided by your browser. Once selected, click Upload to transfer 
-the file to the IoTaWatt file system. You can edit the 
-pathname before uploading. 
-Additional buttons are provided to create a new directory or file.
+Some files can't be changed from here, so a slip can't break the device:
 
-SPIFFS
+* ``config.txt`` (the configuration) is changed under Setup, or restored with
+  `Backup and restore <backupRestore.html>`_.
+* The IoTaWatt's own files in ``/iotawatt/`` (the data logs, the message log, the passwords) can't be
+  replaced, and the ``/iotawatt`` folder can't be deleted.
+
+Editor
 ------
 
-The SPIFFS is presented as the directory esp_spiffs. 
-Expanding that directory will reveal the contents of 
-the SPIFFS with a pseudo hierarchical directory structure. 
-Files can be accessed in the same way as on the SDcard.
+The editor is built in and works without an internet connection. It has line numbers and colours for
+JSON, HTML, JavaScript and CSS. ``Save`` (or Ctrl+S) writes the file; ``Discard changes`` reloads it as
+saved. Before a ``.json`` file or ``config.txt`` is saved, it is checked to be valid JSON, and the
+problem is shown with its line number if not. Leaving the page with unsaved changes asks first.
 
-ACE Editor
-----------
+Text files larger than 10 KB (the message log, for example) open read-only, showing their last 10 KB:
+saving only that part would replace the whole file. Download them to see all of it.
 
-One of the most powerful features of this app is the editor. 
-It's a version of the open `Ace Editor <https://ace.c9.io/>`__ 
-and is very fast and capable. 
-It's not particularly useful on mobile devices, 
-but does very well on a keyboard equipped browser. 
-You will need to learn the keyboard shortcuts, 
-but even with just a few of the usual suspects, you can be very 
-productive (ctrl-S save, ctrl-Z undo, ctrl-F find, etc.)
-
-The IoTaWatt configuration app was developed exclusively 
-using this editor and an IoTaWatt. 
-In fact, that's the file that appears in the editor 
-window when you start the file manager app.
-
-
+For heavier editing, download the file, edit it in your own editor and upload it back.
