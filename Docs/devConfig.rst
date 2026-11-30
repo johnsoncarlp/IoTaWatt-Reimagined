@@ -33,41 +33,53 @@ that you will use to access the device from your browser, and the new
 ``Device name`` will be the password that you must use to 
 connect to the AP if configuring for a different WiFi network.
 
-TimeZone
---------
+Time zone
+---------
 
-Set your local Time Zone relative to UTC time. 
-All of the measurements are time stamped using UTC, 
-but `log messages <messageLog.html>`_ and various reporting apps 
-will use this offset to show the data in local time.
+Pick your time zone from the list; its daylight saving rules come with it. The list marks the zone
+your browser is in ("this browser's"), and the page shows the local time the setting gives,
+so you can check it before you save. The default is UTC.
 
-If your time zone is subject to "Daylight Saving Time", 
-check the ``Allow Daylight Time`` box.
-IoTaWatt has DST rules for most of North America, Europe, Australia and New Zealand.
+If your zone isn't in the list, choose ``Other: enter the UTC offset``, enter the offset in hours
+(-12 to 13, half hours allowed) and check ``Allow Daylight Time`` if your zone uses one of the
+daylight saving rules IoTaWatt knows (most of North America, Europe, Australia and New Zealand).
 
-Auto-update Class
------------------ 
+All measurements are stored in UTC. The time zone only changes how times are shown:
+`log messages <messageLog.html>`_, Graph+, and queries asking for local time.
 
-Auto-update Class tells IotaWatt if you want to receive 
-automatic updates of the firmware and what type of updates 
-you are interested in. The choices are:
+Time servers
+------------
 
-    :NONE:
-        Do not Auto-update this device.
-    :MAJOR:
-        Only update major releases of the software.
-    :MINOR:
-        Update with minor releases. More frequent 
-        but somewhat tested firmware. This is recommended.
-    :BETA:
-        Latest production firmware.
-    :ALPHA:
-        Recently released firmware with the latest features - 
-        and the latest bugs.
+IoTaWatt sets its clock from time servers (NTP). ``Time server(s)`` takes up to three server names or
+IP addresses, separated by commas. Left blank ("automatic"), it uses the time servers your network's
+DHCP server announces, or else ``time1.google.com`` to ``time4.google.com``. If a server doesn't
+answer, the next one is tried.
 
-IotaWatt checks the IotaWatt.com site for new software regularly.
-The update process takes less than a minute.
-New firmware is authenticated with a digital signature from IotaWatt and installed automatically.
+``Time sync interval`` is how often the clock is checked, in minutes (5 to 1440; blank: every 60).
+Between checks the IoTaWatt keeps time with its own clock chip.
+
+Wi-Fi access points
+-------------------
+
+``Move to the strongest Wi-Fi access point`` (on by default): where your network has several access
+points with the same name, the IoTaWatt moves to one that is clearly stronger when its signal is weak.
+It checks every few minutes and moves at most once every 10 minutes. To change networks, see
+`Connecting to WiFi <connectWiFi.html>`_.
+
+Web interface from the SD card
+------------------------------
+
+The web pages are built into the firmware, so they always match it. ``Use web UI files from SD card``
+(off by default) serves the pages from the SD card instead, for custom or test versions. If a page
+from the SD card doesn't work, open ``http://iotawatt.local/?ui=embedded`` (or the device's address)
+to get the built-in pages back and turn the setting off.
+
+Firmware updates
+----------------
+
+IoTaWatt Reimagined never installs official IoTaWatt releases by itself: automatic updates are off,
+and the ``update`` setting of older configurations is ignored. Install new firmware over USB as
+described in the README.
 
 Save
 ~~~~
