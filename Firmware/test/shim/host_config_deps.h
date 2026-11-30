@@ -21,6 +21,7 @@ inline char*     updateClass = nullptr;
 inline int32_t   localTimeDiff = 0;
 inline tzRule*   timezoneRule = nullptr;
 inline char*     deviceName = nullptr;
+inline uint8_t*  adminH1 = nullptr;            // set: passwords are in use (B144)
 inline char*     ntpServers = nullptr;
 inline uint32_t  timeSynchInterval = 3600;
 inline bool      webuiFromSD = false;

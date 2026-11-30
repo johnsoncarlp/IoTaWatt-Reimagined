@@ -316,6 +316,22 @@ static void test_tables_hostile(void){
 // settings (name, calibration, active). They are reset now.
 // B13: the input count is the board's MAXINPUTS; the config's "channels" (7, "15", 99 or none) doesn't
 // change it, and a later config saying something else doesn't restart the device.
+// B144: with passwords set, a configuration with another device name (a restored backup) keeps the
+// current name: it is the Digest realm the password hashes were made with, so a new one locked both
+// logins out. Without passwords the name changes as before.
+static void test_name_kept_while_passwords_set(void){
+  static uint8_t hash[16];
+  putFile("/config.txt", FULL);                                // "name":"house"
+  adminH1 = hash;
+  TEST_ASSERT_TRUE(setConfig("config.txt"));
+  adminH1 = nullptr;
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("IotaWatt", deviceName, "the device was renamed with passwords set");
+  bool said = false; for(auto& l : hostLog) said |= l.find("name stays IotaWatt") != std::string::npos;
+  TEST_ASSERT_TRUE(said);
+  TEST_ASSERT_TRUE(setConfig("config.txt"));                   // no passwords: renamed as before
+  TEST_ASSERT_EQUAL_STRING("house", deviceName);
+}
+
 static void test_channels_is_the_board_count(void){
   for(const char* ch : {"\"channels\":7,", "\"channels\":\"15\",", "\"channels\":99,", ""}){
     for(auto& u : hostUploaders) delete u.second;
@@ -433,6 +449,7 @@ int main(int, char**){
   RUN_TEST(test_minimal_and_wrong_types);
   RUN_TEST(test_tables_array_longer_than_100_chars);
   RUN_TEST(test_tables_hostile);
+  RUN_TEST(test_name_kept_while_passwords_set);
   RUN_TEST(test_channels_is_the_board_count);
   RUN_TEST(test_shorter_inputs_reset_the_rest);
   RUN_TEST(test_reload_does_not_leak);

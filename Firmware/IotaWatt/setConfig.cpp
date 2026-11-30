@@ -301,8 +301,17 @@ bool configDevice(const char* JsonStr){
     log("device: Json parse failed");
   }
   if( ! device[F("name")].isNull()){
-    delete[] deviceName;
-    deviceName = charstar(jStr(device[F("name")]));
+    String name = jStr(device[F("name")]);
+        // B144: the name is the Digest realm, and the stored password hashes were made with it. A new name
+        // with passwords set (a restored backup, a hand edit) would lock both logins out until the SD card
+        // is edited, so it is kept; Setup already refuses the change while passwords are set.
+    if(adminH1 && deviceName && ! name.equals(deviceName)){
+      log("device: name stays %s: passwords are set (the name is part of the login). Remove them to rename.", deviceName);
+    }
+    else {
+      delete[] deviceName;
+      deviceName = charstar(name.c_str());
+    }
   }
 
         // Time sync interval ("ntpinterval", seconds): default 3600, kept within 300 .. 86400.
