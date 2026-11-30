@@ -63,7 +63,6 @@ uint32_t timeSync(struct serviceBlock* _serviceBlock) {
   static uint32_t lastNTPupdate = 0;
   static bool started = false;
   static uint32_t prevDiff = 0;
-  static IPAddress prevIP;
   static uint8_t  serverIndex = 0;     
   static uint8_t  lastSource = 0;
   static uint8_t  fromSource = ntpConfigured;   // ntpFallback(): sources tried from this one on
@@ -203,7 +202,6 @@ uint32_t timeSync(struct serviceBlock* _serviceBlock) {
   if(presDiff != prevDiff){
     trace(T_timeSync, 91);
     prevDiff = presDiff; 
-    prevIP = timeServerIP;
     return UTCtime() + (RTCrunning ? 60 : 1);
   }
   prevDiff = 0;
