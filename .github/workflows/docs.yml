@@ -1,0 +1,90 @@
+name: docs
+
+# Builds Docs/ with Sphinx and publishes it on GitHub Pages, one folder per version:
+#   push to reimagined     -> <site>/latest/
+#   tag v3.0.0-rc3 etc.    -> <site>/v3.0.0-rc3/  (kept: each release's docs stay as they were)
+# The device's Help menu opens <site>/<the tag of its version>/; a version without docs (a local build,
+# or one not published yet) lands on 404.html, which sends it to the same page under latest/.
+# Published with git to the gh-pages branch: no third-party action.
+
+on:
+  push:
+    branches: [reimagined]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions by commit (a tag can be moved); the tag is in the comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7
+        with:
+          python-version: "3.12"
+      - name: Install Sphinx (exact versions)
+        run: pip install -r Docs/requirements.txt
+      - name: Build (warnings are errors)
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            VERSION="$GITHUB_REF_NAME"                       # v3.0.0-rc3
+            # Also the firmware version it builds (03_00_r3): the device's Help menu links by that name.
+            VERSDIR=$(python3 -c "import re,sys; m=re.match(r'^v(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?$', sys.argv[1]); print(('%02d_%02d_' % (int(m[1]), int(m[2]))) + (('r'+m[4]) if m[4] else '%02d' % int(m[3])) if m else '')" "$GITHUB_REF_NAME")
+          else
+            VERSION=latest
+            VERSDIR=""
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSDIR=$VERSDIR" >> "$GITHUB_ENV"
+          DOCS_VERSION="$VERSION" sphinx-build -W --keep-going -b html Docs "$RUNNER_TEMP/site"
+      - name: Publish to gh-pages
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          PAGES="$RUNNER_TEMP/pages"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git clone --quiet --branch gh-pages --depth 1 "https://x-access-token:${{ github.token }}@github.com/$REPO.git" "$PAGES"
+          else
+            git init --quiet -b gh-pages "$PAGES"
+            git -C "$PAGES" remote add origin "https://x-access-token:${{ github.token }}@github.com/$REPO.git"
+          fi
+          rm -rf "$PAGES/$VERSION"
+          cp -r "$RUNNER_TEMP/site" "$PAGES/$VERSION"
+          if [ -n "$VERSDIR" ]; then
+            rm -rf "$PAGES/$VERSDIR"
+            cp -r "$RUNNER_TEMP/site" "$PAGES/$VERSDIR"     # the firmware-version name the device links by
+          fi
+          touch "$PAGES/.nojekyll"
+          BASE="/${REPO#*/}"
+          cat > "$PAGES/index.html" <<EOF
+          <!doctype html><meta charset="utf-8"><title>IoTaWatt Reimagined documentation</title>
+          <meta http-equiv="refresh" content="0; url=latest/"><a href="latest/">IoTaWatt Reimagined documentation</a>
+          EOF
+          cat > "$PAGES/404.html" <<EOF
+          <!doctype html><meta charset="utf-8"><title>Not found</title>
+          <script>
+            // /<repo>/<version>/<page>: a version without its own docs gets the same page under latest/.
+            var base = "$BASE/", p = location.pathname;
+            if (p.indexOf(base) == 0) {
+              var rest = p.slice(base.length), slash = rest.indexOf("/");
+              var version = slash < 0 ? rest : rest.slice(0, slash), page = slash < 0 ? "" : rest.slice(slash + 1);
+              if (version && version != "latest") location.replace(base + "latest/" + page);
+            }
+          </script>
+          <p>Page not found. <a href="$BASE/latest/">IoTaWatt Reimagined documentation</a></p>
+          EOF
+          ls -d "$PAGES"/*/ | xargs -n1 basename | sort -V | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))" > "$PAGES/versions.json"
+          git -C "$PAGES" add -A
+          if git -C "$PAGES" diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -C "$PAGES" commit --quiet -m "Docs $VERSION from ${GITHUB_SHA::7}"
+          git -C "$PAGES" push --quiet origin gh-pages
