@@ -385,6 +385,33 @@ void handleFileUpload(){
       if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
         File newConfig = SD.open(upload.filename.c_str());
         if(newConfig){
+              // B145: a configuration naming another device can't be adopted while passwords are set: the
+              // name is the Digest realm, so configDevice() keeps the current one. Keeping it in RAM only
+              // would leave the other name on the SD card (shown on the Setup page, and "name stays" at
+              // every boot), so the upload is refused and the staged file removed: nothing changes.
+
+          bool nameKept = false;
+          if(adminH1 && deviceName){
+            String summary = JsonSummary(newConfig, 1);
+            JsonDocument topDoc; deserializeJson(topDoc, summary);
+            JsonArray deviceLoc = topDoc[F("device")].as<JsonArray>();   // the locator setConfig uses
+            char* deviceText = deviceLoc.isNull() ? nullptr : JsonDetail(newConfig, deviceLoc);   // whole section
+            JsonDocument nameDoc;
+            deserializeJson(nameDoc, deviceText ? deviceText : "{}");
+            String name = jStr(nameDoc[F("name")]);
+            delete[] deviceText;
+            nameKept = name.length() && ! name.equals(deviceName);
+            if(nameKept){
+              log("Restore refused: the configuration names %s; this device is %s and has passwords set (the name is part of the login). Remove them to rename.", name.c_str(), deviceName);
+            }
+          }
+          if(nameKept){
+            newConfig.close();
+            SD.remove(upload.filename.c_str());
+            uploadAccepted = false;                  // handleUploadDone() sends nothing more
+            server.send(409, txtPlain_P, F("This configuration is for another device (a different name). With passwords set, the name can't change: remove the passwords to restore it."));
+            return;
+          }
           hashFile(configSHA256, newConfig);
           newConfig.close();
           server.sendHeader("X-configSHA256", base64encode(configSHA256, 32));

@@ -7,6 +7,7 @@
 #include "IotaScript.cpp"
 #include "timeRules.cpp"
 #include "utilities.cpp"
+#include "jsonSplit.cpp"                       // JsonSummary: the config+1 upload reads the device name
 #include "xurl.cpp"
 #include "splitstr.cpp"
 #include "iotaInputChannel.cpp"
@@ -676,6 +677,34 @@ static void test_config_upload_needs_the_hash(void){
   TEST_ASSERT_EQUAL_STRING("{\"new\":1}", sdText("/config+1.txt").c_str());
 }
 
+// B145: with passwords set, a configuration naming another device is refused at the upload, not kept
+// half-applied: the name is the Digest realm, so it can't change, and leaving the other name on the SD
+// card would show it on the Setup page and log "name stays" at every boot.
+static void test_config_upload_from_another_device(void){
+  SD.reset(); hostAuthResult = hostAdminResult = true;
+  getNewConfig = false;
+  String mine = "{\"device\":{\"name\":\"IotaWatt\"},\"inputs\":[{\"channel\":0}]}";
+  String theirs = "{\"device\":{\"name\":\"Other\"},\"inputs\":[{\"channel\":0}]}";
+  deviceName = charstar("IotaWatt");                                       // the stand-in's is a literal
+  uint8_t hash[16] = {0}; adminH1 = hash;                                  // passwords are set
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  server.reqHeaders["X-configSHA256"] = std::string(base64encode(configSHA256, 32).c_str());
+  upload("/config+1.txt", theirs.c_str());
+  TEST_ASSERT_EQUAL_INT_MESSAGE(409, server.responses.back().code, "another device's configuration was accepted");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "the answer was sent twice");
+  TEST_ASSERT_FALSE_MESSAGE(getNewConfig, "the refused configuration would be installed");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/config+1.txt"), "the refused configuration was left on the card");
+  bool said = false; for(auto& l : hostLog) said |= l.find("Restore refused") != std::string::npos;
+  TEST_ASSERT_TRUE_MESSAGE(said, "nothing was logged");
+
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  server.reqHeaders["X-configSHA256"] = std::string(base64encode(configSHA256, 32).c_str());
+  upload("/config+1.txt", mine.c_str());                                   // this device's own name: accepted
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_TRUE(getNewConfig);
+  adminH1 = nullptr;
+}
+
 static void test_upload_answers(void){
   SD.reset(); hostAuthResult = hostAdminResult = true;
   auto k = SD.create("/keep.txt"); k->writeAt(0, (const uint8_t*)"old", 3); k->size = 3;
@@ -773,6 +802,7 @@ int main(int, char**){
   RUN_TEST(test_spiffs_delete_answer);
   RUN_TEST(test_graph_lists_survive_bad_files);
   RUN_TEST(test_config_upload_needs_the_hash);
+  RUN_TEST(test_config_upload_from_another_device);
   RUN_TEST(test_upload_answers);
   RUN_TEST(test_protected_file_one_answer);
   RUN_TEST(test_password_not_string);
