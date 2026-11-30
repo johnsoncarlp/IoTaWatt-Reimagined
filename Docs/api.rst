@@ -95,7 +95,7 @@ recognised ``mode`` is refused (400): the original firmware reused the previous 
 
 The graphs saved with Graph+: names and ids (``/graphs/<id>`` returns one).
 
----------------------
+-----------------
 Errors and limits
 -----------------
 
@@ -105,9 +105,10 @@ Errors and limits
     A login is needed (Digest challenge in ``WWW-Authenticate``).
 ``503``
     Busy: the device is low on memory, or this caller sent data requests faster than it can serve
-    them. Wait for the ``Retry-After`` seconds and repeat. Each caller (IP address) may send 6 heavy
+    them. Wait for the ``Retry-After`` seconds and repeat. Each caller (IP address) may send 10 heavy
     requests (``/status``, ``/query``, ``/feed/*``, graph lists) back to back, then one more every
-    0.4 seconds; other callers aren't affected.
+    0.4 seconds; other callers aren't affected. Only a request whose login succeeded counts: a Digest
+    challenge (``401``) is free.
 
 -------------
 Compatibility
