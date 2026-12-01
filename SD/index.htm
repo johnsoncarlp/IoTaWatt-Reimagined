@@ -986,9 +986,9 @@
                 nameColumn = newRow.insertCell(-1);
                 newColumn = newRow.insertCell(-1);
                 if (config.inputs[i] !== null) {
-                    nameColumn.innerHTML += "<strong>" + config.inputs[i].name + "</strong>";
-                    newColumn.innerHTML = "<small><strong>" + config.inputs[i].type + "</strong>";
-                    newColumn.innerHTML += ", <strong>" + config.inputs[i].model + "</strong>";
+                    nameColumn.innerHTML += "<strong>" + escapeHtml(config.inputs[i].name) + "</strong>";
+                    newColumn.innerHTML = "<small><strong>" + escapeHtml(config.inputs[i].type) + "</strong>";
+                    newColumn.innerHTML += ", <strong>" + escapeHtml(config.inputs[i].model) + "</strong>";
                     if (config.inputs[i].double) {
                         newColumn.innerHTML += "(x2)";
                     }
@@ -1565,9 +1565,9 @@
                 newRow.appendChild(unitsColumn);
                 var scriptColumn = document.createElement("td");
                 newRow.appendChild(scriptColumn);
-                nameColumn.innerHTML = "<strong>" + scriptEdit.set[i].name + "</strong>";
+                nameColumn.innerHTML = "<strong>" + escapeHtml(scriptEdit.set[i].name) + "</strong>";
                 if (scriptEdit.set[i].units === undefined) scriptEdit.set[i].units = "";
-                unitsColumn.innerHTML = scriptEdit.set[i].units;
+                unitsColumn.textContent = scriptEdit.set[i].units;
                 scriptColumn.innerHTML = " = " + scriptDisplay(parseScript(scriptEdit.set[i].script));
                 var editButton = document.createElement("button");
                 editButton.setAttribute("class", "outputEditButton");
@@ -1593,7 +1593,7 @@
                   if (config.inputs[i] != null) {
                       var newItem = document.createElement("p");
                       inputDropdown.appendChild(newItem);
-                      newItem.innerHTML = config.inputs[i].name;
+                      newItem.textContent = config.inputs[i].name;
                       newItem.value = "@" + Number(i);
                       newItem.setAttribute("onclick", "keyInput(this)");
                   }
@@ -1609,17 +1609,17 @@
                   for (i in config.integrators) {
                       var newNet = document.createElement("p");
                       inputDropdown.appendChild(newNet);
-                      newNet.innerHTML = config.integrators[i].name + ".net";
+                      newNet.textContent = config.integrators[i].name + ".net";
                       newNet.value = "!" + config.integrators[i].name;
                       newNet.setAttribute("onclick", "keyInput(this)");
                       var newPos = document.createElement("p");
                       inputDropdown.appendChild(newPos);
-                      newPos.innerHTML = config.integrators[i].name + ".pos";
+                      newPos.textContent = config.integrators[i].name + ".pos";
                       newPos.value = "!+" + config.integrators[i].name;
                       newPos.setAttribute("onclick", "keyInput(this)");
                       var newNeg = document.createElement("p");
                       inputDropdown.appendChild(newNeg);
-                      newNeg.innerHTML = config.integrators[i].name + ".neg";
+                      newNeg.textContent = config.integrators[i].name + ".neg";
                       newNeg.value = "!-" + config.integrators[i].name;
                       newNeg.setAttribute("onclick", "keyInput(this)");
                   }
@@ -1635,27 +1635,27 @@
               calcDisplay = "";
               for (var i = 0; i < tokens.length; i++) {
                   if (tokens[i].startsWith("#")) {
-                      calcDisplay += tokens[i].substr(1);
+                      calcDisplay += escapeHtml(tokens[i].substr(1));
                   } else if (tokens[i].startsWith("@")) {
                       var channel = tokens[i].substr(1);
                       var name = "Input_" + channel;
                       if (config.inputs[channel] != null) name = config.inputs[channel].name;
                       if (name == "") name = "Input_" + channel;
-                      calcDisplay += name;
+                      calcDisplay += escapeHtml(name);
                   } else if (tokens[i].startsWith("~")) {
                       var id = tokens[i].substr(1);
                       if (id == 0) {
                           calcDisplay += "simSolar";
                       } else {
-                          calcDisplay += tokens[i];
+                          calcDisplay += escapeHtml(tokens[i]);
                       }
                   } else if (tokens[i].startsWith("!")) {
                       if (tokens[i].substr(1, 1) == "+") {
-                          calcDisplay += tokens[i].substr(2) + ".pos";
+                          calcDisplay += escapeHtml(tokens[i].substr(2)) + ".pos";
                       } else if (tokens[i].substr(1, 1) == "-") {
-                          calcDisplay += tokens[i].substr(2) + ".neg";
+                          calcDisplay += escapeHtml(tokens[i].substr(2)) + ".neg";
                       } else {
-                          calcDisplay += tokens[i].substr(1) + ".net";
+                          calcDisplay += escapeHtml(tokens[i].substr(1)) + ".net";
                       }
                   } else if (tokens[i] == "*") calcDisplay += " x ";
                   else if (tokens[i] == "+") calcDisplay += " + ";
@@ -1698,7 +1698,7 @@
                   for (i in scriptEdit.nameList) {
                       var option = document.createElement("option");
                       option.value = scriptEdit.nameList[i];
-                      option.innerHTML = scriptEdit.nameList[i];
+                      option.textContent = scriptEdit.nameList[i];
                       calcName.add(option);
                       if (option.value == name) {
                           option.selected = true;
@@ -1714,7 +1714,7 @@
               for (i in scriptEdit.units) {
                   var option = document.createElement("option");
                   option.value = scriptEdit.units[i];
-                  option.innerHTML = scriptEdit.units[i];
+                  option.textContent = scriptEdit.units[i];
                   calcUnits.add(option);
                   if (option.value == units) {
                       option.selected = true;
@@ -2595,8 +2595,8 @@
                 editButton.appendChild(document.createTextNode("edit"));
                 editButton.setAttribute("onclick", "influxTagEdit(" + i + ");");
                 selColumn.appendChild(editButton);
-                keyColumn.innerHTML = serverConfig.tagset[i].key;
-                valueColumn.innerHTML = serverConfig.tagset[i].value;
+                keyColumn.textContent = serverConfig.tagset[i].key;
+                valueColumn.textContent = serverConfig.tagset[i].value;
                 if (i == 0) {
                     noteColumn.innerHTML = "(uniquely identifies this device)";
                 }
@@ -2836,7 +2836,7 @@
                 EbyId("tabWifi").style.display = "inline";
                 wifiStatus = EbyId("tableWifi");
                 wifiStatus.innerHTML = "<tr><th width=\"50%\"></th><th width=\"50%\"></th></tr>";
-                wifiStatus.innerHTML += "<tr><td>SSID: " + status.wifi.SSID + "</td><td>IP: " + status.wifi.IP + "</td></tr>";
+                wifiStatus.innerHTML += "<tr><td>SSID: " + escapeHtml(status.wifi.SSID) + "</td><td>IP: " + escapeHtml(status.wifi.IP) + "</td></tr>";
                 wifiStatus.innerHTML += "<tr><td>channel: " + status.wifi.channel + "</td><td>RSSI: " + status.wifi.RSSI + "</td></tr>";
                 wifiStatus.innerHTML += "<tr><td>MAC: " + status.wifi.mac + "</td><td>connected: " + formatRunTime(status.stats.currenttime - status.wifi.connecttime) + "</td></tr>";
             }
@@ -2893,7 +2893,7 @@
                     if (config.inputs[j] !== null && config.inputs[j].channel == status.inputs[i].channel) {
                         if (status.inputs[i].reversed) column1.innerHTML += "<span title=\"CT reversed\">&#8634 </span>";
                         if (config.inputs[j].name !== undefined) {
-                            column1.innerHTML += "<strong>" + config.inputs[j].name + ":</strong>";
+                            column1.innerHTML += "<strong>" + escapeHtml(config.inputs[j].name) + ":</strong>";
                         }
                         break;
                     }
@@ -2928,9 +2928,9 @@
             statusTable.innerHTML = "";
             for (i in status.outputs) {
                 addRow();
-                column1.innerHTML += "<strong>" + status.outputs[i].name + ":</strong>";
+                column1.innerHTML += "<strong>" + escapeHtml(status.outputs[i].name) + ":</strong>";
                 var wattNode = document.createElement("font");
-                wattNode.innerHTML = status.outputs[i].value.toFixed(unitsPrecision(status.outputs[i].units)) + " " + status.outputs[i].units;
+                wattNode.innerHTML = status.outputs[i].value.toFixed(unitsPrecision(status.outputs[i].units)) + " " + escapeHtml(status.outputs[i].units);
                 column3.appendChild(wattNode);
             }
 
@@ -3183,7 +3183,7 @@
                     noConfig = false;
                     checkConfig();
                     document.title = config.device.name;
-                    EbyId("heading").innerHTML = config.device.name + " Power Monitor";
+                    EbyId("heading").textContent = config.device.name + " Power Monitor";
                     if (callback !== undefined) callback();
                     EbyId("mainMenu").style.display = "block";
                 }
@@ -3191,7 +3191,7 @@
         }
 
         function panic(message) {
-            EbyId("panicList").innerHTML = "<p>" + message + "</p>";
+            EbyId("panicList").innerHTML = "<p>" + escapeHtml(message) + "</p>";
             EbyId("panicMessageDiv").style.display = "block";
             noConfig = true;
         }

@@ -1,3 +1,10 @@
+// For names and values from the device that go into HTML (output and graph names, tags, the device name).
+function escapeHtml(text) {
+  return String(text == null ? "" : text).replace(/[&<>"']/g, function(c) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c];
+  });
+}
+
 var savedgraphs = [];
 var feeds = [];
 var feedlist = [];
@@ -183,18 +190,18 @@ function graph_init_editor() {
         if (tag == "") tagname = "undefined";
         out +=
           "<tr class='tagheading' tag='" +
-          tagname +
+          escapeHtml(tagname) +
           "' style='background-color:#aaa; cursor:pointer'><td style='font-size:12px; padding:4px; padding-left:8px; font-weight:bold'>" +
-          tagname +
+          escapeHtml(tagname) +
           "</td><td></td><td></td></tr>";
-        out += "<tbody class='tagbody' tag='" + tagname + "'>";
+        out += "<tbody class='tagbody' tag='" + escapeHtml(tagname) + "'>";
         for (var z in feedsbytag[tag]) {
           out += "<tr>";
           var name = feedsbytag[tag][z].name;
           if (name.length > 20) {
             name = name.substr(0, 20) + "..";
           }
-          out += "<td>" + name + "</td>";
+          out += "<td>" + escapeHtml(name) + "</td>";
           out +=
             "<td><input class='feed-select-left' feedid=" +
             feedsbytag[tag][z].id +
@@ -757,9 +764,9 @@ function graph_draw() {
         "<td>" +
         feedlist[z].id +
         ":" +
-        feedlist[z].tag +
+        escapeHtml(feedlist[z].tag) +
         ":" +
-        feedlist[z].name +
+        escapeHtml(feedlist[z].name) +
         "</td>";
       out +=
         "<td><select class='plottype' feedid=" +
@@ -1183,7 +1190,7 @@ function graph_load_savedgraphs() {
       var out = "<option>Select graph:</option>";
       for (var z in savedgraphs) {
         var name = savedgraphs[z].name;
-        out += "<option>" + name + "</option>";
+        out += "<option>" + escapeHtml(name) + "</option>";
       }
       $("#graph-select").html(out);
     },

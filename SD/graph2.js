@@ -1,3 +1,10 @@
+// For names and values from the device that go into HTML (output and graph names, tags, the device name).
+function escapeHtml(text) {
+  return String(text == null ? "" : text).replace(/[&<>"']/g, function(c) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c];
+  });
+}
+
 //*********************************************************************************************
 //                   Global variables
 //*********************************************************************************************
@@ -649,13 +656,13 @@ function arrayMove(array, old_index, new_index) {
 
 $("#source-table").on("click", ".source-table-entry", function() {
   for (var z in feedlist) {
-    if (feedlist[z].unit == unit && feedlist[z].name == $(this).html()) {
+    if (feedlist[z].unit == unit && feedlist[z].name == $(this).text()) {
       $(this).next().click();
       return;
     }
   }
   feedlist.push({
-    name: $(this).html(),
+    name: $(this).text(),
     unit: unit,
     color: assign_color(),
     fill: false,
@@ -693,7 +700,7 @@ function build_source_list() {
     if (source_type(unit) == source_type(series[z].unit)) {
       html +=
         "<tr class='source-table-row'><td class='source-table-entry'>" +
-        series[z].name +
+        escapeHtml(series[z].name) +
         "</td>";
       var selected = false;
       for (f in feedlist) {
@@ -1497,7 +1504,7 @@ function graph_load_savedgraphs(callback) {
       var out = "<option selected=true>Select graph:</option>";
       for (var z in savedgraphs) {
         var name = savedgraphs[z].name;
-        out += "<option>" + name + "</option>";
+        out += "<option>" + escapeHtml(name) + "</option>";
       }
       $("#graph-select").html(out);
       if (callback) {
@@ -1605,7 +1612,7 @@ function setTitle() {
     dataType: "json",
     success: function(result) {
       var title = result.device.name + " " + $("#title").html();
-      var title_link = "<a href='/'>" + result.device.name + "</a> " + $("#title").html();
+      var title_link = "<a href='/'>" + escapeHtml(result.device.name) + "</a> " + $("#title").html();
       document.title = title;
       $("#title").html(title_link);
     },
