@@ -111,7 +111,7 @@ uint32_t Uploader::handle_stopped_s(){
 
 uint32_t Uploader::handle_initialize_s(){
     trace(T_uploader,10);
-    log("%s: Starting, interval:%d, url:%s", _id, _interval, _url->build().c_str());
+    log("%s: Starting, interval:%d, url:%s", _id, _interval, _url->buildPublic().c_str());   // no credentials in the log
     _state = query_s;
     return 1;
 }

@@ -46,6 +46,7 @@ class xurl {
         const char*  query(){return _query;}
 
         String  build();
+        String  buildPublic();                  // without user:password@, for messages
 
     private:
 
