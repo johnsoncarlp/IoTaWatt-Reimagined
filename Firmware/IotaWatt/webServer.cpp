@@ -145,6 +145,7 @@ bool loadFromSdCard(String path){
   }
 
   if(path.startsWith(F("/esp_spiffs/"))){
+    if( ! authenticate(authAdmin)) return true;     // device settings: served without any login before
     return loadFromSpiffs(path.substring(11), dataType);
   }
 
