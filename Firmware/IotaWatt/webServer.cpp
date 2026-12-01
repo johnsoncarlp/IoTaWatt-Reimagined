@@ -1,6 +1,7 @@
 #include "IotaWatt.h"
 #include "uploaders/Uploader_Registry.h"
 #include "sdPath.h"
+#include "releaseVersion.h"
 
 
 /*
@@ -81,10 +82,9 @@ bool authenticate(authLevel level){
 bool requestChangesState(const String& uri){
   if(server.method() == HTTP_POST){
     return uri == F("/graph/create") || uri == F("/graph/update") || uri == F("/graph/delete") ||
-           uri == F("/auth");                                       // uploads (POST /edit): handleFileUpload
+           uri == F("/auth") || uri == F("/update");                // uploads (POST /edit): handleFileUpload
   }
   if(server.method() == HTTP_GET){
-    if(uri == F("/update")) return true;                          // installs a release
     if(uri == F("/command")){
       return server.hasArg(F("restart")) || server.hasArg(F("disconnect")) || server.hasArg(F("deletelog"));
     }
@@ -122,7 +122,7 @@ void handleRequest(){
   if(serverOn(authUser,  F("/nullreq"), HTTP_GET, returnOK)) return;
   if(serverOn(authUser,  F("/query"), HTTP_GET, handleQuery)) return;
   if(serverOn(authUser,  F("/DSTtest"), HTTP_GET, handleDSTtest)) return;
-  if(serverOn(authAdmin, F("/update"), HTTP_GET, handleUpdate)) return;
+  if(serverOn(authAdmin, F("/update"), HTTP_POST, handleUpdate)) return;
 
 
   if(loadFromSdCard(uri)){
@@ -989,6 +989,14 @@ void handleUpdate(){
     return;
   }
   String release = server.arg(F("release"));
+  if( ! releaseVersionValid(release.c_str())){
+    server.send(400, txtPlain_P, F("Invalid release."));
+    return;
+  }
+  if(strcmp(release.c_str(), IOTAWATT_VERSION) < 0){       // NN_NN_xx: compares as text
+    server.send(400, txtPlain_P, F("Release is older than the running firmware."));
+    return;
+  }
   if(unpackUpdate(release)){
     if(installUpdate(release)){
       log ("Updater: Firmware updated, restarting.");
