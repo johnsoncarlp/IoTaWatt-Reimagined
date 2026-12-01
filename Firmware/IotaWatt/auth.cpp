@@ -68,6 +68,16 @@ bool auth(authLevel level){
     return false;
   }
 
+        // qop=auth only (RFC 2617; the server always offers it): then the hash covers nc and cnonce,
+        // and a captured response can't be replayed with new nc values. The response must be for this
+        // request's path (the uri's part before '?', as server.uri()) and this device's realm.
+
+  if( ! _qop.equals("auth")) return false;
+  String _path = _uri;
+  int query = _path.indexOf('?');
+  if(query >= 0) _path = _path.substring(0, query);
+  if( ! _path.equals(server.uri()) || ! _realm.equals(deviceName)) return false;
+
         // If admin level required, validate auth is for admin.
 
   if(level == authAdmin && (!_username.equals("admin"))){
