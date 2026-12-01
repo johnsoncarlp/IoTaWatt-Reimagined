@@ -137,7 +137,8 @@ bool auth(authLevel level){
         // Otherwise return false
 
   if(_response == _responsecheck){
-    session->lastUsed = UTCtime();  
+    session->lastUsed = UTCtime();
+    session->authenticated = true;      // kept over unanswered challenges when sessions run out
     return true;
   } else {
     return false;
@@ -180,7 +181,23 @@ String extractParam(String& authReq, const String& param, const char delimit){
 
         // Create a new authorization session
 
+#define AUTH_SESSIONS_MAX 8                 // each challenge allocates one: bound them
+
 authSession* newAuthSession(){
+  purgeAuthSessions();
+  if(authCount() >= AUTH_SESSIONS_MAX){             // reuse the least recently used one, preferring
+    authSession* oldest = nullptr;                    // a challenge nobody answered (a flood of new
+    for(authSession* s = authSessions; s; s = s->next){   // challenges mustn't log everyone out)
+      if( ! oldest || (oldest->authenticated && ! s->authenticated) ||
+          (oldest->authenticated == s->authenticated && s->lastUsed < oldest->lastUsed)) oldest = s;
+    }
+    oldest->authenticated = false;
+    oldest->IP = server.client().remoteIP();
+    oldest->lastUsed = UTCtime();
+    memset(oldest->nc, 0, sizeof(oldest->nc));
+    getNonce(oldest->nonce);
+    return oldest;
+  }
   authSession* session = (authSession*) &authSessions;
   while(session->next){
       // if(session->next->IP == server.client().remoteIP() && 
