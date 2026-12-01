@@ -89,9 +89,15 @@ bool auth(authLevel level){
 
         // Get H1 for specified password
 
-  String _H1 = bin2hex(adminH1, 16); 
-  if(_username.equals("user")){
+  String _H1;
+  if(_username.equals("admin")){
+      _H1 = bin2hex(adminH1, 16);
+  }
+  else if(_username.equals("user") && userH1){
       _H1 = bin2hex(userH1, 16);
+  }
+  else {
+      return false;                     // unknown user, or "user" with no user password set
   }
 
         // Check the digest 
