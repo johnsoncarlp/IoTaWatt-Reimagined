@@ -175,5 +175,7 @@ slow it down; see `HTTP API for integrations <api.html>`_.
 A firmware upload pauses logging
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-While a firmware file is being received, the IoTaWatt doesn't measure or log, so a slow upload leaves a
-short gap in the data (seconds to a minute normally).
+While a firmware file is being received, and again while it is installed, the IoTaWatt doesn't measure or
+log. The data therefore has a gap for as long as the transfer takes: usually seconds, but a slow Wi-Fi
+link or a busy SD card can make it a few minutes. The gap is expected — it doesn't mean anything else
+went wrong.
