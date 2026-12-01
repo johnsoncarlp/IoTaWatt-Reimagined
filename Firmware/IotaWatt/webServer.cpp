@@ -1422,6 +1422,7 @@ static String uploadRequest;                      // that request's Authorizatio
 static bool uploadReceived = false;               // and its file part was stored completely
 static uint32_t uploadSize = 0;
 static const char* uploadError = nullptr;         // why the file part wasn't stored (S16)
+static uint32_t uploadStartMs = 0;                // when the file part started arriving (B143)
 #define UPLOAD_MAX_BYTES 2000000                  // a release: 1 MB firmware + the web UI, with room to spare
 
         // Room on the SD card for an upload: the file and its unpacked copy (S16). Unknown: go ahead.
@@ -1449,6 +1450,11 @@ void handleUpdateUpload(){
       return;
     }
     uploadFile = SD.open("download/upload.tmp", FILE_WRITE);
+    uploadStartMs = millis();
+          // The request is received inside one server.handleClient() call, so the sampling and logging
+          // services don't run until it is done: the data has a gap for the length of the transfer, and
+          // the message log says so at both ends (B143).
+    log("Updater: receiving a firmware upload; logging pauses until it is installed.");
   }
   else if( ! uploadAuthorized){
     return;
@@ -1469,6 +1475,8 @@ void handleUpdateUpload(){
     if(uploadFile){
       uploadFile.close();
       uploadReceived = ! uploadError;
+      if(uploadReceived) log("Updater: upload received in %u seconds; the data has a gap for that time.",
+                             (unsigned)((millis() - uploadStartMs + 500) / 1000));
     }
   }
   else if(upload.status == UPLOAD_FILE_ABORTED){

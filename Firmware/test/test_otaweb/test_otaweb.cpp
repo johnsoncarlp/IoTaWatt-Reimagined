@@ -79,6 +79,27 @@ static void test_upload_installs_with_login_and_header(void){
   TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
 }
 
+// B143: the message log says when logging paused and for how long, so a gap in the data is explained.
+static void test_upload_logs_the_pause(void){
+  std::string r = release("02_09_d9");
+  server.reset(); hostAuthChecks = 0;
+  server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);
+  server.reqHeaders["X-IotaWatt-Update"] = "1";
+  HTTPUpload& u = server.upload();
+  u.status = UPLOAD_FILE_START; handleUpdateUpload();
+  hostMillis += 42000;                                     // 42 s of transfer
+  u.currentSize = r.size(); memcpy(u.buf, r.data(), r.size());
+  u.status = UPLOAD_FILE_WRITE; handleUpdateUpload();
+  u.status = UPLOAD_FILE_END; handleUpdateUpload();
+  bool paused = false, received = false;
+  for(auto& l : hostLog){
+    if(l.find("logging pauses until it is installed") != std::string::npos) paused = true;
+    if(l.find("upload received in 42 seconds") != std::string::npos) received = true;
+  }
+  TEST_ASSERT_TRUE_MESSAGE(paused, "the upload's start was not logged");
+  TEST_ASSERT_TRUE_MESSAGE(received, "the upload's duration was not logged");
+}
+
 // S11: no admin password means any page a browser on the network opens could post here.
 static void test_upload_needs_admin_password(void){
   adminH1 = nullptr;
@@ -246,6 +267,7 @@ static void test_update_key_rules(void){
 int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_upload_installs_with_login_and_header);
+  RUN_TEST(test_upload_logs_the_pause);
   RUN_TEST(test_upload_needs_admin_password);
   RUN_TEST(test_upload_ignores_local_access);
   RUN_TEST(test_upload_needs_header);
