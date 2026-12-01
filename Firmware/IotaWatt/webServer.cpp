@@ -312,7 +312,10 @@ void handleUploadDone(){
     else returnOK();
   }
   else if( ! uploadStarted){
-    returnFail("No file", 400);
+          // B146: no file part. A client using Digest (curl --digest) first sends the POST without a body
+          // to get the challenge; answering "No file" gave it no nonce, so it gave up. The login is
+          // checked first, as for any other request; only a logged-in POST without a file gets 400.
+    if(authenticate(authAdmin)) returnFail("No file", 400);
   }
   uploadAccepted = uploadFailed = uploadStarted = uploadLoginFailed = false;
 }

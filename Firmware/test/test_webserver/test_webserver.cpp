@@ -689,6 +689,21 @@ static void test_upload_login_answered_after_body(void){
   TEST_ASSERT_TRUE(SD.exists("/b146.txt"));
   SD.remove("/b146.txt");
 }
+// B146: curl --digest first sends the POST without a body, to get the challenge. With no file part the
+// upload handler never runs, and the done handler answered "No file" without a challenge, so curl had no
+// nonce and gave up. Without the login it gets the challenge; with it, still "No file".
+static void test_upload_without_file_challenges_first(void){
+  SD.reset(); hostAuthResult = true; hostAdminResult = false;
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  handleUploadDone();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "answered more or less than once");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(401, server.responses.back().code, "a bodyless POST without the login got no challenge");
+  hostAdminResult = true;
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  handleUploadDone();
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
+  TEST_ASSERT_EQUAL_INT_MESSAGE(400, server.responses.back().code, "a logged-in POST without a file");
+}
 // B129: an upload of the pending configuration (/config+1.txt) must carry the hash of the configuration its
 // sender saw, which the web page always sends; without it a stale copy could be put in place.
 static void test_config_upload_needs_the_hash(void){
@@ -830,6 +845,7 @@ int main(int, char**){
   RUN_TEST(test_spiffs_delete_answer);
   RUN_TEST(test_graph_lists_survive_bad_files);
   RUN_TEST(test_upload_login_answered_after_body);
+  RUN_TEST(test_upload_without_file_challenges_first);
   RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_config_upload_from_another_device);
   RUN_TEST(test_upload_answers);
