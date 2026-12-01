@@ -36,9 +36,26 @@ void handleGraphCreate(){
   return;
 }
 
+        // A graph id is its file name in /graphs, as the lists send it: the name hashName() gives
+        // (base64 letters) and ".txt". Anything else, "../" above all, is refused.
+
+static bool graphIdValid(const String& id){
+  int dot = id.length() - 4;
+  if(dot < 1 || dot > 16 || ! id.substring(dot).equalsIgnoreCase(F(".txt"))) return false;
+  for(int i = 0; i < dot; i++){
+    char c = id[i];
+    if( ! isalnum((unsigned char)c) && c != '+' && c != '-' && c != '_' && c != '=') return false;
+  }
+  return true;
+}
+
 void handleGraphDelete(){
   String filePath = graphDir;
   String fileName = server.arg("id");
+  if( ! graphIdValid(fileName)){
+    server.send(400, txtPlain_P, F("Invalid graph id."));
+    return;
+  }
   filePath += "/" + fileName;
   SD.remove(filePath);
   server.send(200, txtJson_P, F("{\"success\":true,\"message\":\"deleted\"}"));
