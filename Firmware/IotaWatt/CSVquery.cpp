@@ -25,9 +25,16 @@ CSVquery::~CSVquery(){
     delete _oldRec;
     delete _newRec;
     trace(T_CSVquery,1,2);
-    delete _columns;
+    while(_columns){                      // one at a time (~column freed the rest recursively)
+        column* col = _columns;
+        _columns = col->next;
+        col->next = nullptr;
+        delete col;
+    }
     trace(T_CSVquery,1,3);
 }
+
+#define QUERY_MAX_COLUMNS 64              // far more than any graph or integration asks for
 
 bool    CSVquery::setup(){
     trace(T_CSVquery,10);
@@ -170,10 +177,15 @@ bool    CSVquery::setup(){
 
         String header;
         trace(T_CSVquery,13);
+        int columns = 0;
         while(array.length()){
 
                 // Add a column to the list
 
+            if(++columns > QUERY_MAX_COLUMNS){
+                _failReason = F("Too many columns selected");
+                return false;
+            }
             column* col = new column;
             col->next = _columns;
             _columns = col;
