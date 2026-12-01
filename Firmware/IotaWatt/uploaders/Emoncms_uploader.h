@@ -33,6 +33,7 @@ class Emoncms_uploader : public Uploader
         bool configCB(const char *JsonText);
         //uint32_t dispatch(struct serviceBlock *serviceBlock);
 
+        uint32_t positionTarget();          // hash of server, node, userid for the saved position
     protected:
         char *_node;
         char *_userID;
@@ -41,6 +42,7 @@ class Emoncms_uploader : public Uploader
         uint8_t _cryptoKey[16];
         int _revision;
         bool _encrypt;
+        uint32_t _lastSaved = 0;                // last position saved to the SD card (encrypted mode)
         bool _encrypted;
 
         void     queryLast();
