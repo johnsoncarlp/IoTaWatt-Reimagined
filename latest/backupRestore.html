@@ -134,8 +134,9 @@ the previous one, and applies it. The page reloads with the restored settings.</
 <p>Use it to go back to an earlier setup, or to set up a replacement IoTaWatt the same way.</p>
 <p>The device name comes with the backup. Without passwords, restoring another IoTaWatt’s backup renames
 this one, and you reach it at the new name afterwards (see <a class="reference external" href="devConfig.html">Device Configuration</a>).
-With passwords set, the name is kept: it is part of the login, so changing it would lock you out. The
-message log says so; to rename, remove the passwords, restore, and set them again.</p>
+With passwords set the name is part of the login, so it can’t change: a backup naming another device is
+refused (409, “This configuration is for another device”) and nothing is restored. To move a
+configuration to a device with another name, remove its passwords first, restore, and set them again.</p>
 </section>
 </section>
 
