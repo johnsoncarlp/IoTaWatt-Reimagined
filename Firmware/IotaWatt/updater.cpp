@@ -1,4 +1,5 @@
 #include "IotaWatt.h"
+#include "releaseVersion.h"
 
 bool   unpackUpdate(String updateVersion);
 
@@ -150,7 +151,11 @@ uint32_t updater(struct serviceBlock* _serviceBlock) {
 
       if(classes.containsKey(updateClass)){
         updateVersion = classes[updateClass].as<char*>();
-        if(updateVersion.equals(IOTAWATT_VERSION)){
+        if( ! releaseVersionValid(updateVersion.c_str())){        // it becomes a path: download/<version>.bin, /<version>/
+          log("Updater: versions.json names an invalid version.");
+          upToDate = true;
+        }
+        else if(updateVersion.equals(IOTAWATT_VERSION)){
           if( ! upToDate){
             log("Updater: Auto-update is current for class %s.", updateClass);
             upToDate = true;
@@ -429,7 +434,7 @@ bool unpackUpdate(String version){
     return false;
   }
   const uint32_t signatureSize = 64;
-  if(version.length() != 8 || releaseFile.size() < 16 + signatureSize){
+  if( ! releaseVersionValid(version.c_str()) || releaseFile.size() < 16 + signatureSize){
     log("Updater: Update rejected, file too short or bad version.");
     releaseFile.close();
     return false;
