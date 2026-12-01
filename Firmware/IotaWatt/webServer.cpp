@@ -269,10 +269,16 @@ void handleFileUpload(){
 }
 
 void handleSpiffsUpload(){
+  static bool authorized = false;       // the START chunk's authentication covers the rest of this upload
   trace(T_WEB,11);
   HTTPUpload& upload = server.upload();
+  if(upload.status != UPLOAD_FILE_START && ! authorized) return;   // later chunks need the START's auth
+  if(upload.status == UPLOAD_FILE_END || upload.status == UPLOAD_FILE_ABORTED){
+    authorized = false;
+  }
   if(upload.status == UPLOAD_FILE_START){
-    if( ! authenticate(authAdmin)) return;
+    authorized = authenticate(authAdmin);
+    if( ! authorized) return;
     upload.filename.toLowerCase();
     //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: START, filename: %s\r\n"), upload.filename.c_str());
     spiffsWrite(upload.filename.substring(11).c_str(), "", 0);        // Create a null file
