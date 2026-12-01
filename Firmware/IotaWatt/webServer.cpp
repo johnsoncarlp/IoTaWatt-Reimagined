@@ -298,16 +298,23 @@ static bool uploadPutInPlace(const char* part, const char* path){
 static bool uploadAccepted = false;       // this upload's START accepted it; handleUploadDone() answers
 static bool uploadFailed = false;         // a write fell short
 static bool uploadStarted = false;        // a START was seen for this request
+static bool uploadLoginFailed = false;    // this upload's START refused the login; answer it in handleUploadDone()
 
 void handleUploadDone(){
-  if(uploadAccepted){
+  if(uploadLoginFailed){
+          // B146: the challenge comes after the body. Sending it at the START left the body unread, and a
+          // client that retried on the same connection (curl's Digest dance) was then misparsed and
+          // answered "No file". Nothing was created or written while it was deferred.
+    requestAuth();
+  }
+  else if(uploadAccepted){
     if(uploadFailed) server.send(500, txtPlain_P, F("Upload failed: the file couldn't be written."));
     else returnOK();
   }
   else if( ! uploadStarted){
     returnFail("No file", 400);
   }
-  uploadAccepted = uploadFailed = uploadStarted = false;
+  uploadAccepted = uploadFailed = uploadStarted = uploadLoginFailed = false;
 }
 
 void handleFileUpload(){
@@ -319,6 +326,7 @@ void handleFileUpload(){
   if(upload.status == UPLOAD_FILE_START){
     uploadStarted = true;                 // uploadFailed stays: a failed earlier file of this POST counts
     uploadAccepted = false;
+    uploadLoginFailed = false;            // and so does a deferred answer from an earlier part
   }
   if(upload.filename.startsWith(F("/esp_spiffs/"))){
     handleSpiffsUpload();
@@ -336,7 +344,13 @@ void handleFileUpload(){
       returnFail("Protected", 403);
       return;
     }
-    if( ! authenticate(authAdmin)) return;
+    if( ! auth(authAdmin)){
+          // B146: only check here, never answer. A 401 at this point stops the server reading the
+          // request body; nothing is created below either way, and handleUploadDone() challenges
+          // once the body has been read, so a client's retry on the same connection is parsed.
+      uploadLoginFailed = true;
+      return;
+    }
     if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
       if( ! server.hasHeader(F("X-configSHA256")) ||                       // B129: the header is what proves
           server.header(F("X-configSHA256")) != base64encode(configSHA256, 32)){   // the sender saw the current

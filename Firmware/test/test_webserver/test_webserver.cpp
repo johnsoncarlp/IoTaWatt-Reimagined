@@ -661,6 +661,34 @@ static void upload(const char* name, const char* data, bool finish = true){
   u.status = finish ? UPLOAD_FILE_END : UPLOAD_FILE_ABORTED; handleFileUpload();
   if(finish) handleUploadDone();
 }
+// B146: an /edit upload without the admin login is answered after its body, not at its start. A 401 at
+// the start stopped the server reading the body, so a client that retried on the same connection
+// (curl's Digest dance) was misparsed and answered "No file"; the browser was unaffected because it
+// sends its login up front. While the answer is deferred nothing is created or written.
+static void test_upload_login_answered_after_body(void){
+  SD.reset(); hostAuthResult = true; hostAdminResult = false;          // a user login isn't admin
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  HTTPUpload& u = server.upload();
+  u.filename = "/b146.txt"; u.status = UPLOAD_FILE_START; handleFileUpload();
+  TEST_ASSERT_TRUE_MESSAGE(server.responses.empty(), "the challenge was sent before the body was read");
+  memcpy(u.buf, "evil", 4); u.currentSize = 4; u.status = UPLOAD_FILE_WRITE; handleFileUpload();
+  u.status = UPLOAD_FILE_END; handleFileUpload();
+  TEST_ASSERT_TRUE_MESSAGE(server.responses.empty(), "the upload was answered before its done handler");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/b146.txt.part"), "a refused upload created a file");
+  handleUploadDone();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(401, server.responses.back().code, "the challenge, with the body read");
+  TEST_ASSERT_FALSE(SD.exists("/b146.txt"));
+  TEST_ASSERT_FALSE(SD.exists("/b146.txt.part"));
+  hostAdminResult = true;                                              // the client's retry, with its login
+  server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
+  u.filename = "/b146.txt"; u.status = UPLOAD_FILE_START; handleFileUpload();
+  memcpy(u.buf, "ok", 2); u.currentSize = 2; u.status = UPLOAD_FILE_WRITE; handleFileUpload();
+  u.status = UPLOAD_FILE_END; handleFileUpload();
+  handleUploadDone();
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_TRUE(SD.exists("/b146.txt"));
+  SD.remove("/b146.txt");
+}
 // B129: an upload of the pending configuration (/config+1.txt) must carry the hash of the configuration its
 // sender saw, which the web page always sends; without it a stale copy could be put in place.
 static void test_config_upload_needs_the_hash(void){
@@ -801,6 +829,7 @@ int main(int, char**){
   RUN_TEST(test_graphs);
   RUN_TEST(test_spiffs_delete_answer);
   RUN_TEST(test_graph_lists_survive_bad_files);
+  RUN_TEST(test_upload_login_answered_after_body);
   RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_config_upload_from_another_device);
   RUN_TEST(test_upload_answers);
