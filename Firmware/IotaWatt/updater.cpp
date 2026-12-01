@@ -174,6 +174,7 @@ uint32_t updater(struct serviceBlock* _serviceBlock) {
 
             // Check tables file version
 
+            // Tables come over plain HTTP, unsigned: checked before use (tablesFileValid).
       if(response.containsKey(F("tables"))){
         latestTableVersion = parseSemanticVersion(response[F("tables")].as<char *>());
         if (latestTableVersion > tableVersion){
@@ -331,11 +332,23 @@ uint32_t updater(struct serviceBlock* _serviceBlock) {
           return false;
         }
         uint8_t buf[512];
+        uint32_t total = 0;
         while(request->available()){
           int len = request->responseRead(buf, 512);
+          total += len;
+          if(total > 32768) break;                    // no larger than a valid tables file (checked below)
           tableFile.write(buf, len);
         }
         tableFile.close();
+        if( ! tablesFileValid(IOTA_NEW_TABLE_PATH, latestTableVersion)){
+          log("Updater: downloaded tables rejected (not a valid tables file for %s).", displaySemanticVersion(latestTableVersion).c_str());
+          SD.remove(F(IOTA_NEW_TABLE_PATH));
+          delete request;
+          request = nullptr;
+          lastVersionCheck = UTCtime();
+          state = checkAutoUpdate;
+          return UTCtime() + 60;
+        }
         SD.remove(F(IOTA_TABLE_PATH));
         SDFS.rename(F(IOTA_NEW_TABLE_PATH), F(IOTA_TABLE_PATH));
         tableVersion = getTablesVersion();
@@ -625,6 +638,25 @@ void printHex(uint8_t* data, size_t len){
     }
     Serial.println();
   }
+}
+
+        // A tables file is a JSON object of at most 32 KB with the expected version and the VT and CT
+        // model lists (checked from a depth-1 summary, so the whole file isn't parsed into memory).
+
+bool tablesFileValid(const char* path, long expectedVersion){
+  File tableFile = SD.open(path, FILE_READ);
+  if( ! tableFile) return false;
+  if(tableFile.size() == 0 || tableFile.size() > 32768){
+    tableFile.close();
+    return false;
+  }
+  String summary = JsonSummary(tableFile, 1);
+  tableFile.close();
+  DynamicJsonBuffer Json;
+  JsonObject& table = Json.parseObject(summary);
+  if( ! table.success() || ! table[F("version")].is<const char*>()) return false;
+  if(parseSemanticVersion(table[F("version")].as<const char*>()) != expectedVersion) return false;
+  return table[F("VT")].is<JsonArray&>() && table[F("CT")].is<JsonArray&>();
 }
 
 long getTablesVersion(){
