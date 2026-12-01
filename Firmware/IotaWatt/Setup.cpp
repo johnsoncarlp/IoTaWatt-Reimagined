@@ -4,6 +4,12 @@
 #include "splitstr.h"
 #include "uploaders/Uploader_Registry.h"
 #include "auth.h"
+#if __has_include("buildId.h")
+#include "buildId.h"                    // IOTAWATT_BUILD: the commit built (scripts/build_id.py)
+#endif
+#ifndef IOTAWATT_BUILD
+#define IOTAWATT_BUILD "unknown"
+#endif
 
 void dropDead(void);
 void dropDead(const char*);
@@ -138,7 +144,7 @@ EE = nullptr;
 
 //**************************************** Display software version *********************************
 
-log("IoTaWatt %d.%s, %s firmware version %s", deviceMajorVersion, deviceMajorVersion < 5 ? "x" : String(deviceMinorVersion).c_str(), IOTAWATT_PRODUCT, IOTAWATT_VERSION);
+log("IoTaWatt %d.%s, %s firmware version %s, build %s", deviceMajorVersion, deviceMajorVersion < 5 ? "x" : String(deviceMinorVersion).c_str(), IOTAWATT_PRODUCT, IOTAWATT_VERSION, IOTAWATT_BUILD);
 
 //**************************************** Install any pending updates ******************************
 
