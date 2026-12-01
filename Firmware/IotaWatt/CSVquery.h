@@ -62,6 +62,7 @@ class  CSVquery {
         bool        _firstLine;                 // True when no lines have been generated
         bool        _lastLine;                  // True when last line has been generated
         bool        _missingSkip;               // Omit output line when no data
+        uint32_t    _skipped = 0;               // groups skipped in a row (missing=skip)
         bool        _missingNull;               // Produce null values when no data
         bool        _missingZero;               // Produce zero values when no data
         bool        _timeOnly;                  // Query is for time only, no data needed    

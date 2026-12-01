@@ -690,6 +690,7 @@ size_t  CSVquery::readResult(uint8_t* buf, int len){
                         // Generate a line.             
 
                     if( _timeOnly || (! (_newRec->logHours == _oldRec->logHours && _missingSkip))){
+                        _skipped = 0;
                         trace(T_CSVquery,53);    
                         if( ! _firstLine){
                             if(_format == formatJson){
@@ -714,6 +715,9 @@ size_t  CSVquery::readResult(uint8_t* buf, int len){
                         }
 
                         _firstLine = false;
+                    }
+                    else if(++_skipped % 256 == 0){
+                        yield();                // skipping years of empty groups writes nothing for a long time
                     }
                 }
             }
