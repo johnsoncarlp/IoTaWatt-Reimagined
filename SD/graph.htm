@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <script>
+      // Every request from this page says it comes from it: the IoTaWatt requires this header on requests
+      // that change something, which other web sites can't send (webServer.cpp, requestConfirmed).
+      (function () {
+        var xhrOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function () {
+          var r = xhrOpen.apply(this, arguments);
+          try { this.setRequestHeader("X-IotaWatt-Request", "1"); } catch (e) { }
+          return r;
+        };
+      })();
+    </script>
     <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>IotaWatt - graph</title>

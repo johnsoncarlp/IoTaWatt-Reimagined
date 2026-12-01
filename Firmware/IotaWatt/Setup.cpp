@@ -228,7 +228,11 @@ declare_uploaders();
 
   server.on(F("/edit"), HTTP_POST, returnOK, handleFileUpload);
   server.onNotFound(handleRequest);
-  const char * headerkeys[] = {"X-configSHA256"};
+  const char * headerkeys[] = {
+    "X-configSHA256",
+    "X-IotaWatt-Request",            // a page confirms a change (webServer.cpp, requestConfirmed)
+    "Sec-Fetch-Site",                // where a browser request comes from
+  };
   size_t headerkeyssize = sizeof(headerkeys)/sizeof(char*);
   server.collectHeaders(headerkeys, headerkeyssize );
   server.begin();

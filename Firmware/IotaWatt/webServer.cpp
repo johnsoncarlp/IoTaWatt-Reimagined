@@ -65,10 +65,46 @@ bool authenticate(authLevel level){
   return false;
 }
 
+/*****************************************************************************************************
+ * Requests that change something, sent by a browser from another web site, are refused. Modern
+ * browsers say where a request comes from in Sec-Fetch-Site: "none" (typed into the address bar),
+ * "same-origin" (the IoTaWatt's own pages), "same-site"/"cross-site" (another site, e.g. a page that
+ * posts a form to the IoTaWatt). Scripts and curl send no Sec-Fetch-Site. So a change is refused only
+ * when the browser says it came from another site, unless it carries X-IotaWatt-Request, which the web
+ * pages send with every request and another site can't (a custom header needs a CORS preflight this
+ * server never grants). Scripts, typed URLs and the pages work as before, with or without passwords.
+ * Covered: GETs and POSTs that change state; read-only requests (Home Assistant's polling of /status
+ * and /query among them) and PUT/DELETE (already preflighted by browsers) are unchanged.
+ * Browsers too old to send Sec-Fetch-Site (before 2023) aren't protected: an admin password is.
+ ****************************************************************************************************/
+
+bool requestChangesState(const String& uri){
+  if(server.method() == HTTP_POST){
+    return uri == F("/graph/create") || uri == F("/graph/update") || uri == F("/graph/delete") ||
+           uri == F("/auth");                                       // uploads (POST /edit): handleFileUpload
+  }
+  if(server.method() == HTTP_GET){
+    if(uri == F("/update")) return true;                          // installs a release
+    if(uri == F("/command")){
+      return server.hasArg(F("restart")) || server.hasArg(F("disconnect")) || server.hasArg(F("deletelog"));
+    }
+  }
+  return false;
+}
+
+bool requestConfirmed(){
+  if(server.hasHeader(F("X-IotaWatt-Request"))) return true;
+  String site = server.header(F("Sec-Fetch-Site"));
+  if( ! site.equals(F("cross-site")) && ! site.equals(F("same-site"))) return true;   // typed, own page, or a script
+  server.send(403, txtPlain_P, F("Refused: a change requested by another web site. Use the IoTaWatt's own pages."));
+  return false;
+}
+
     /* handleRequest - basic gatekeeper to administrate authorization */
 
 void handleRequest(){
   String uri = server.uri();
+  if(requestChangesState(uri) && ! requestConfirmed()) return;
   if(serverOn(authUser,  F("/status"),HTTP_GET, handleStatus)) return;
   if(serverOn(authAdmin, F("/vcal"),HTTP_GET, handleVcal)) return;
   if(serverOn(authAdmin, F("/command"), HTTP_GET, handleCommand)) return;
@@ -230,6 +266,7 @@ void handleFileUpload(){
   
   if(upload.status == UPLOAD_FILE_START){
     if(server.uri() != "/edit") return;
+    if( ! requestConfirmed()) return;                 // an upload changes the SD card
     upload.filename.toLowerCase();
     if(!upload.filename.startsWith("/")){
       upload.filename = "/" + upload.filename;
@@ -292,7 +329,7 @@ void handleSpiffsUpload(){
     authorized = false;
   }
   if(upload.status == UPLOAD_FILE_START){
-    authorized = authenticate(authAdmin);
+    authorized = requestConfirmed() && authenticate(authAdmin);    // also the ESP's file system
     if( ! authorized) return;
     upload.filename.toLowerCase();
     //DBG_OUTPUT_PORT.printf_P(PSTR("Upload: START, filename: %s\r\n"), upload.filename.c_str());
