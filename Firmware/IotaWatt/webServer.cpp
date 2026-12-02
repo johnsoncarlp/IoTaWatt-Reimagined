@@ -1379,21 +1379,13 @@ void handleWifiScan(){
 
 enum localUpdateRefusal { localUpdateOK = 0, localUpdateNoAdminPassword, localUpdateNotLoggedIn, localUpdateNoHeader };
 
-        // A request's Digest login can be checked once: checking the same Authorization again is a replay
-        // (its nc is used) and fails. So the login is checked at most once per request: by the router
-        // (loginChecked) or here; then authByDigest says whether it was a real Digest login, not local
-        // access or no password (S11). Checking it twice made every upload answer 401 and the browser
-        // send it again, endlessly (found on the device, 27Nov2026).
+        // S37: the login is the request's own decision (made once, before any work): with an admin
+        // password set, auth(authAdmin) means a real admin Digest login, since "Unrestricted LAN access"
+        // never reaches the admin level. It can be asked any number of times.
 
-static localUpdateRefusal localUpdateCheck(bool loginChecked){
+static localUpdateRefusal localUpdateCheck(){
   if( ! adminH1) return localUpdateNoAdminPassword;
-  if( ! loginChecked){
-    bool savedLocalAccess = localAccess;            // auth() admits local clients first when it's on
-    localAccess = false;
-    auth(authAdmin);
-    localAccess = savedLocalAccess;
-  }
-  if( ! authByDigest) return localUpdateNotLoggedIn;
+  if( ! auth(authAdmin)) return localUpdateNotLoggedIn;
   if( ! server.hasHeader(F("X-IotaWatt-Update"))) return localUpdateNoHeader;
   return localUpdateOK;
 }
@@ -1417,7 +1409,6 @@ static bool localUpdateAnswer(localUpdateRefusal refusal){
 }
 
 static bool uploadAuthorized = false;             // this request's upload passed localUpdateCheck()
-static localUpdateRefusal uploadRefusal = localUpdateOK;   // the check at the upload's start
 static String uploadRequest;                      // that request's Authorization: identifies it in the done handler
 static bool uploadReceived = false;               // and its file part was stored completely
 static uint32_t uploadSize = 0;
@@ -1439,10 +1430,12 @@ void handleUpdateUpload(){
     uploadReceived = false;
     uploadSize = 0;
     uploadError = nullptr;
-    uploadRefusal = localUpdateCheck(false);        // answered in handleUpdateUploadDone
-    uploadAuthorized = uploadRefusal == localUpdateOK;
     uploadRequest = server.header(F("Authorization"));
-    if( ! uploadAuthorized) return;
+    uploadAuthorized = ! localUpdateAnswer(localUpdateCheck());
+    if( ! uploadAuthorized){                        // S37: refused: answered now, and the connection
+      { auto&& refused = server.client(); webCloseRefused(refused); }             // closed so the body isn't read (the library then
+      return;                                       // reports the upload aborted; no done handler)
+    }
     SD.mkdir("download");
     SD.remove("download/upload.tmp");
     if( ! sdHasRoom(2 * (uint64_t)UPLOAD_MAX_BYTES)){
@@ -1492,14 +1485,13 @@ void handleUpdateUpload(){
 }
 
 void handleUpdateUploadDone(){
-        // This request's own upload start, or none (no file part, or an earlier request's that never got
-        // here): a different request has a different Authorization (S13). Never carried over.
+        // The file must be this request's own (S13): an earlier request's upload whose done handler the
+        // library skipped has a different Authorization. Never carried over.
   bool thisRequest = uploadRequest.length() && server.header(F("Authorization")) == uploadRequest;
-  localUpdateRefusal refusal = thisRequest ? uploadRefusal : localUpdateCheck(false);
   bool received = thisRequest && uploadAuthorized && uploadReceived;
   uploadAuthorized = uploadReceived = false;
   uploadRequest = "";
-  if(localUpdateAnswer(refusal)) return;
+  if(localUpdateAnswer(localUpdateCheck())) return;
   if(uploadError){
     log("Updater: upload not stored: %s.", uploadError);
     server.send(413, txtPlain_P, String(F("Upload not stored: ")) + uploadError + ".");
@@ -1557,7 +1549,7 @@ void handleUpdateUploadDone(){
 }
 
 void handleUpdateKey(){
-  if(localUpdateAnswer(localUpdateCheck(true))) return;     // the router checked the admin login
+  if(localUpdateAnswer(localUpdateCheck())) return;
   String key = server.arg(F("key"));
   if(key.length() == 0){
     SD.remove(IOTA_UPDATE_KEY_PATH);

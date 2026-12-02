@@ -9,7 +9,6 @@
 
 static const char AUTH_HEADER[] PROGMEM = "Authorization";
 static bool       authDebug = false;
-bool authByDigest = false;             // this request's admin Digest login was verified (local updates, S11)
 
 /*****************************************************************************************************
  * S37: one login decision per request, made before any work and reused by every later check.
@@ -34,7 +33,6 @@ static struct {
 } authRequest;
 
 void authRequestReset(){
-  authByDigest = false;
   authRequest.decided = false;
   authRequest.who = authWhoNobody;
   authRequest.stale = false;
@@ -141,7 +139,6 @@ bool auth(authLevel level){
     authDecide(authMethodName(server.method()), server.uri(), server.header(FPSTR(AUTH_HEADER)),
                (uint32_t)server.client().remoteIP());
   }
-  authByDigest = authRequest.who == authWhoAdmin;   // S11: a real admin login, whatever the level asked
   if( ! adminH1 || level == authNone) return true;
   if(level == authUser) return authRequest.localRead || authRequest.who != authWhoNobody;
   return authRequest.who == authWhoAdmin;

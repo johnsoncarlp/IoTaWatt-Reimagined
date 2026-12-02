@@ -20,17 +20,12 @@
 #include "graphSave.cpp"
 #include "webui.cpp"
 
-        // auth() as auth.cpp decides it: local clients first when localAccess is on, then the Digest login,
-        // which a request can pass once: checking the same Authorization again is a replay (its nc is used).
+        // auth() as auth.cpp decides it (S37): "Unrestricted LAN access" opens reads only; the admin level
+        // needs the admin login. (auth.cpp decides once per request; test_auth covers that.)
 static bool hostLoggedIn = true;
-static int  hostAuthChecks = 0;                  // Digest checks of the current request
-bool auth(authLevel){
-  authByDigest = false;
-  if(localAccess) return true;
-  if( ! hostLoggedIn) return false;
-  if(++hostAuthChecks > 1) return false;         // replayed
-  authByDigest = true;
-  return true;
+bool auth(authLevel level){
+  if(localAccess && level == authUser) return true;
+  return hostLoggedIn;
 }
 
 static uint8_t adminHash[16];
@@ -51,7 +46,7 @@ static std::string release(const char* version){                // header + some
 
 static int hostRequestNumber = 0;                // each request gets its own Authorization
 static void upload(const std::string* file, bool header = true, const char* older = nullptr, bool abort = false){
-  server.reset(); hostAuthChecks = 0;
+  server.reset();
   server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);   // each request its own
   server._uri = "/update/upload"; server._method = HTTP_POST;
   if(header) server.reqHeaders["X-IotaWatt-Update"] = "1";
@@ -59,6 +54,11 @@ static void upload(const std::string* file, bool header = true, const char* olde
   if(file){
     HTTPUpload& u = server.upload();
     u.status = UPLOAD_FILE_START; handleUpdateUpload();
+    if(server.client().stopped){                   // refused and closed: the library's next read usually
+      u.status = UPLOAD_FILE_ABORTED; handleUpdateUpload();   // fails and it reports the abort (a fully
+                                                   // buffered small one may reach the done handler: harmless)
+      return;
+    }
     for(size_t at = 0; at < file->size(); at += sizeof u.buf){
       u.currentSize = std::min(sizeof u.buf, file->size() - at);
       memcpy(u.buf, file->data() + at, u.currentSize);
@@ -82,7 +82,7 @@ static void test_upload_installs_with_login_and_header(void){
 // B143: the message log says when logging paused and for how long, so a gap in the data is explained.
 static void test_upload_logs_the_pause(void){
   std::string r = release("02_09_d9");
-  server.reset(); hostAuthChecks = 0;
+  server.reset();
   server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);
   server.reqHeaders["X-IotaWatt-Update"] = "1";
   HTTPUpload& u = server.upload();
@@ -132,7 +132,20 @@ static void test_upload_ignores_local_access(void){
   upload(&r);
   TEST_ASSERT_EQUAL_INT(401, lastCode());
   TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
-  TEST_ASSERT_TRUE(localAccess);                                 // restored
+}
+
+// S37: a refused upload is answered once, at its start, and its connection closed so the body isn't read
+// (no sampling or logging meanwhile). Nothing is stored.
+static void test_refused_upload_closed_at_start(void){
+  hostLoggedIn = false;
+  std::string r = release("02_09_d9") + std::string(4 * 2048, 'z');
+  upload(&r);
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
+  TEST_ASSERT_EQUAL_INT(401, lastCode());
+  TEST_ASSERT_TRUE_MESSAGE(server.client().stopped, "the connection stayed open: the body would still be read");
+  TEST_ASSERT_FALSE(SD.exists("/download/upload.tmp"));
+  TEST_ASSERT_EQUAL_INT(0, (int)hostLocalUnpacks.size());
+  hostLoggedIn = true;
 }
 
 // S11: a cross-site form can't add the header; without it nothing is installed.
@@ -146,7 +159,7 @@ static void test_upload_needs_header(void){
 // S13: an authorised upload that never reached the done handler must not authorise the next request.
 static void test_stale_authorisation_not_reused(void){
   std::string r = release("02_09_d9");
-  server.reset(); hostAuthChecks = 0; server.reqHeaders["X-IotaWatt-Update"] = "1";
+  server.reset(); server.reqHeaders["X-IotaWatt-Update"] = "1";
   server.reqHeaders["Authorization"] = "Digest nc=" + std::to_string(++hostRequestNumber);
   HTTPUpload& u = server.upload();
   u.status = UPLOAD_FILE_START; handleUpdateUpload();
@@ -240,7 +253,7 @@ static void test_upload_needs_room(void){
 }
 
 static void keyRequest(const char* key, bool header = true){
-  server.reset(); server._uri = "/update/key"; server._method = HTTP_POST; hostAuthChecks = 0;
+  server.reset(); server._uri = "/update/key"; server._method = HTTP_POST;
   auth(authAdmin);                                               // the router's serverOn(authAdmin) check
   if(header) server.reqHeaders["X-IotaWatt-Update"] = "1";
   server.argv["key"] = key;
@@ -286,6 +299,7 @@ int main(int, char**){
   RUN_TEST(test_upload_holds_off_the_watchdog);
   RUN_TEST(test_upload_needs_admin_password);
   RUN_TEST(test_upload_ignores_local_access);
+  RUN_TEST(test_refused_upload_closed_at_start);
   RUN_TEST(test_upload_needs_header);
   RUN_TEST(test_stale_authorisation_not_reused);
   RUN_TEST(test_aborted_upload_not_installed);
