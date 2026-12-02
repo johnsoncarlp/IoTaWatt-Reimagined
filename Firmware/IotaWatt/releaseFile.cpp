@@ -309,7 +309,11 @@ static bool unpackRelease(String version, bool allowLocal){
  * 
  * Copy release files staged in the update directory to the SD root.
  * Delete the files as they are copied and delete the directory when complete.
- * 
+ *
+ * B148: installUpdate() removes the staged iotawatt.bin once the firmware is flashed, so finding it here means
+ * the flash didn't finish (a restart cut it off): the release wasn't installed. None of its files are then
+ * (the old code copied iotawatt.bin into the SD root as a plain file and logged "Installation complete").
+ *
  ***********************************************************************************************************/
 
 bool copyUpdate(String version){
@@ -320,6 +324,19 @@ bool copyUpdate(String version){
     SD.remove((char*)version.c_str());
     return false;
   }
+  File staged;
+  bool flashed = true;
+  while(flashed && (staged = updtDir.openNextFile())){
+    if(strcmp_ci(staged.name(), "iotawatt.bin") == 0) flashed = false;
+    staged.close();
+  }
+  if( ! flashed){
+    updtDir.close();
+    log("Updater: the %s release's firmware wasn't installed (its flash didn't finish); its files weren't either.", version.c_str());
+    deleteRecursive(version);
+    return false;
+  }
+  updtDir.rewindDirectory();
   log("Updater: Installing update files for version %s", version.c_str());
   int buffSize = 512;
   uint8_t* buff = new uint8_t [buffSize];

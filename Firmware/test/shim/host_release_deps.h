@@ -21,4 +21,5 @@ inline void deleteRecursive(String path) {
   SD.remove(path.c_str());
   std::string p = path.str(); if (p.empty() || p[0] != '/') p = "/" + p;
   SD.removePrefix((p + "/").c_str());
+  SD.rmdir(p.c_str());                                  // as the device's: the directory itself goes too
 }

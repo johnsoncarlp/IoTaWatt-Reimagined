@@ -127,6 +127,25 @@ static void test_copy_update_card_full(void){
   TEST_ASSERT_FALSE_MESSAGE(copyUpdate(String("/03_00_99")), "a short write was reported installed");
   TEST_ASSERT_FALSE_MESSAGE(SD.exists("/index.htm"), "a truncated index.htm was left in place");
 }
+// B148: installUpdate() removes the staged firmware once it is flashed, so a staged IOTAWATT.BIN at the next boot
+// means the flash didn't finish (on 1 Dec 2026 a restart cut it off). The release wasn't installed: none of its
+// files are, the firmware isn't copied into the SD root as a plain file, and nothing says "Installation complete".
+static void test_copy_update_after_failed_flash(void){
+  stageRelease();
+  stage("/03_00_99/IOTAWATT.BIN", 3000, 'f');
+  hostLog.clear();
+  TEST_ASSERT_FALSE_MESSAGE(copyUpdate(String("/03_00_99")), "a release whose firmware wasn't flashed was installed");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/IOTAWATT.BIN"), "the firmware was copied into the SD root");
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(500, SD.open("/index.htm").size(), "the old page was replaced by the release's");
+  TEST_ASSERT_FALSE_MESSAGE(SD.exists("/03_00_99"), "the release's files were left staged");
+  bool complete = false, said = false;
+  for(auto& line : hostLog){
+    if(line.find("Installation complete") != std::string::npos) complete = true;
+    if(line.find("wasn't installed") != std::string::npos) said = true;
+  }
+  TEST_ASSERT_FALSE_MESSAGE(complete, "the log said the installation was complete");
+  TEST_ASSERT_TRUE_MESSAGE(said, "the log didn't say the firmware wasn't installed");
+}
 
 int main(int, char**){
   for(int i = 0; i < 32; i++) testPriv[i] = (uint8_t)(i * 7 + 3);
@@ -140,5 +159,6 @@ int main(int, char**){
   RUN_TEST(test_copy_update_installs);
   RUN_TEST(test_copy_update_create_fails);
   RUN_TEST(test_copy_update_card_full);
+  RUN_TEST(test_copy_update_after_failed_flash);
   return UNITY_END();
 }
