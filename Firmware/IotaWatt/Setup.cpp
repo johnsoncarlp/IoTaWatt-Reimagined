@@ -252,6 +252,9 @@ declare_uploaders();
   };
   size_t headerkeyssize = sizeof(headerkeys)/sizeof(char*);
   server.collectHeaders(headerkeys, headerkeyssize );
+#ifdef CORE_3_0
+  server.addHook(webRequestHook);       // S37: the login decided before any request body is read
+#endif
   server.begin();
   log("HTTP server started");
   WiFi.mode(WIFI_STA);

@@ -31,6 +31,9 @@ struct HostClient {
   bool gone = false;                               // a client that disappeared mid-reply (B127)
   bool connected() { return ! stopped && ! gone; }
   void stop() { stopped = true; }
+  std::string received;                            // S37: unread request bytes (webCloseRefused drains them)
+  int available() { return (int)received.size(); }
+  int read(uint8_t* b, size_t n) { n = std::min(n, received.size()); memcpy(b, received.data(), n); received.erase(0, n); return (int)n; }
   IPAddress ip = IPAddress(192, 168, 1, 10);       // tests may change the caller
   IPAddress remoteIP() { return ip; }
   size_t write(const char* b, size_t n) { written.append(b, n); return n; }
@@ -39,6 +42,7 @@ struct HostClient {
 };
 typedef HostClient WiFiClient;
 struct HostResponse { int code; std::string type, body; };
+inline void (*hostRequestReset)() = nullptr;     // S37: auth.cpp's per-request login, cleared by reset()
 class HostWebServer {
  public:
   std::map<std::string, std::string> argv, reqHeaders, sentHeaders;
@@ -48,7 +52,7 @@ class HostWebServer {
   void chunkSent() { if(sendsBeforeGone > 0 && --sendsBeforeGone == 0) _client.gone = true; }
   HostClient _client; HTTPUpload _upload;
   uint32_t millisPerChunk = 0;                    // models the time each streamed chunk takes
-  void reset() { millisPerChunk = 0; argv.clear(); reqHeaders.clear(); sentHeaders.clear(); responses.clear(); content.clear(); _client = HostClient(); _uri = "/"; _method = HTTP_GET; sendsBeforeGone = -1; }
+  void reset() { if(hostRequestReset) hostRequestReset(); millisPerChunk = 0; argv.clear(); reqHeaders.clear(); sentHeaders.clear(); responses.clear(); content.clear(); _client = HostClient(); _uri = "/"; _method = HTTP_GET; sendsBeforeGone = -1; }
   bool hasArg(const char* k) { return argv.count(k); }
   bool hasArg(const String& k) { return hasArg(k.c_str()); }
   String arg(const char* k) { auto it = argv.find(k); return it == argv.end() ? String() : String(it->second); }
@@ -98,6 +102,9 @@ inline bool hostAuthResult = true;
 inline int hostSavedPwds = 0;
 inline bool authSavePwds() { hostSavedPwds++; return true; }
 inline void requestAuth() { server.send(401, "text/plain", "auth"); }
+inline std::string hostDecidedAuthorization;        // S37: what the request hook passed to authDecide()
+inline int hostDecides = 0;
+inline void authDecide(const char*, const String&, const String& a, uint32_t) { hostDecides++; hostDecidedAuthorization = a.str(); }
 inline String calcH1(const char* user, const char* realm, const char* pwd) {
   // Stand-in for MD5(user:realm:pwd) (the device's ROM MD5 isn't on the host): any 32 hex digits that
   // depend on all three inputs serve the handler logic under test.

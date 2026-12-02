@@ -253,6 +253,126 @@ static void test_read_only_unchanged(void){
   TEST_ASSERT_NOT_EQUAL(403, call(HTTP_GET, "/index.htm", {}, false).code);
 }
 
+
+// S37: the request hook's header peek. It finds the end of the header block, reads the fields it needs
+// (any case, spaces around values), and says "not complete" when the block isn't all there yet.
+static void test_peek_headers(void){
+  const char* full = "Host: x\r\nauthorization:  Digest username=\"admin\"  \r\ncontent-LENGTH: 1234\r\n"
+                     "Content-Type: multipart/form-data; boundary=b\r\n\r\nBODY";
+  webHeaders h = webPeekHeaders(full, strlen(full));
+  TEST_ASSERT_TRUE(h.complete);
+  TEST_ASSERT_EQUAL_UINT32(strlen(full) - 4, h.length);            // up to and with the blank line
+  TEST_ASSERT_EQUAL_STRING("Digest username=\"admin\"", h.authorization.c_str());
+  TEST_ASSERT_EQUAL_UINT32(1234, h.contentLength);
+  TEST_ASSERT_TRUE(h.multipart);
+  TEST_ASSERT_FALSE(h.chunked);
+  const char* part = "Host: x\r\nAuthorization: Digest";
+  TEST_ASSERT_FALSE_MESSAGE(webPeekHeaders(part, strlen(part)).complete, "an incomplete block was taken as complete");
+  TEST_ASSERT_FALSE(webPeekHeaders(nullptr, 0).complete);
+  const char* chunked = "Transfer-Encoding: chunked\r\n\r\n";
+  TEST_ASSERT_TRUE(webPeekHeaders(chunked, strlen(chunked)).chunked);
+  const char* none = "\r\nBODY\r\n\r\nContent-Length: 99\r\n";       // no headers: as the hook sees it, the
+  h = webPeekHeaders(none, strlen(none));                               // blank line first, then the body
+  TEST_ASSERT_TRUE(h.complete);
+  TEST_ASSERT_EQUAL_UINT32(2, h.length);
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, h.contentLength, "body lines were read as headers");
+}
+
+// S37 review: a refused request's connection is closed only after what already arrived is read and dropped
+// (closing with unread data makes TCP reset the connection, and the client can lose the 401).
+static void test_refused_connection_drained(void){
+  server._client.received = std::string(3000, 'b');
+  webCloseRefused(server._client);
+  TEST_ASSERT_TRUE(server._client.stopped);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, server._client.available(), "unread bytes left: the close would reset the connection");
+  server.reset();
+  server._client.received = std::string(20000, 'b');                    // more than a few packets: stop anyway
+  webCloseRefused(server._client);
+  TEST_ASSERT_TRUE(server._client.stopped);
+}
+
+// S37: what the request hook does with a request, before its body is read. A body that may not proceed is
+// refused (401) or bounded (413) at once; a request without a body, or whose headers aren't all there, is
+// left to the router, which answers it as before. The login is decided from the peeked header once.
+static void test_early_check(void){
+  size_t len = 0;
+  auto check = [&](const char* method, const char* path, const char* headers){
+    return webEarlyCheck(method, String(path), headers, strlen(headers), 0x0a00a8c0, len); };
+  hostAdminOK = hostUserOK = false;
+  hostDecides = 0;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyRefuse, check("POST", "/edit", "Content-Length: 9000000\r\nContent-Type: multipart/form-data; boundary=b\r\n\r\n"),
+                                "an upload without a login wasn't refused before its body");
+  TEST_ASSERT_EQUAL_INT(1, hostDecides);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyRefuse, check("POST", "/auth", "Content-Length: 40\r\n\r\n"), "a POST without a login");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyRefuse, check("POST", "/update/upload", "Transfer-Encoding: chunked\r\n\r\n"),
+                                "a chunked body without a login");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyContinue, check("POST", "/edit", "Content-Length: 0\r\n\r\n"),
+                                "a bodyless POST (curl --digest's probe) must reach the router for its challenge");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyContinue, check("GET", "/status", "Host: x\r\n\r\n"), "a GET is the router's");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyContinue, check("POST", "/edit", "Content-Length: 9000"), "headers not all here");
+  hostUserOK = true;                                                     // a user login: reads only
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyRefuse, check("POST", "/graph/create", "Authorization: Digest x\r\nContent-Length: 40\r\n\r\n"),
+                                "a user login posting to the control plane");
+  hostAdminOK = true;
+  TEST_ASSERT_EQUAL_STRING("Digest x", hostDecidedAuthorization.c_str());
+  TEST_ASSERT_EQUAL_INT(webEarlyContinue, check("POST", "/graph/create", "Authorization: Digest x\r\nContent-Length: 4000\r\n\r\n"));
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyTooLarge, check("POST", "/graph/create", "Authorization: Digest x\r\nContent-Length: 900000\r\n\r\n"),
+                                "a POST body the handler would hold in memory isn't bounded");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyTooLarge, check("POST", "/auth", "Authorization: Digest x\r\nTransfer-Encoding: chunked\r\n\r\n"),
+                                "a chunked POST body has no length to bound");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyContinue, check("POST", "/edit", "Authorization: Digest x\r\nContent-Length: 900000\r\nContent-Type: multipart/form-data; boundary=b\r\n\r\n"),
+                                "an upload is streamed to the SD card: no bound here");
+  hostUserOK = true; hostAdminOK = false;                                  // a user login (or LAN access): reads
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyTooLarge, check("POST", "/index.htm", "Authorization: Digest u\r\nContent-Length: 20000\r\n\r\n"),
+                                "a user-level body (no page posts there) held in memory");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyTooLarge, check("POST", "/index.htm", "Authorization: Digest u\r\nContent-Length: 20000\r\nContent-Type: multipart/form-data; boundary=b\r\n\r\n"),
+                                "multipart to a user-level path: its fields are held in memory too");
+  TEST_ASSERT_EQUAL_INT(webEarlyContinue, check("POST", "/index.htm", "Authorization: Digest u\r\nContent-Length: 500\r\n\r\n"));
+  hostAdminOK = true;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(webEarlyTooLarge, check("POST", "/graph/create", "Authorization: Digest x\r\nContent-Length: 900000\r\nContent-Type: multipart/form-data; boundary=b\r\n\r\n"),
+                                "multipart exempt only on the upload routes");
+  const char* last = "Content-Length: 10\r\n\r\n";
+  check("POST", "/auth", last);
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(strlen(last), len, "the header length the hook consumes");
+}
+
+// S37: the level each request needs, from one table (routes) and one rule (files). Data plane = user;
+// everything else = admin; SD files: root, /user/, /graphs/ = user; /config*, other folders, the ESP's
+// files = admin, in any letter case (S3). Uploads are listed though their handlers are separate.
+static void test_route_levels(void){
+  struct { const char* uri; HTTPMethod m; authLevel level; } cases[] = {
+    {"/status", HTTP_GET, authUser}, {"/query", HTTP_GET, authUser}, {"/feed/data.json", HTTP_GET, authUser},
+    {"/feed/list.json", HTTP_GET, authUser}, {"/graph/getall", HTTP_GET, authUser}, {"/graph/getallplus", HTTP_GET, authUser},
+    {"/nullreq", HTTP_GET, authUser},
+    {"/command", HTTP_GET, authAdmin}, {"/vcal", HTTP_GET, authAdmin}, {"/list", HTTP_GET, authAdmin},
+    {"/edit", HTTP_POST, authAdmin}, {"/edit", HTTP_PUT, authAdmin}, {"/edit", HTTP_DELETE, authAdmin},
+    {"/auth", HTTP_POST, authAdmin}, {"/graph/create", HTTP_POST, authAdmin}, {"/graph/delete", HTTP_POST, authAdmin},
+    {"/wifi", HTTP_POST, authAdmin}, {"/wifi/scan", HTTP_GET, authAdmin}, {"/DSTtest", HTTP_GET, authAdmin},
+    {"/index.htm", HTTP_GET, authUser}, {"/user/app.htm", HTTP_GET, authUser}, {"/graphs/g1.txt", HTTP_GET, authUser},
+    {"/config.txt", HTTP_GET, authAdmin}, {"/CONFIG.TXT", HTTP_GET, authAdmin}, {"/config-1.txt", HTTP_GET, authAdmin},
+    {"/iotawatt/iotamsgs.txt", HTTP_GET, authAdmin}, {"/esp_spiffs/config.txt", HTTP_GET, authAdmin},
+    {"/download/x.bin", HTTP_GET, authAdmin}, {"/status", HTTP_POST, authUser},     // not a route: a root file
+  };
+  for(auto& c : cases){
+    char msg[64]; snprintf(msg, sizeof msg, "%s %d", c.uri, (int)c.m);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.level, webLevel(String(c.uri), c.m), msg);
+  }
+}
+
+// S37: the router asks for the login before anything else: no handler runs, no file is opened, and a
+// change isn't even checked for its confirmation header, until the request is allowed.
+static void test_router_login_first(void){
+  hostAdminOK = hostUserOK = false;
+  server._uri = "/graph/delete"; server._method = HTTP_POST; server.argv["id"] = "x";
+  server.reqHeaders["Sec-Fetch-Site"] = "cross-site";                      // would get S28's 403
+  handleRequest();
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
+  TEST_ASSERT_EQUAL_INT_MESSAGE(401, lastCode(), "something ran before the login");
+  server.reset(); server._uri = "/nosuchfile.htm";
+  handleRequest();
+  TEST_ASSERT_EQUAL_INT_MESSAGE(401, lastCode(), "a missing file answered 404 before the login: it tells what exists");
+}
+
 int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_sd_path_safe);
@@ -269,5 +389,10 @@ int main(int, char**){
   RUN_TEST(test_upload_needs_confirmation);
   RUN_TEST(test_read_only_unchanged);
   RUN_TEST(test_get_update_gone);
+  RUN_TEST(test_peek_headers);
+  RUN_TEST(test_refused_connection_drained);
+  RUN_TEST(test_early_check);
+  RUN_TEST(test_route_levels);
+  RUN_TEST(test_router_login_first);
   return UNITY_END();
 }

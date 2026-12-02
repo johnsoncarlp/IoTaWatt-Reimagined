@@ -7,57 +7,64 @@
 #endif
 #include "auth.h"
 
-// #ifndef CORE_3_0  
 static const char AUTH_HEADER[] PROGMEM = "Authorization";
-// static const char qop_auth[] PROGMEM = "qop=auth";
-// static const char WWW_Authenticate[] PROGMEM = "WWW-Authenticate";
-static const char qop_authquote[] PROGMEM = "qop=\"auth\"";
-// #endif
 static bool       authDebug = false;
-static bool       authStale = false;   // B105: the last login was right but its nonce or nc wasn't
 
-bool auth(authLevel level){
+/*****************************************************************************************************
+ * S37: one login decision per request, made before any work and reused by every later check.
+ *
+ * authDecide() looks at the request's Authorization header once and records who it is: nobody, the
+ * user, or the admin (and whether the right password came with an old nonce: B105's stale). auth(level)
+ * then only compares that with the level the path needs. The decision is made either by the server's
+ * request hook (webServer.cpp, core 3: before any body is read) or, failing that, by the first check
+ * of the request. A Digest login can be verified only once per request (a second check would be a
+ * replay and fail), which is why every check must reuse the first one's result.
+ *
+ * The decision belongs to one request: authRequestReset() clears it before each server.handleClient()
+ * call (Loop.cpp; both cores serve at most one request per call) and again in the request hook (core 3).
+ ****************************************************************************************************/
 
-  if(authDebug) Serial.printf_P(PSTR("\nAuth: authenticate %s, authcount %d\n"), level==authAdmin ? "admin" : "user", authCount());
-  authStale = false;
+enum authWho {authWhoNobody, authWhoUser, authWhoAdmin};
+static struct {
+  bool    decided   = false;
+  authWho who       = authWhoNobody;       // whose Digest login was verified
+  bool    stale     = false;               // B105: the right password, an old nonce or nc
+  bool    localRead = false;               // "Unrestricted LAN access" and the caller is on our subnet
+} authRequest;
 
-        // If no passwords or authorization not required, return true
+void authRequestReset(){
+  authRequest.decided = false;
+  authRequest.who = authWhoNobody;
+  authRequest.stale = false;
+  authRequest.localRead = false;
+}
+#ifdef IOTAWATT_HOST_TEST
+static const bool authHostResetHooked = (hostRequestReset = authRequestReset, true);   // server.reset() ends a request
+#endif
 
-  uint32_t remoteIP = server.client().remoteIP();
-  uint32_t localSubnet = subnetMask & localIP;
-  uint32_t remoteSubnet = subnetMask & remoteIP;
-  if(localAccess && (localSubnet == remoteSubnet)){
-    return true;
+static const char* authMethodName(HTTPMethod method){       // as the hash has always named them
+  switch(method){
+    case HTTP_POST:   return "POST";
+    case HTTP_PUT:    return "PUT";
+    case HTTP_DELETE: return "DELETE";
+    default:          return "GET";
   }
+}
 
-  if(!adminH1 || level == authNone){
-    return true;
-  }
+        // Verify the request's Digest login, if any, and record who it is. Every check of the login
+        // happens here, in this order: Digest, the fields present, qop=auth, this path and realm (S26),
+        // a known user with a password (S1), the password, then the nonce and nc (B105: a right password
+        // with an old nonce is "stale", so the browser retries without asking).
 
-        // If no authorization header, return false.
+void authDecide(const char* method, const String& path, const String& authorization, uint32_t remoteIP){
+  authRequestReset();
+  authRequest.decided = true;
+  authRequest.localRead = localAccess && ((subnetMask & localIP) == (subnetMask & remoteIP));
+  if( ! adminH1 || ! authorization.length()) return;       // no passwords (auth() allows), or no login
+  if(authDebug) Serial.printf_P(PSTR("Auth: header %s\n"), authorization.c_str());
+  if( ! authorization.startsWith(F("Digest "))) return;
 
-  if( ! server.hasHeader(FPSTR(AUTH_HEADER))){
-    if(authDebug) Serial.printf_P(PSTR("Auth: no authorization Header."));
-    return false;
-  }
-
-        // Authorization is required and there is an authorization header.
-
-  String authReq = server.header(FPSTR(AUTH_HEADER));
-  //authReq.toLowerCase();
-  if(authDebug) Serial.printf_P(PSTR("Auth: header %s\n"),authReq.c_str());
-
-        // If authorization is not digest, return false;
-
-  if( ! authReq.startsWith(F("Digest"))) {
-    if(authDebug) Serial.printf_P(PSTR("Auth: not digest.\r"));
-    return false;
-  }
-
-  authReq = authReq.substring(7);
-        
-        // extract required parameters for RFC 2069 simpler Digest
-
+  String authReq = authorization.substring(7);
   String _username = extractParam(authReq, F("username="));
   String _realm    = extractParam(authReq, F("realm="));
   String _nonce    = extractParam(authReq, F("nonce="));
@@ -66,115 +73,92 @@ bool auth(authLevel level){
   String _nc       = extractParam(authReq, F("nc="));
   String _cnonce   = extractParam(authReq, F("cnonce="));
   String _qop      = extractParam(authReq, F("qop="));
-
-        // Validate required parameters present
-
   if((!_realm.length()) || (!_nonce.length()) || (!_uri.length()) || (!_response.length()) || (!_cnonce.length())) {
     if(authDebug) Serial.printf_P(PSTR("Auth: required parameters missing.\n"));
-    return false;
+    return;
   }
 
         // S26: qop=auth only (RFC 2617; the server always offers it): then the hash covers nc and cnonce,
         // and a captured response can't be replayed with new nc values. The response must be for this
-        // request's path (the uri's part before '?', as server.uri()) and this device's realm.
+        // request's path (the uri's part before '?') and this device's realm.
 
-  if( ! _qop.equals("auth")) return false;
+  if( ! _qop.equals("auth")) return;
   String _path = _uri;
   int query = _path.indexOf('?');
   if(query >= 0) _path = _path.substring(0, query);
-  if( ! _path.equals(server.uri()) || ! _realm.equals(deviceName)) return false;
-
-        // If admin level required, validate auth is for admin.
-
-  if(level == authAdmin && (!_username.equals("admin"))){
-      if(authDebug) Serial.printf_P(PSTR("Auth: admin level required.\n"));
-      return false;
-  }
-
-        // Get H1 for specified password
+  if( ! _path.equals(path) || ! _realm.equals(deviceName)) return;
 
   String _H1;
+  authWho who;
   if(_username.equals("admin")){
-      _H1 = bin2hex(adminH1, 16);
+    _H1 = bin2hex(adminH1, 16);
+    who = authWhoAdmin;
   }
   else if(_username.equals("user") && userH1){
-      _H1 = bin2hex(userH1, 16);
+    _H1 = bin2hex(userH1, 16);
+    who = authWhoUser;
   }
   else {
-      return false;                     // unknown user, or "user" with no user password set
+    return;                             // unknown user, or "user" with no user password set (S1)
   }
 
-        // Check the digest 
-        
   MD5Builder md5;
   md5.begin();
-  if(server.method() == HTTP_GET){
-    md5.add(String(F("GET:")) + _uri);
-  }else if(server.method() == HTTP_POST){
-    md5.add(String(F("POST:")) + _uri);
-  }else if(server.method() == HTTP_PUT){
-    md5.add(String(F("PUT:")) + _uri);
-  }else if(server.method() == HTTP_DELETE){
-    md5.add(String(F("DELETE:")) + _uri);
-  }else{
-    md5.add(String(F("GET:")) + _uri);
-  }
+  md5.add(String(method) + ':' + _uri);
   md5.calculate();
-  String _H2 = md5.toString(); 
-
-        // complete the digest depending on qop specification.
-  
+  String _H2 = md5.toString();
   md5.begin();
-  if(_qop.equals("auth")){
-    md5.add(_H1 + ':' + _nonce + ':' + _nc + ':' + _cnonce + F(":auth:") + _H2);
-  } else {
-    md5.add(_H1 + ':' + _nonce + ':' + _H2);
-  }
-
-        // Calculate authorized response
-  
+  md5.add(_H1 + ':' + _nonce + ':' + _nc + ':' + _cnonce + F(":auth:") + _H2);
   md5.calculate();
-  String _responsecheck = md5.toString();
-
-        // If authorized response matches caller response,
-        // authorize return true
-        // Otherwise return false
-
-  if(_response != _responsecheck){
-    return false;                       // wrong password: a plain 401, and the browser asks
+  if(_response != md5.toString()){
+    return;                             // wrong password: a plain 401, and the browser asks
   }
-
-        // The password is right. See if there is an active session for this nonce and nc.
-        // B105: if not (the device restarted, the session expired, or the request arrived out of
-        // order), the 401 says stale=true and the browser retries with the new nonce without asking.
 
   authSession* session = getAuthSession(_nonce.c_str(), _nc.c_str());
   if(! session){
-      if(authDebug) Serial.printf_P(PSTR("Auth: no active auth session (stale).\n"));
-      authStale = true;
-      return false;
-  }
-  if(authDebug){
-    Serial.printf_P(PSTR("Auth: active session nonce=%s, nc=%d, lastUsed=%d\n"), bin2hex(session->nonce,16).c_str(), session->nc[3], session->lastUsed);
+    if(authDebug) Serial.printf_P(PSTR("Auth: no active auth session (stale).\n"));
+    authRequest.stale = true;
+    return;
   }
   session->lastUsed = UTCtime();
   session->authenticated = true;        // kept over unanswered challenges when sessions run out (S21)
-  return true;
+  authRequest.who = who;
 }
 
-        // Setup session and send 401 Request Authorization.
+bool authDecided(){
+  return authRequest.decided;
+}
+
+        // Is this request allowed at this level? Decides first if nothing has yet (the router's
+        // fallback when the hook couldn't). No admin password: everything is open. "Unrestricted LAN
+        // access" opens the user level (reads) only, never the admin level (S37). A user login
+        // reaches the user level; the admin login both.
+
+bool auth(authLevel level){
+  if( ! authRequest.decided){
+    authDecide(authMethodName(server.method()), server.uri(), server.header(FPSTR(AUTH_HEADER)),
+               (uint32_t)server.client().remoteIP());
+  }
+  if( ! adminH1 || level == authNone) return true;
+  if(level == authUser) return authRequest.localRead || authRequest.who != authWhoNobody;
+  return authRequest.who == authWhoAdmin;
+}
+
+        // The WWW-Authenticate value for a 401: a new session's nonce, stale=true when the request's
+        // password was right but its nonce or nc wasn't (B105).
+
+String authChallenge(){
+  char authHeader[128];
+  authSession* session = newAuthSession();
+  snprintf_P(authHeader, sizeof(authHeader), PSTR("Digest realm=\"%s\",qop=\"auth\",nonce=\"%s\"%s"), deviceName,
+             bin2hex(session->nonce,16).c_str(), authRequest.stale ? ",stale=true" : "");
+  if(authDebug) Serial.printf_P(PSTR("Auth: challenge %s\n"), authHeader);
+  return String(authHeader);
+}
 
 void requestAuth() {
-  char authHeader[128];
-  authSession* auth = newAuthSession();
-  String _deviceString = deviceName;
-  //_deviceString.toLowerCase();
-  snprintf_P(authHeader, sizeof(authHeader), PSTR("Digest realm=\"%s\",qop=\"auth\",nonce=\"%s\"%s"), _deviceString.c_str(),
-             bin2hex(auth->nonce,16).c_str(), authStale ? ",stale=true" : "");
-  authStale = false;
-  server.sendHeader(String(PSTR("WWW-Authenticate")), authHeader);
+  server.sendHeader(String(F("WWW-Authenticate")), authChallenge());
   server.send(401, F("text/html"), F("IoTaWatt-Login"));
-  if(authDebug) Serial.printf_P(PSTR("Auth: requestAuth %s\n"),authHeader);
 }
 
         // extract a parameter from authorization header String

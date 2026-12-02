@@ -68,6 +68,7 @@ void loop()
   ESP.wdtFeed();
   trace(T_LOOP,3);
   if(serverAvailable){
+    authRequestReset();                 // S37: one request per handleClient() call: its own login decision
     server.handleClient();
     trace(T_LOOP,3);
     yield();

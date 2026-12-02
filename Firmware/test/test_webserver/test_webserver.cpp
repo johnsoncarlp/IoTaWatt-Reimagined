@@ -691,24 +691,23 @@ static void upload(const char* name, const char* data, bool finish = true){
   u.status = finish ? UPLOAD_FILE_END : UPLOAD_FILE_ABORTED; handleFileUpload();
   if(finish) handleUploadDone();
 }
-// B146: an /edit upload without the admin login is answered after its body, not at its start. A 401 at
-// the start stopped the server reading the body, so a client that retried on the same connection
-// (curl's Digest dance) was misparsed and answered "No file"; the browser was unaffected because it
-// sends its login up front. While the answer is deferred nothing is created or written.
-static void test_upload_login_answered_after_body(void){
+// S37: an /edit upload without the admin login is answered at its start and its connection closed, so
+// the server reads no more of the body (it used to keep reading: no sampling or logging meanwhile, and a
+// datalog WDT restart after 300 s). The library then usually reports the upload aborted (a small upload
+// it already buffered can still reach the done handler, which only answers to a closed connection).
+// Nothing is created. (On core 3 the request hook refuses it even earlier, before the START.)
+static void test_upload_login_refused_at_start(void){
   SD.reset(); hostAuthResult = true; hostAdminResult = false;          // a user login isn't admin
   server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
   HTTPUpload& u = server.upload();
   u.filename = "/b146.txt"; u.status = UPLOAD_FILE_START; handleFileUpload();
-  TEST_ASSERT_TRUE_MESSAGE(server.responses.empty(), "the challenge was sent before the body was read");
-  memcpy(u.buf, "evil", 4); u.currentSize = 4; u.status = UPLOAD_FILE_WRITE; handleFileUpload();
-  u.status = UPLOAD_FILE_END; handleFileUpload();
-  TEST_ASSERT_TRUE_MESSAGE(server.responses.empty(), "the upload was answered before its done handler");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)server.responses.size(), "a refused upload wasn't answered at once");
+  TEST_ASSERT_EQUAL_INT(401, server.responses.back().code);
+  TEST_ASSERT_TRUE_MESSAGE(server.client().stopped, "the connection stayed open: the body would still be read");
+  u.status = UPLOAD_FILE_ABORTED; handleFileUpload();                  // the library's next read fails
+  TEST_ASSERT_EQUAL_INT(1, (int)server.responses.size());
   TEST_ASSERT_FALSE_MESSAGE(SD.exists("/b146.txt.part"), "a refused upload created a file");
-  handleUploadDone();
-  TEST_ASSERT_EQUAL_INT_MESSAGE(401, server.responses.back().code, "the challenge, with the body read");
   TEST_ASSERT_FALSE(SD.exists("/b146.txt"));
-  TEST_ASSERT_FALSE(SD.exists("/b146.txt.part"));
   hostAdminResult = true;                                              // the client's retry, with its login
   server.reset(); server._uri = "/edit"; server._method = HTTP_POST;
   u.filename = "/b146.txt"; u.status = UPLOAD_FILE_START; handleFileUpload();
@@ -874,7 +873,7 @@ int main(int, char**){
   RUN_TEST(test_graphs);
   RUN_TEST(test_spiffs_delete_answer);
   RUN_TEST(test_graph_lists_survive_bad_files);
-  RUN_TEST(test_upload_login_answered_after_body);
+  RUN_TEST(test_upload_login_refused_at_start);
   RUN_TEST(test_upload_without_file_challenges_first);
   RUN_TEST(test_config_upload_needs_the_hash);
   RUN_TEST(test_config_upload_from_another_device);

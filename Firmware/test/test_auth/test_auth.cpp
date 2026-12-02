@@ -26,7 +26,7 @@ struct Login { const char* user = "admin"; const char* pwd = "secret"; const cha
                const char* uri = "/status?wifi=yes"; const char* path = "/status"; const char* realm = nullptr;
                bool qop = true; int nc = 1; };
 
-static bool login(const String& nonce, const Login& l, authLevel level = authAdmin){
+static String digestHeader(const String& nonce, const Login& l){   // the Authorization a client would send
   String realm = l.realm ? l.realm : deviceName;
   String h1 = md5(String(l.user) + ":" + realm + ":" + l.pwd);
   String h2 = md5(String(l.method) + ":" + l.uri);
@@ -35,6 +35,11 @@ static bool login(const String& nonce, const Login& l, authLevel level = authAdm
   String response = l.qop ? md5(h1 + ":" + nonce + ":" + nc + ":" + cnonce + ":auth:" + h2) : md5(h1 + ":" + nonce + ":" + h2);
   String hdr = String("Digest username=\"") + l.user + "\", realm=\"" + realm + "\", nonce=\"" + nonce + "\", uri=\"" + l.uri +
                "\", response=\"" + response + "\", cnonce=\"" + cnonce + "\", nc=" + nc + (l.qop ? ", qop=auth" : "");
+  return hdr;
+}
+
+static bool login(const String& nonce, const Login& l, authLevel level = authAdmin){
+  String hdr = digestHeader(nonce, l);
   server.reset();
   server._method = strcmp(l.method, "POST") == 0 ? HTTP_POST : HTTP_GET;
   server._uri = l.path;
@@ -202,6 +207,56 @@ static void test_stale_edge_cases(void){
   TEST_ASSERT_FALSE_MESSAGE(lastChallengeStale(), "a user login for an admin page must not get stale=true");
 }
 
+
+// S37: a request's login is verified once and every check of that request reuses the result. A Digest
+// login can't be verified twice (the second is a replay of its nc), so the router's check and a handler's
+// later one (an upload's, the update page's) used to need their own plumbing to agree.
+static void test_login_decided_once_per_request(void){
+  String n = challenge();
+  Login l; TEST_ASSERT_TRUE(login(n, l));
+  TEST_ASSERT_TRUE_MESSAGE(auth(authAdmin), "a second check of the same request failed (verified twice: a replay)");
+  TEST_ASSERT_TRUE(auth(authUser));
+  server.reset(); server._uri = "/status";                               // the next request, no login
+  TEST_ASSERT_FALSE_MESSAGE(auth(authUser), "a login carried over to the next request");
+}
+
+// S37: the request hook decides from the peeked header; the router then reuses that decision.
+static void test_hook_decision_reused(void){
+  String n = challenge();
+  Login l;
+  String header = digestHeader(n, l);
+  server.reset(); server._uri = "/status";                                // the hook runs before the headers are parsed
+  authDecide("GET", String("/status"), header, 0);
+  TEST_ASSERT_TRUE(authDecided());
+  TEST_ASSERT_TRUE_MESSAGE(auth(authAdmin), "the router didn't reuse the hook's decision");
+}
+
+// S37: "Unrestricted LAN access" lets callers on the IoTaWatt's own subnet read without a login (the user
+// level), never change anything (the admin level). Off the subnet, or with the box unticked, a login is needed.
+static void test_lan_access_reads_only(void){
+  localIP = 0x0a00a8c0; subnetMask = 0x00ffffff;                          // 192.168.0.10/24 (little-endian)
+  localAccess = true;
+  server.reset(); server._uri = "/status"; server._client.ip = IPAddress(192, 168, 0, 77);
+  TEST_ASSERT_TRUE_MESSAGE(auth(authUser), "LAN access: a local read needed a login");
+  TEST_ASSERT_FALSE_MESSAGE(auth(authAdmin), "LAN access opened the admin level");
+  server.reset(); server._uri = "/status"; server._client.ip = IPAddress(192, 168, 5, 77);
+  TEST_ASSERT_FALSE_MESSAGE(auth(authUser), "LAN access opened reads to another subnet");
+  localAccess = false;
+  server.reset(); server._uri = "/status"; server._client.ip = IPAddress(192, 168, 0, 77);
+  TEST_ASSERT_FALSE(auth(authUser));
+  localIP = subnetMask = 0;
+}
+
+// S37: no admin password: everything is open, whatever is sent; the admin password is the master switch
+// (a user password alone, from a hand-edited file, opens nothing extra and closes nothing).
+static void test_no_admin_password_is_open(void){
+  delete[] adminH1; adminH1 = nullptr;
+  server.reset(); server._uri = "/auth"; server._method = HTTP_POST;
+  TEST_ASSERT_TRUE(auth(authAdmin));
+  server.reset(); server._uri = "/status"; server.reqHeaders["Authorization"] = "Digest garbage";
+  TEST_ASSERT_TRUE(auth(authUser));
+}
+
 int main(int, char**){
   hostUTC = 1795600000;
   UNITY_BEGIN();
@@ -213,5 +268,9 @@ int main(int, char**){
   RUN_TEST(test_sessions_survive_a_flood);
   RUN_TEST(test_stale_login_retried_silently);
   RUN_TEST(test_stale_edge_cases);
+  RUN_TEST(test_login_decided_once_per_request);
+  RUN_TEST(test_hook_decision_reused);
+  RUN_TEST(test_lan_access_reads_only);
+  RUN_TEST(test_no_admin_password_is_open);
   return UNITY_END();
 }

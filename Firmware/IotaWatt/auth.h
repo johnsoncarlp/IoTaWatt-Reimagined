@@ -18,8 +18,12 @@ struct authSession {
 
 enum authLevel {authAdmin, authUser, authNone};
 
-bool auth(authLevel);
-void requestAuth();
+bool auth(authLevel);                 // is this request allowed at this level? (decided once per request, S37)
+void requestAuth();                   // answer 401 with a challenge
+void authRequestReset();              // S37: a new request starts; nothing is decided yet
+void authDecide(const char* method, const String& path, const String& authorization, uint32_t remoteIP);
+bool authDecided();
+String authChallenge();               // the WWW-Authenticate value for a 401
 String extractParam(String& authReq,const String& param,const char delimit = '"');
 authSession* newAuthSession();
 authSession* getAuthSession(const char* nonce, const char* nc);

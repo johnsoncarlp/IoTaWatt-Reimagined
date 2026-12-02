@@ -139,7 +139,7 @@
                     The optional user password is effectively a <i>read only</i> password for use by apps that visualize data. The user password does not allow access to the configuration or SD file system, except for a special /user/ directory
                 </p>
                 <p>
-                    When "unrestricted local access" is checked, passwords will not be required for requests originating on the local LAN. They will be required only for requests that come from the internet gateway.
+                    When "Unrestricted LAN access" is checked, devices on the IoTaWatt's own subnet (the same network part of the address, by the subnet mask) can <i>read</i> without a password: everything the user password reaches. Changing anything still needs the admin password, and requests from other subnets or the internet still need a login. Anyone who can join that network can then read your data, so use it only on a network you trust.
                 </p>
                 <table id="pwdTable"></table>
                 <p>
@@ -845,7 +845,7 @@
             newPwd.setAttribute("oninput", "pwdCheck();");
             localAccess = addTableRow(pwdTable, "Unrestricted LAN access", "localAccess", "input");
             localAccess.setAttribute("type", "checkbox");
-            localAccess.title = "No passwords needed from LAN.";
+            localAccess.title = "Devices on this subnet can read without a password; changes still need the admin password.";
             localAccess.checked = deviceLocalAccess;
             pwdCheck();
         }

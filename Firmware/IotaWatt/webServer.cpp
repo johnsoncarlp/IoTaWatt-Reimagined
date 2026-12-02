@@ -139,34 +139,107 @@ bool requestConfirmed(){
   return false;
 }
 
+/*****************************************************************************************************
+ * S37: the routes and the login level each needs, in one table. The router dispatches from it, and the
+ * server's request hook (below) reads the same levels to refuse a request before any work is done, so
+ * a route's level is stated once. Data plane (readings, status) = authUser; everything else (control
+ * plane) = authAdmin (Docs/api.rst). A route with no handler is served by its own server.on() (uploads)
+ * and is listed for its level. Paths not in the table are SD files: sdLevel().
+ ****************************************************************************************************/
+
+typedef void (*webHandler)();
+struct webRoute { const char* uri; HTTPMethod method; authLevel level; webHandler fn; };
+static const char rStatus[]   PROGMEM = "/status";
+static const char rVcal[]     PROGMEM = "/vcal";
+static const char rCommand[]  PROGMEM = "/command";
+static const char rList[]     PROGMEM = "/list";
+static const char rEdit[]     PROGMEM = "/edit";
+static const char rFeedList[] PROGMEM = "/feed/list.json";
+static const char rFeedData[] PROGMEM = "/feed/data.json";
+static const char rGCreate[]  PROGMEM = "/graph/create";
+static const char rGUpdate[]  PROGMEM = "/graph/update";
+static const char rGDelete[]  PROGMEM = "/graph/delete";
+static const char rGGetall[]  PROGMEM = "/graph/getall";
+static const char rGGetplus[] PROGMEM = "/graph/getallplus";
+static const char rAuth[]     PROGMEM = "/auth";
+static const char rNullreq[]  PROGMEM = "/nullreq";
+static const char rQuery[]    PROGMEM = "/query";
+static const char rDSTtest[]  PROGMEM = "/DSTtest";
+static const char rWifi[]     PROGMEM = "/wifi";
+static const char rWifiScan[] PROGMEM = "/wifi/scan";
+
+static const webRoute webRoutes[] PROGMEM = {
+  {rStatus,   HTTP_GET,    authUser,  handleStatus},
+  {rVcal,     HTTP_GET,    authAdmin, handleVcal},
+  {rCommand,  HTTP_GET,    authAdmin, handleCommand},
+  {rList,     HTTP_GET,    authAdmin, printDirectory},        // control plane (Files): see Docs/api.rst
+  {rEdit,     HTTP_DELETE, authAdmin, handleDelete},
+  {rEdit,     HTTP_PUT,    authAdmin, handleCreate},
+  {rEdit,     HTTP_POST,   authAdmin, nullptr},               // SD upload: server.on() (Setup.cpp)
+  {rFeedList, HTTP_GET,    authUser,  handleGetFeedList},
+  {rFeedData, HTTP_GET,    authUser,  handleGetFeedData},
+  {rGCreate,  HTTP_POST,   authAdmin, handleGraphCreate},
+  {rGUpdate,  HTTP_POST,   authAdmin, handleGraphCreate},
+  {rGDelete,  HTTP_POST,   authAdmin, handleGraphDelete},
+  {rGGetall,  HTTP_GET,    authUser,  handleGraphGetall},
+  {rGGetplus, HTTP_GET,    authUser,  handleGraphGetallplus},
+  {rAuth,     HTTP_POST,   authAdmin, handlePasswords},
+  {rNullreq,  HTTP_GET,    authUser,  returnOK},
+  {rQuery,    HTTP_GET,    authUser,  handleQuery},
+  {rDSTtest,  HTTP_GET,    authAdmin, handleDSTtest},         // a diagnostic, not data
+  {rWifi,     HTTP_POST,   authAdmin, handleWifiChange},      // control plane (wifiSwitch.h)
+  {rWifiScan, HTTP_GET,    authAdmin, handleWifiScan},
+};
+
+static bool webRouteFind(const char* uri, HTTPMethod method, webRoute& found){
+  for(size_t i = 0; i < sizeof(webRoutes) / sizeof(webRoutes[0]); i++){
+    webRoute r;
+    memcpy_P(&r, &webRoutes[i], sizeof r);
+    if(r.method == method && strcmp_P(uri, r.uri) == 0){
+      found = r;
+      return true;
+    }
+  }
+  return false;
+}
+
+        // The level an SD (or ESP) file needs, from its path. The SD card (FAT) ignores case, so do the
+        // checks (S3). Root files, /user/ and /graphs/ are for the user login; /config* and every other
+        // folder need the admin login, as do the ESP's files (/esp_spiffs/: settings, S25). A folder
+        // serves its index.htm: loadFromSdCard() asks again with that path.
+
+authLevel sdLevel(const String& path){
+  String lower = path;
+  lower.toLowerCase();
+  if( ! lower.startsWith("/")) lower = '/' + lower;
+  if(lower.startsWith(F("/esp_spiffs/")) || lower.startsWith(F("/config"))) return authAdmin;
+  if(lower.startsWith(F("/user/")) || lower.startsWith(F("/graphs/"))) return authUser;
+  return lower.substring(1).indexOf('/') == -1 ? authUser : authAdmin;
+}
+
+authLevel webLevel(const String& uri, HTTPMethod method){
+  webRoute r;
+  if(webRouteFind(uri.c_str(), method, r)) return r.level;
+  return sdLevel(uri);
+}
+
 void handleRequest(){
         // B142: only the heap is checked before the login. A 401 challenge reaches no handler, so it
         // costs the caller nothing: Home Assistant authenticates every request, and the guard used to
-        // spend its burst twice over that way. The bucket is charged in serverOn(), once a request is
-        // about to be handled.
+        // spend its burst twice over that way. The bucket is charged once a handler is about to run.
+        // S37: then the login, before any other work: a request that needs one and hasn't got it gets
+        // its 401 here (or earlier, in the request hook), whatever it asks for.
   String uri = server.uri();
-  if(webGuardRefuse(uri, false)) return;                            // B142: heap only; the handler's token
-  if(requestChangesState(uri) && ! requestConfirmed()) return;      // is taken after the login (serverOn)
-  if(serverOn(authUser,  F("/status"),HTTP_GET, handleStatus)) return;
-  if(serverOn(authAdmin, F("/vcal"),HTTP_GET, handleVcal)) return;
-  if(serverOn(authAdmin, F("/command"), HTTP_GET, handleCommand)) return;
-  if(serverOn(authAdmin, F("/list"), HTTP_GET, printDirectory)) return;     // control plane (Files): see Docs/api.rst
-  if(serverOn(authAdmin, F("/edit"), HTTP_DELETE, handleDelete)) return;
-  if(serverOn(authAdmin, F("/edit"), HTTP_PUT, handleCreate)) return;
-  if(serverOn(authUser,  F("/feed/list.json"), HTTP_GET, handleGetFeedList)) return;
-  if(serverOn(authUser,  F("/feed/data.json"), HTTP_GET, handleGetFeedData)) return;
-  if(serverOn(authAdmin, F("/graph/create"),HTTP_POST, handleGraphCreate)) return;
-  if(serverOn(authAdmin, F("/graph/update"),HTTP_POST, handleGraphCreate)) return;
-  if(serverOn(authAdmin, F("/graph/delete"),HTTP_POST, handleGraphDelete)) return;
-  if(serverOn(authUser,  F("/graph/getall"), HTTP_GET, handleGraphGetall)) return;
-  if(serverOn(authUser,  F("/graph/getallplus"), HTTP_GET, handleGraphGetallplus)) return;
-  if(serverOn(authAdmin, F("/auth"), HTTP_POST, handlePasswords)) return;
-  if(serverOn(authUser,  F("/nullreq"), HTTP_GET, returnOK)) return;
-  if(serverOn(authUser,  F("/query"), HTTP_GET, handleQuery)) return;
-  if(serverOn(authAdmin, F("/DSTtest"), HTTP_GET, handleDSTtest)) return;   // a diagnostic, not data
-  if(serverOn(authAdmin, F("/wifi"), HTTP_POST, handleWifiChange)) return;       // control plane (wifiSwitch.h)
-  if(serverOn(authAdmin, F("/wifi/scan"), HTTP_GET, handleWifiScan)) return;
-
+  HTTPMethod method = server.method();
+  if(webGuardRefuse(uri, false)) return;                            // B142: heap only
+  if( ! authenticate(webLevel(uri, method))) return;                // S37: the login, before anything else
+  if(requestChangesState(uri) && ! requestConfirmed()) return;      // S28
+  webRoute route;
+  if(webRouteFind(uri.c_str(), method, route) && route.fn){
+    if(webGuardRefuse(uri)) return;                                 // B142: this handler takes the token
+    route.fn();
+    return;
+  }
 
   if(loadFromSdCard(uri)){
     return;
@@ -180,15 +253,135 @@ void handleRequest(){
   server.send(404, txtPlain_P, message);
 }
 
-bool serverOn(authLevel level, const __FlashStringHelper *uri, HTTPMethod method, genericHandler fn){
-  if(strcmp_P(server.uri().c_str(),(PGM_P)uri) == 0 && server.method() == method){
-    if( ! authenticate(level)) return true;
-    if(webGuardRefuse(server.uri())) return true;      // B142: this handler will run, so it takes the token
-    fn();
-    return true;
-  }
-  return false;
+/*****************************************************************************************************
+ * S37: refuse a request before the library reads its body. The library reads a POST's whole body into
+ * memory before any handler runs, and keeps reading an upload's body after its handler refused it;
+ * meanwhile the main loop doesn't sample or log, and after 300 s the datalog WDT restarts the device.
+ * So the server's request hook (core 3, set in Setup.cpp) calls webEarlyCheck() right after the
+ * request line, with the bytes already received: if the whole header block is there, the login is
+ * decided from it (authDecide: reused by every later check of the request), and a request with a body
+ * that may not proceed is answered and closed at once. A request without a body is left to the router,
+ * which answers it in the usual way (the connection stays open for the client's retry). If the headers
+ * aren't all there yet, nothing is decided and the router decides as before.
+ *
+ * A body the handlers will read whole (anything but an upload) is bounded: the largest one the pages
+ * send is a saved graph (at most GRAPH_FILE_MAX of JSON, URL-encoded: up to three times that).
+ ****************************************************************************************************/
+
+#define WEB_MAX_POST_BODY (3UL * 8192UL + 64UL)   // admin: a saved graph (GRAPH_FILE_MAX), URL-encoded
+#define WEB_MAX_USER_BODY 1024UL                   // user level: no page posts there at all
+
+        // The header block the hook can see: the bytes after the request line, in the first packet. A
+        // request with no headers starts with the blank line itself. Only the values used are copied.
+
+static String webHeaderValue(const char* block, size_t v, size_t vEnd){
+  while(v < vEnd && (block[v] == ' ' || block[v] == '\t')) v++;
+  while(vEnd > v && (block[vEnd-1] == ' ' || block[vEnd-1] == '\t')) vEnd--;
+  String value;
+  value.concat(block + v, vEnd - v);                     // one copy, no per-byte growth
+  return value;
 }
+
+webHeaders webPeekHeaders(const char* block, size_t len){
+  webHeaders h;
+  if( ! block) return h;
+  if(len >= 2 && block[0] == '\r' && block[1] == '\n'){   // no headers: the blank line right away
+    h.complete = true;
+    h.length = 2;
+    return h;
+  }
+  size_t end = 0;
+  for(size_t i = 0; i + 3 < len; i++){
+    if(block[i] == '\r' && block[i+1] == '\n' && block[i+2] == '\r' && block[i+3] == '\n'){ end = i + 4; break; }
+  }
+  if( ! end) return h;                                  // not all here yet
+  h.complete = true;
+  h.length = end;
+  size_t line = 0;
+  while(line + 2 < end){
+    size_t eol = line;
+    while(eol + 1 < end && ! (block[eol] == '\r' && block[eol+1] == '\n')) eol++;
+    size_t colon = line;
+    while(colon < eol && block[colon] != ':') colon++;
+    if(colon < eol){
+      size_t nameLen = colon - line;
+      const char* name = block + line;
+      if(nameLen == 13 && strncasecmp(name, "Authorization", 13) == 0) h.authorization = webHeaderValue(block, colon + 1, eol);
+      else if(nameLen == 14 && strncasecmp(name, "Content-Length", 14) == 0) h.contentLength = strtoul(webHeaderValue(block, colon + 1, eol).c_str(), nullptr, 10);
+      else if(nameLen == 12 && strncasecmp(name, "Content-Type", 12) == 0) h.multipart = webHeaderValue(block, colon + 1, eol).startsWith(F("multipart/"));
+      else if(nameLen == 17 && strncasecmp(name, "Transfer-Encoding", 17) == 0) h.chunked = webHeaderValue(block, colon + 1, eol).indexOf(F("chunked")) >= 0;
+    }
+    line = eol + 2;
+  }
+  return h;
+}
+
+        // A refused request's connection is closed. First what has already arrived is read and dropped:
+        // closing with unread data makes TCP answer with a reset, which can make the client lose the 401
+        // it was just sent (a browser then shows "connection reset" instead of asking for the password).
+        // Only what is already here: nothing more of the body is waited for.
+
+void webCloseRefused(WiFiClient& client){
+  uint8_t drop[128];
+  for(int i = 0; i < 64 && client.available() > 0; i++){  // at most 8 KB: a few packets
+    if(client.read(drop, sizeof drop) <= 0) break;
+  }
+  client.stop();
+}
+
+static HTTPMethod webMethod(const char* name){
+  if(strcmp(name, "POST") == 0) return HTTP_POST;
+  if(strcmp(name, "PUT") == 0) return HTTP_PUT;
+  if(strcmp(name, "DELETE") == 0) return HTTP_DELETE;
+  if(strcmp(name, "PATCH") == 0) return HTTP_PATCH;
+  if(strcmp(name, "HEAD") == 0) return HTTP_HEAD;
+  if(strcmp(name, "OPTIONS") == 0) return HTTP_OPTIONS;
+  return HTTP_GET;
+}
+
+webEarlyAction webEarlyCheck(const char* method, const String& path, const char* block, size_t len,
+                             uint32_t remoteIP, size_t& headerLength){
+  webHeaders h = webPeekHeaders(block, len);
+  headerLength = h.length;
+  if( ! h.complete) return webEarlyContinue;            // the router decides, as before
+  const char* hashMethod = strcmp(method, "POST") == 0 || strcmp(method, "PUT") == 0 ||
+                           strcmp(method, "DELETE") == 0 ? method : "GET";   // as the hash has always named them
+  authDecide(hashMethod, path, h.authorization, remoteIP);
+  if( ! h.contentLength && ! h.chunked) return webEarlyContinue;   // no body: the router answers
+  HTTPMethod m = webMethod(method);
+  authLevel level = webLevel(path, m);
+  if( ! auth(level)) return webEarlyRefuse;
+  webRoute route;
+  bool upload = webRouteFind(path.c_str(), m, route) && ! route.fn && h.multipart;   // streamed to the SD card
+  if(upload) return webEarlyContinue;
+  uint32_t limit = level == authUser ? WEB_MAX_USER_BODY : WEB_MAX_POST_BODY;      // a body held in memory
+  if(h.chunked || h.contentLength > limit) return webEarlyTooLarge;
+  return webEarlyContinue;
+}
+
+#ifdef CORE_3_0
+ESP8266WebServer::ClientFuture webRequestHook(const String& method, const String& url, WiFiClient* client,
+                                              ESP8266WebServer::ContentTypeFunction){
+  authRequestReset();                                   // a new request: nothing of the last one carries over
+  size_t headerLength = 0;
+  webEarlyAction action = webEarlyCheck(method.c_str(), url, client->peekBuffer(), client->peekAvailable(),
+                                        (uint32_t)client->remoteIP(), headerLength);
+  if(action == webEarlyContinue) return ESP8266WebServer::CLIENT_REQUEST_CAN_CONTINUE;
+  String reply;
+  if(action == webEarlyRefuse){
+    reply = F("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: ");
+    reply += authChallenge();
+    reply += F("\r\nContent-Type: text/html\r\nContent-Length: 14\r\nConnection: close\r\n\r\nIoTaWatt-Login");
+  }
+  else {
+    reply = F("HTTP/1.1 413 Payload Too Large\r\nContent-Type: text/plain\r\nContent-Length: 24\r\nConnection: close\r\n\r\nRequest body too large\r\n");
+  }
+  client->peekConsume(headerLength);                    // the headers are read; the body never will be
+  client->write(reply.c_str(), reply.length());
+  webCloseRefused(*client);                             // drop what arrived of the body, then close
+  return ESP8266WebServer::CLIENT_MUST_STOP;            // the library reads nothing more
+}
+#endif
 
 void returnOK() {
   server.send(200, txtPlain_P, "");
@@ -231,8 +424,7 @@ bool loadFromSdCard(String path){
   }
 
   if(path.startsWith(F("/esp_spiffs/"))){
-    if( ! authenticate(authAdmin)) return true;     // S25: served without any login before; settings
-                                                    // (the burden file): control plane, Docs/api.rst
+    if( ! authenticate(sdLevel(path))) return true; // S25: settings (the burden file): control plane, admin
     return loadFromSpiffs(path.substring(11), dataType);
   }
 
@@ -250,21 +442,7 @@ bool loadFromSdCard(String path){
     dataFile = SD.open(path.c_str());
   }
 
-          // If reading user directory or root files,
-          // authenticate as user
-          // otherwise require admin.
-
-  authLevel level = authAdmin;
-  lowerPath = path;
-  lowerPath.toLowerCase();
-  if(! lowerPath.startsWith(F("/config")) &&
-     (lowerPath.startsWith(F("/user/")) ||
-     lowerPath.startsWith(F("/graphs/")) ||
-     lowerPath.substring(1).indexOf('/') == -1) 
-     ){
-    level = authUser;
-  }
-  if( ! authenticate(level)) return true;
+  if( ! authenticate(sdLevel(path))) return true;  // S37: the same rule as the router's (a folder: its index.htm)
 
 #ifdef IOTAWATT_EMBED_WEBUI
   const char* movedTo = webuiRedirect(path.c_str(), (bool)dataFile && ! dataFile.isDirectory());
@@ -344,16 +522,9 @@ static bool uploadPutInPlace(const char* part, const char* path){
 static bool uploadAccepted = false;       // this upload's START accepted it; handleUploadDone() answers
 static bool uploadFailed = false;         // a write fell short
 static bool uploadStarted = false;        // a START was seen for this request
-static bool uploadLoginFailed = false;    // this upload's START refused the login; answer it in handleUploadDone()
 
 void handleUploadDone(){
-  if(uploadLoginFailed){
-          // B146: the challenge comes after the body. Sending it at the START left the body unread, and a
-          // client that retried on the same connection (curl's Digest dance) was then misparsed and
-          // answered "No file". Nothing was created or written while it was deferred.
-    requestAuth();
-  }
-  else if(uploadAccepted){
+  if(uploadAccepted){
     if(uploadFailed) server.send(500, txtPlain_P, F("Upload failed: the file couldn't be written."));
     else returnOK();
   }
@@ -363,7 +534,7 @@ void handleUploadDone(){
           // checked first, as for any other request; only a logged-in POST without a file gets 400.
     if(authenticate(authAdmin)) returnFail("No file", 400);
   }
-  uploadAccepted = uploadFailed = uploadStarted = uploadLoginFailed = false;
+  uploadAccepted = uploadFailed = uploadStarted = false;
 }
 
 void handleFileUpload(){
@@ -375,7 +546,6 @@ void handleFileUpload(){
   if(upload.status == UPLOAD_FILE_START){
     uploadStarted = true;                 // uploadFailed stays: a failed earlier file of this POST counts
     uploadAccepted = false;
-    uploadLoginFailed = false;            // and so does a deferred answer from an earlier part
   }
   if(upload.filename.startsWith(F("/esp_spiffs/"))){
     handleSpiffsUpload();
@@ -384,6 +554,10 @@ void handleFileUpload(){
   
   if(upload.status == UPLOAD_FILE_START){
     if(server.uri() != "/edit") return;
+    if( ! authenticate(authAdmin)){                   // S37: refused: answer now and stop reading. The
+      { auto&& refused = server.client(); webCloseRefused(refused); }               // request hook already refuses an upload without
+      return;                                         // a login on core 3; this is the fallback
+    }
     if( ! requestConfirmed()) return;                 // S28: an upload changes the SD card
     upload.filename.toLowerCase();
     if(!upload.filename.startsWith("/")){
@@ -396,13 +570,6 @@ void handleFileUpload(){
     if(upload.filename.equals(F(IOTA_CONFIG_PATH)) ||
        upload.filename.startsWith(F(IOTA_SYSTEM_DIR))){
       returnFail("Protected", 403);
-      return;
-    }
-    if( ! auth(authAdmin)){
-          // B146: only check here, never answer. A 401 at this point stops the server reading the
-          // request body; nothing is created below either way, and handleUploadDone() challenges
-          // once the body has been read, so a client's retry on the same connection is parsed.
-      uploadLoginFailed = true;
       return;
     }
     if(upload.filename.equals(F(IOTA_CONFIG_NEW_PATH))){
@@ -507,7 +674,10 @@ void handleSpiffsUpload(){
   }
   if(upload.status == UPLOAD_FILE_START){
     authorized = authenticate(authAdmin) && requestConfirmed();   // S30: as SD uploads (S28)
-    if( ! authorized) return;
+    if( ! authorized){
+      { auto&& refused = server.client(); webCloseRefused(refused); }   // S37: refused: stop reading the body
+      return;
+    }
     uploadAccepted = true;                // B106: handleUploadDone() answers
     upload.filename.toLowerCase();
     spiffsWrite(upload.filename.substring(11).c_str(), "", 0);        // Create a null file

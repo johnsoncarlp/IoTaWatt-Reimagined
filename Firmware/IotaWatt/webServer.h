@@ -16,7 +16,19 @@ extern const char txtJson_P[];
 
 void handleRequest();
 bool authenticate(authLevel);
-bool serverOn(authLevel level, const __FlashStringHelper* uri, HTTPMethod method, genericHandler fn);
+authLevel webLevel(const String& uri, HTTPMethod method);   // S37: the login level a request needs
+authLevel sdLevel(const String& path);
+struct webHeaders { bool complete = false; size_t length = 0; String authorization; uint32_t contentLength = 0;
+                    bool chunked = false; bool multipart = false; };
+webHeaders webPeekHeaders(const char* block, size_t len);
+void webCloseRefused(WiFiClient& client);   // S37: drop what arrived, then close
+enum webEarlyAction { webEarlyContinue, webEarlyRefuse, webEarlyTooLarge };
+webEarlyAction webEarlyCheck(const char* method, const String& path, const char* block, size_t len,
+                             uint32_t remoteIP, size_t& headerLength);
+#ifdef CORE_3_0
+ESP8266WebServer::ClientFuture webRequestHook(const String& method, const String& url, WiFiClient* client,
+                                              ESP8266WebServer::ContentTypeFunction);
+#endif
 void returnOK();
 void returnFail(String msg, int code=500);
 bool loadFromSdCard(String path);
@@ -45,8 +57,5 @@ void handleQuery();
 void handleWifiChange();
 void handleWifiScan();
 void handleDSTtest();
-#ifdef IOTAWATT_HOST_TEST                       // host unit tests: F() yields const char* there
-inline bool serverOn(authLevel l, const char* uri, HTTPMethod m, genericHandler fn){ return serverOn(l, (const __FlashStringHelper*)uri, m, fn); }
-#endif
 
 #endif
