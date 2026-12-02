@@ -1460,6 +1460,11 @@ void handleUpdateUpload(){
     return;
   }
   else if(upload.status == UPLOAD_FILE_WRITE){
+          // B147: the receive runs inside one server.handleClient() call with logging paused, so the
+          // datalog watchdog is held off while the file arrives; without this a slow transfer restarted
+          // the device mid-receive (268 s once). Only an authorized upload: a login that was refused
+          // keeps the old behaviour, where the WDT ends a stalled unauthorized POST.
+    dataLogWDTFeed();
           // S16: no larger than a release can be (an upload could otherwise fill the SD card and stop
           // data logging), and every write checked (a full card).
     if( ! uploadFile || uploadError) return;

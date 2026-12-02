@@ -15,6 +15,7 @@ struct Ticker {                                  // records arming; tests decide
   bool armed = false; float seconds = 0; void (*fn)() = nullptr; std::vector<uint32_t> armedAt;
   void attach(float s, void (*f)()) { armed = true; seconds = s; fn = f; armedAt.push_back(UTCtime()); }
   void detach() { armed = false; }
+  bool active() const { return armed; }          // as the device's Ticker (B147's feed checks it)
 };
 inline Ticker* hostLogWDT = nullptr;             // set by dataLog's attach (see dataLog.cpp host hook)
 inline bool     RTCrunning = true, sampling = true;

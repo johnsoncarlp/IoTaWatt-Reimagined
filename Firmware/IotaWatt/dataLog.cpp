@@ -28,15 +28,46 @@
  void dataLogWDT();
  void logtoHistory(IotaLogRecord* logRecord);
 
- uint32_t dataLog(struct serviceBlock* _serviceBlock){
+        // B147: the datalog watchdog, at file scope so dataLogWDTFeed() can reach it. logWDTFedMs is
+        // 0 while nothing is feeding it; dataLog() clears it when logging resumes.
+
+static Ticker logWDT;
+static uint32_t logWDTFedMs = 0;         // when feeding began (0: not feeding)
+static uint32_t logWDTLastFeedMs = 0;    // at most one re-arm a second
+
+        // B147: hold the datalog watchdog off while a firmware upload is received and flashed. That
+        // request is served inside one server.handleClient() call, so logging is paused, and the WDT
+        // (300 s since the last log entry) would otherwise restart the device in the middle of the
+        // flash -- the old firmware keeps running and the client never gets an answer. That happened
+        // on 1 Dec 2026 (a 268 s upload; the restart came 21 s into the flash). Bob's release
+        // download avoids this with HTTPlock; the upload path calls this instead. Bounded: only
+        // while the WDT is armed, at most once a second, and for at most ten minutes from the first
+        // feed, so a stuck loop that keeps calling it still restarts the device, and normal logging
+        // ends the feeding at once.
+
+void dataLogWDTFeed(){
+  if( ! logWDT.active()) return;
+  uint32_t now = millis();
+  if( ! logWDTFedMs){
+    logWDTFedMs = now;
+  }
+  else if(now - logWDTFedMs > 10UL * 60UL * 1000UL){
+    return;                              // past the bound: the WDT counts down as usual
+  }
+  if(logWDTLastFeedMs && now - logWDTLastFeedMs < 1000UL) return;
+  logWDTLastFeedMs = now;
+  logWDT.detach();
+  logWDT.attach(300, dataLogWDT);
+}
+
+uint32_t dataLog(struct serviceBlock* _serviceBlock){
   enum states {initialize, synchronize, logData};
-  static states state = initialize;                                                       
+  static states state = initialize;
   static IotaLogRecord* logRecord = new IotaLogRecord;
   static double accum1Then [MAXINPUTS];
   static double accum2Then [MAXINPUTS];
   static uint32_t msThen = 0;
   static bool clockBehind = false;
-  static Ticker logWDT;
 #ifdef IOTAWATT_HOST_TEST
   hostLogWDT = &logWDT;                 // host tests watch the watchdog
 #endif
@@ -152,6 +183,7 @@
           }
           logWDT.detach();
           logWDT.attach(300, dataLogWDT);
+          logWDTFedMs = 0;                // B147: logging is in charge of the WDT again
           return UTCtime() + Current_log.interval();
         }
         return logRecord->UNIXtime;
@@ -218,6 +250,7 @@
 
       logWDT.detach();
       logWDT.attach(300, dataLogWDT);
+      logWDTFedMs = 0;                    // B147: logging is in charge of the WDT again
 
       break;
     }

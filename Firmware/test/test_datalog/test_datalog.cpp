@@ -87,6 +87,38 @@ static void test_clock_steps_forward(void){
   TEST_ASSERT_FALSE(logged("behind the last log entry"));
 }
 
+// B147: a firmware upload holds the watchdog off (dataLogWDTFeed) while logging is paused, within bounds: it
+// never arms a watchdog that isn't armed, re-arms at most once a second, stops after ten minutes so a stuck
+// loop still restarts the device, and normal logging takes the watchdog back.
+static void test_watchdog_feed(void){
+  Ticker* wdt = hostLogWDT;
+  TEST_ASSERT_NOT_NULL(wdt);
+  bool was = wdt->armed;
+  wdt->detach();
+  size_t arms = wdt->armedAt.size();
+  dataLogWDTFeed();
+  TEST_ASSERT_FALSE_MESSAGE(wdt->armed, "the feed armed a watchdog that wasn't armed");
+  TEST_ASSERT_EQUAL_UINT32(arms, wdt->armedAt.size());
+  wdt->attach(300, dataLogWDT);                                  // logging armed it; now an upload pauses logging
+  arms = wdt->armedAt.size();
+  dataLogWDTFeed();
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(arms + 1, wdt->armedAt.size(), "the feed didn't re-arm the watchdog");
+  dataLogWDTFeed();
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(arms + 1, wdt->armedAt.size(), "re-armed twice within a second");
+  for(int s = 1; s <= 601; s++){ simMs += 1000; syncClock(); dataLogWDTFeed(); }   // ten minutes, fed every second
+  size_t atBound = wdt->armedAt.size();
+  for(int s = 0; s < 120; s++){ simMs += 1000; syncClock(); dataLogWDTFeed(); }    // a stuck caller keeps feeding
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(atBound, wdt->armedAt.size(), "the feed held the watchdog off past ten minutes");
+  TEST_ASSERT_TRUE(wdt->armed);
+  hostLog.clear();
+  runUntil(sb, hostUTC + 30);                                    // logging resumes and takes the watchdog back
+  arms = wdt->armedAt.size();
+  simMs += 2000; syncClock();
+  dataLogWDTFeed();
+  TEST_ASSERT_EQUAL_UINT32_MESSAGE(arms + 1, wdt->armedAt.size(), "after logging resumed, a new upload couldn't feed it");
+  if( ! was) wdt->detach();
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 24; T0 = (uint32_t)timegm(&t);
@@ -101,5 +133,6 @@ int main(int, char**){
   RUN_TEST(test_restart_with_clock_behind_log);
   RUN_TEST(test_clock_steps_back_while_running);
   RUN_TEST(test_clock_steps_forward);
+  RUN_TEST(test_watchdog_feed);
   return UNITY_END();
 }

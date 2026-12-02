@@ -98,6 +98,8 @@ inline ScriptSet* outputs = new ScriptSet();
 
 // ---- hooks the handlers call (recorded) ----
 inline bool hostAuthResult = true;
+inline std::vector<uint32_t> hostWDTFeeds;        // B147: dataLogWDTFeed() calls during uploads (the real
+inline void dataLogWDTFeed(){ hostWDTFeeds.push_back(hostMillis); }   // one is dataLog.cpp's, tested there)
 #ifndef IOTAWATT_HOST_AUTH                         // these come from the real auth.cpp in its own tests
 inline bool authByDigest = false;
 inline int hostSavedPwds = 0;

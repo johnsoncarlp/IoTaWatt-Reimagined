@@ -100,6 +100,21 @@ static void test_upload_logs_the_pause(void){
   TEST_ASSERT_TRUE_MESSAGE(received, "the upload's duration was not logged");
 }
 
+// B147: logging is paused while a release arrives, so the datalog watchdog (300 s since the last entry)
+// restarted the device in the middle of a slow one (268 s on 1 Dec 2026). An authorized upload holds it off
+// with every chunk it receives; one whose login was refused doesn't.
+static void test_upload_holds_off_the_watchdog(void){
+  std::string r = release("02_09_d9") + std::string(3 * 2048, 'y');   // several chunks
+  hostWDTFeeds.clear();
+  upload(&r);
+  TEST_ASSERT_TRUE_MESSAGE(hostWDTFeeds.size() >= 4, "an authorized upload didn't hold the watchdog off per chunk");
+  hostWDTFeeds.clear();
+  hostLoggedIn = false;
+  upload(&r);
+  hostLoggedIn = true;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)hostWDTFeeds.size(), "an upload with a refused login held the watchdog off");
+}
+
 // S11: no admin password means any page a browser on the network opens could post here.
 static void test_upload_needs_admin_password(void){
   adminH1 = nullptr;
@@ -268,6 +283,7 @@ int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_upload_installs_with_login_and_header);
   RUN_TEST(test_upload_logs_the_pause);
+  RUN_TEST(test_upload_holds_off_the_watchdog);
   RUN_TEST(test_upload_needs_admin_password);
   RUN_TEST(test_upload_ignores_local_access);
   RUN_TEST(test_upload_needs_header);

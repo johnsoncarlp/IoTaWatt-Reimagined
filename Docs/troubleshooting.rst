@@ -172,3 +172,8 @@ While a firmware file is being received, and again while it is installed, the Io
 log. The data therefore has a gap for as long as the transfer takes: usually seconds, but a slow Wi-Fi
 link or a busy SD card can make it a few minutes. The gap is expected — it doesn't mean anything else
 went wrong.
+
+A transfer and installation may take up to ten minutes. If one takes longer, the IoTaWatt restarts
+and keeps the firmware it had: nothing is half installed. The message log then shows
+"datalog WDT - restarting" and no "firmware … installed from upload" line. Upload the file again over
+a better connection.

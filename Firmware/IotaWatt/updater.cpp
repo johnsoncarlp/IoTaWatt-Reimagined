@@ -399,8 +399,9 @@ bool installUpdate(String version){
   int buffSize = 512;
   uint8_t* buff = new uint8_t[buffSize];
   while(inLen){
-    int chunk = MIN(inLen, buffSize);
-    inFile.read(buff, chunk);
+    dataLogWDTFeed();                    // B147: the flash takes ~20 s with logging paused; the WDT
+    int chunk = MIN(inLen, buffSize);    // must not restart the device in the middle of it (that
+    inFile.read(buff, chunk);            // once left the old firmware running, with no answer)
     update.write(buff, chunk);
     inLen -= chunk;
   }
