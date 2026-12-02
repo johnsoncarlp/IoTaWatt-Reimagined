@@ -85,11 +85,14 @@ Exception indicate program faults and, if frequent,
 should be posted to the support forum.
 ::
 
-    IoTaWatt revision 4.9, firmware version 02_03_20
+    IoTaWatt 5.0, IoTaWatt Reimagined firmware version 03_00_r3, build 2a144428
 
 The hardware and firmware versions.  Good to know if things
-go wrong, and also useful toget the corresponding version
-of this documentation.
+go wrong, and also useful to get the corresponding version
+of this documentation.  The build is the commit the firmware
+was built from (a ``+`` after it means the source had changes
+not yet committed); it tells two builds of the same version
+apart.  Firmware built without git says ``build unknown``.
 ::
 
     Local time zone: -5:00
