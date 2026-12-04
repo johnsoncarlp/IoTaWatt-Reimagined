@@ -45,7 +45,7 @@ Compared with the original firmware's last state (02_08_04, master of March 2026
 | Time | Time servers can be configured, or taken from DHCP. Sync interval setting. If a time server never answers, the next source is tried. The time zone is picked by name from a list (with its daylight saving rules), UTC by default. |
 | Wi-Fi | Moves to a clearly stronger access point of the same network ("roaming"). Tools → Wi-Fi changes the network of a working IoTaWatt, with a scan of the networks in range, without going back to setup mode; if the new network doesn't connect within a minute, it returns to the old one. |
 | Web server | Refuses requests with "503, retry" when memory is low or a single caller polls too fast, instead of running out of memory. |
-| Updates | Never replaces itself with an official IoTaWatt release (auto-update is off). Firmware updates come from you: over USB for now, and from the web interface once its upload page is published here. |
+| Updates | Never replaces itself with an official IoTaWatt release (auto-update is off). Firmware updates come from you: upload a signed release file on Tools → Firmware update (checked whole, signature included, before anything is installed), or flash over USB. |
 | Code | Dead and duplicated code removed. Long functions split into named steps. |
 
 Every change is tracked with its reason and origin, and every commit builds and passes the tests on
@@ -69,6 +69,9 @@ Flash the firmware image over USB:
     esptool --port /dev/ttyUSB0 write-flash 0x0 iotawatt-reimagined-1.0.0.bin
 
 To go back to the original firmware, write your backup (or an official image) the same way.
+
+**Updating** from 3.0 on works without the cable: Tools → Firmware update takes a release's
+`-release.bin` file (see [Firmware update](Docs/firmwareUpdate.rst)).
 
 The commands are for [esptool](https://github.com/espressif/esptool) v5; esptool v4 and earlier spell them
 `esptool.py … read_flash` and `write_flash`.
