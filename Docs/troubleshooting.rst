@@ -57,18 +57,11 @@ Consult the supplier or someone who can troubleshoot electronic the hardware.
 Continuous Red-Green-Red-Green.....
 -----------------------------------
 
-Downloading new firmware release. 
-Updates are published from time to time and most IotaWatt subscribe 
-to an auto-update class for which the current release may change. 
-When a new release becomes available, 
-the device initiates a download of a large file that contains 
-all of the elements of the new release. 
-The download usually takes about 5-6 seconds, but can take longer. 
-While the download is in progress, the IoTaWatt does nothing else 
-and will blink the led RED-GREEN continuously. 
-At the completion of the download, 
-the release will be installed and your IoTaWatt will restart. 
-The entire process should never take more than a minute.
+The original IoTaWatt firmware is downloading a new release (its automatic
+update): it does nothing else meanwhile, then installs the release and restarts,
+usually within a minute. IoTaWatt Reimagined never downloads releases, so it
+doesn't show this sequence. If you see it, the device is running the original
+firmware.
 
 Led Sequences
 -------------
