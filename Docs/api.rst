@@ -73,7 +73,8 @@ a query is ended after 60 seconds, so it can't stall the device: the response th
 ``"limit":<time>`` and ``"timeout":true`` (JSON with ``header=yes``) or with
 ``Limit exceeded at <time> (time limit)`` (CSV), and the client continues from that time. A JSON
 query without a header can't carry that marker, so it is cut off instead (the client sees an error).
-``group`` is at least 5 seconds (``10s``, ``1m``, ...): ``group=1s`` … ``group=4s`` are refused with
+A query selects at most 64 series (``select``, time included); more are refused with ``400``
+(``Too many columns selected``). ``group`` is at least 5 seconds (``10s``, ``1m``, ...): ``group=1s`` … ``group=4s`` are refused with
 ``400``, as ``group=3`` always was. They used to answer ``200`` with one row and an unterminated
 array.
 
@@ -93,7 +94,8 @@ recognised ``mode`` is refused (400): the original firmware reused the previous 
 /graph/getallplus
 .................
 
-The graphs saved with Graph+: names and ids (``/graphs/<id>`` returns one).
+The graphs saved with Graph+: names and ids (``/graphs/<id>`` returns one). A graph file larger than
+8 KB (which Graph+ never saves) is left out of the list.
 
 -----------------
 Errors and limits
@@ -102,7 +104,15 @@ Errors and limits
 ``400``
     A bad request; ``/query`` answers ``{"error":"..."}``.
 ``401``
-    A login is needed (Digest challenge in ``WWW-Authenticate``).
+    A login is needed (Digest challenge in ``WWW-Authenticate``). The login is normally checked as
+    soon as the request's headers arrive, before its body is read: a request that carries a body and has
+    no valid login gets its ``401`` at once, and the connection is closed. (If a client's headers arrive
+    in more than one packet, the check happens after the body, as in the original firmware.)
+``413``
+    A request body too large to hold in memory (file uploads aside): over 1 KB on data plane paths
+    (none of them takes a body) or about 24 KB on the others, or sent with
+    ``Transfer-Encoding: chunked``. Refused before the body is read, and the connection is closed. Some
+    endpoints also answer ``413`` for content they can't store (a saved graph over 8 KB).
 ``503``
     Busy: the device is low on memory, or this caller sent data requests faster than it can serve
     them. Wait for the ``Retry-After`` seconds and repeat. Each caller (IP address) may send 10 heavy
