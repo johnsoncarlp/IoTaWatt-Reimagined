@@ -58,14 +58,17 @@ reports from other devices and setups are very welcome (see [Contributing](#cont
 Your configuration and data logs live on the SD card and are kept. Before you change firmware:
 
 1. **Back up the SD card** (copy everything on it), or at least `config.txt` and the `iotawatt/` folder.
-2. **Back up the current firmware** over USB: `esptool.py --port /dev/ttyUSB0 read_flash 0 0x400000 iotawatt-backup.bin`.
+2. **Back up the current firmware** over USB: `esptool --port /dev/ttyUSB0 read-flash 0 0x400000 iotawatt-backup.bin`.
 3. Note the firmware version shown on the Status page.
 
 Flash the firmware image over USB:
 
-    esptool.py --port /dev/ttyUSB0 write_flash 0x0 iotawatt-reimagined-3.0.0.bin
+    esptool --port /dev/ttyUSB0 write-flash 0x0 iotawatt-reimagined-3.0.0.bin
 
 To go back to the original firmware, write your backup (or an official image) the same way.
+
+The commands are for [esptool](https://github.com/espressif/esptool) v5; esptool v4 and earlier spell them
+`esptool.py … read_flash` and `write_flash`.
 
 To build it yourself, see [Building](#building).
 
