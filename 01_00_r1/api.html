@@ -1,0 +1,263 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTTP API for integrations &mdash; IoTaWatt Reimagined v1.0.0-rc1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7194e588"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="HTTPS Proxy Server" href="HTTPSproxy.html" />
+    <link rel="prev" title="Query API" href="query.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">HTTP API for integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#data-plane-and-control-plane">Data plane and control plane</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#data-plane-endpoints">Data plane endpoints</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#status">/status</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#query">/query</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#feed-list-json-and-feed-data-json">/feed/list.json and /feed/data.json</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#graph-getallplus">/graph/getallplus</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#errors-and-limits">Errors and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compatibility">Compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">HTTP API for integrations</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/api.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="http-api-for-integrations">
+<h1>HTTP API for integrations<a class="headerlink" href="#http-api-for-integrations" title="Link to this heading"></a></h1>
+<p>This page is for people connecting other software to IoTaWatt Reimagined: Home Assistant, Node-RED,
+Telegraf, scripts. It describes what the firmware promises to keep stable.</p>
+<section id="data-plane-and-control-plane">
+<h2>Data plane and control plane<a class="headerlink" href="#data-plane-and-control-plane" title="Link to this heading"></a></h2>
+<p>The device’s HTTP server has two kinds of endpoints:</p>
+<p><strong>Data plane</strong>: read-only access to the measurements and to the device’s status. This is the API for
+integrations, and the endpoints below are the complete list. They never return the configuration,
+passwords, API keys or files.</p>
+<p><strong>Control plane</strong>: everything the web interface uses to configure and manage the device (the
+configuration file, the file manager, passwords, commands, firmware updates). These endpoints are not
+an integration API: they can change without notice. Use the web interface.</p>
+<p>The two planes follow the device’s two logins:</p>
+<ul class="simple">
+<li><p><strong>user</strong>: the data plane. Give integrations a user login.</p></li>
+<li><p><strong>admin</strong>: both planes.</p></li>
+</ul>
+<p>Logins use HTTP Digest authentication (<code class="docutils literal notranslate"><span class="pre">qop=auth</span></code>). With no admin password set, there is no login
+at all and both planes are open to anyone on the network; setting an admin password (Setup,
+Passwords) is strongly recommended, and a separate user password for integrations keeps the admin
+password out of them.</p>
+</section>
+<section id="data-plane-endpoints">
+<h2>Data plane endpoints<a class="headerlink" href="#data-plane-endpoints" title="Link to this heading"></a></h2>
+<p>All are <code class="docutils literal notranslate"><span class="pre">GET</span></code> requests. Responses are JSON unless stated otherwise.</p>
+<section id="status">
+<h3>/status<a class="headerlink" href="#status" title="Link to this heading"></a></h3>
+<p>Current state. Each section is included when its parameter is present (any value, e.g.
+<code class="docutils literal notranslate"><span class="pre">/status?inputs&amp;outputs</span></code> or <code class="docutils literal notranslate"><span class="pre">/status?wifi=yes</span></code>):</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">stats</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">version</span></code> (firmware, e.g. <code class="docutils literal notranslate"><span class="pre">01_00_00</span></code>), <code class="docutils literal notranslate"><span class="pre">product</span></code> (<code class="docutils literal notranslate"><span class="pre">IoTaWatt</span> <span class="pre">Reimagined</span></code>), <code class="docutils literal notranslate"><span class="pre">starttime</span></code>,
+<code class="docutils literal notranslate"><span class="pre">currenttime</span></code>, <code class="docutils literal notranslate"><span class="pre">runseconds</span></code>, <code class="docutils literal notranslate"><span class="pre">stack</span></code> (free memory, bytes), <code class="docutils literal notranslate"><span class="pre">frequency</span></code> (Hz),
+<code class="docutils literal notranslate"><span class="pre">cyclerate</span></code>, <code class="docutils literal notranslate"><span class="pre">chanrate</span></code>, <code class="docutils literal notranslate"><span class="pre">lowbat</span></code> (RTC battery low).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">inputs</span></code></dt><dd><p>An array of the active inputs: per input <code class="docutils literal notranslate"><span class="pre">channel</span></code>; for a voltage input <code class="docutils literal notranslate"><span class="pre">Vrms</span></code>, <code class="docutils literal notranslate"><span class="pre">Hz</span></code> and
+<code class="docutils literal notranslate"><span class="pre">phase</span></code>; for a power input <code class="docutils literal notranslate"><span class="pre">Watts</span></code> (a string, whole watts), <code class="docutils literal notranslate"><span class="pre">Pf</span></code>, <code class="docutils literal notranslate"><span class="pre">phase</span></code>, <code class="docutils literal notranslate"><span class="pre">lastphase</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">reversed</span></code> when its CT is reversed.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">outputs</span></code></dt><dd><p>An array: per output <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">wifi</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">connecttime</span></code>, <code class="docutils literal notranslate"><span class="pre">SSID</span></code>, <code class="docutils literal notranslate"><span class="pre">IP</span></code>, <code class="docutils literal notranslate"><span class="pre">channel</span></code>, <code class="docutils literal notranslate"><span class="pre">RSSI</span></code>, <code class="docutils literal notranslate"><span class="pre">mac</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">datalogs</span></code></dt><dd><p>An array: per log (<code class="docutils literal notranslate"><span class="pre">Current</span></code>, <code class="docutils literal notranslate"><span class="pre">History</span></code>, integrators) <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">firstkey</span></code>, <code class="docutils literal notranslate"><span class="pre">lastkey</span></code>
+(UNIX times), <code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes), <code class="docutils literal notranslate"><span class="pre">interval</span></code> (seconds).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">uploaders</span></code></dt><dd><p>An array: per uploader <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">status</span></code> (<code class="docutils literal notranslate"><span class="pre">running</span></code> or <code class="docutils literal notranslate"><span class="pre">stopped</span></code>), <code class="docutils literal notranslate"><span class="pre">lastpost</span></code> (UNIX time),
+and <code class="docutils literal notranslate"><span class="pre">message</span></code> when there is one.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">device</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">timediff</span></code> (minutes from UTC), <code class="docutils literal notranslate"><span class="pre">allowdst</span></code>, <code class="docutils literal notranslate"><span class="pre">update</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">passwords</span></code></dt><dd><p>Whether <code class="docutils literal notranslate"><span class="pre">admin</span></code> and <code class="docutils literal notranslate"><span class="pre">user</span></code> passwords are set, and <code class="docutils literal notranslate"><span class="pre">localAccess</span></code>: flags only.</p>
+</dd>
+</dl>
+</section>
+<section id="query">
+<h3>/query<a class="headerlink" href="#query" title="Link to this heading"></a></h3>
+<p>Historical data from the data logs, as a table in JSON or CSV. The parameters are described in
+<a class="reference internal" href="query.html"><span class="doc">Query API</span></a> (<code class="docutils literal notranslate"><span class="pre">show=series</span></code> lists what can be selected; <code class="docutils literal notranslate"><span class="pre">select</span></code> returns values). In this firmware
+a query is ended after 60 seconds, so it can’t stall the device: the response then ends early with
+<code class="docutils literal notranslate"><span class="pre">&quot;limit&quot;:&lt;time&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;timeout&quot;:true</span></code> (JSON with <code class="docutils literal notranslate"><span class="pre">header=yes</span></code>) or with
+<code class="docutils literal notranslate"><span class="pre">Limit</span> <span class="pre">exceeded</span> <span class="pre">at</span> <span class="pre">&lt;time&gt;</span> <span class="pre">(time</span> <span class="pre">limit)</span></code> (CSV), and the client continues from that time. A JSON
+query without a header can’t carry that marker, so it is cut off instead (the client sees an error).
+A query selects at most 64 series (<code class="docutils literal notranslate"><span class="pre">select</span></code>, time included); more are refused with <code class="docutils literal notranslate"><span class="pre">400</span></code>
+(<code class="docutils literal notranslate"><span class="pre">Too</span> <span class="pre">many</span> <span class="pre">columns</span> <span class="pre">selected</span></code>). <code class="docutils literal notranslate"><span class="pre">group</span></code> is at least 5 seconds (<code class="docutils literal notranslate"><span class="pre">10s</span></code>, <code class="docutils literal notranslate"><span class="pre">1m</span></code>, …): <code class="docutils literal notranslate"><span class="pre">group=1s</span></code> … <code class="docutils literal notranslate"><span class="pre">group=4s</span></code> are refused with
+<code class="docutils literal notranslate"><span class="pre">400</span></code>, as <code class="docutils literal notranslate"><span class="pre">group=3</span></code> always was. They used to answer <code class="docutils literal notranslate"><span class="pre">200</span></code> with one row and an unterminated
+array.</p>
+</section>
+<section id="feed-list-json-and-feed-data-json">
+<h3>/feed/list.json and /feed/data.json<a class="headerlink" href="#feed-list-json-and-feed-data-json" title="Link to this heading"></a></h3>
+<p>The Emoncms-compatible interface (used by Emoncms-style graph apps). <code class="docutils literal notranslate"><span class="pre">list.json</span></code> returns the feeds:
+per input or output <code class="docutils literal notranslate"><span class="pre">id</span></code> (<code class="docutils literal notranslate"><span class="pre">IV</span></code>, <code class="docutils literal notranslate"><span class="pre">IP</span></code> or <code class="docutils literal notranslate"><span class="pre">IE</span></code> plus the name: voltage, power, energy), <code class="docutils literal notranslate"><span class="pre">tag</span></code>,
+<code class="docutils literal notranslate"><span class="pre">name</span></code>. <code class="docutils literal notranslate"><span class="pre">data.json?id=&lt;id&gt;[,&lt;id&gt;...]&amp;start=&lt;ms&gt;&amp;end=&lt;ms&gt;&amp;interval=&lt;s&gt;</span></code> (or <code class="docutils literal notranslate"><span class="pre">mode=dailyweekly</span>
+<span class="pre">monthly|yearly</span></code>) returns one array per interval, from <code class="docutils literal notranslate"><span class="pre">start</span></code>, with a value per id in the order
+asked (at most 64 ids; the rows carry no time). Times outside the
+data log (before its start, or past its last entry, such as the last point of a range ending now) give
+<code class="docutils literal notranslate"><span class="pre">null</span></code>: the original firmware repeated the last value there. A request with neither <code class="docutils literal notranslate"><span class="pre">interval</span></code> nor a
+recognised <code class="docutils literal notranslate"><span class="pre">mode</span></code> is refused (400): the original firmware reused the previous request’s interval.
+<code class="docutils literal notranslate"><span class="pre">start</span></code> and <code class="docutils literal notranslate"><span class="pre">end</span></code> are read as unsigned, so times after 2038 work.</p>
+</section>
+<section id="graph-getallplus">
+<h3>/graph/getallplus<a class="headerlink" href="#graph-getallplus" title="Link to this heading"></a></h3>
+<p>The graphs saved with Graph+: names and ids (<code class="docutils literal notranslate"><span class="pre">/graphs/&lt;id&gt;</span></code> returns one). A graph file larger than
+8 KB (which Graph+ never saves) is left out of the list.</p>
+</section>
+</section>
+<section id="errors-and-limits">
+<h2>Errors and limits<a class="headerlink" href="#errors-and-limits" title="Link to this heading"></a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">400</span></code></dt><dd><p>A bad request; <code class="docutils literal notranslate"><span class="pre">/query</span></code> answers <code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:&quot;...&quot;}</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">401</span></code></dt><dd><p>A login is needed (Digest challenge in <code class="docutils literal notranslate"><span class="pre">WWW-Authenticate</span></code>). The login is normally checked as
+soon as the request’s headers arrive, before its body is read: a request that carries a body and has
+no valid login gets its <code class="docutils literal notranslate"><span class="pre">401</span></code> at once, and the connection is closed. (If a client’s headers arrive
+in more than one packet, the check happens after the body, as in the original firmware.)</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">413</span></code></dt><dd><p>A request body too large to hold in memory (file uploads aside): over 1 KB on data plane paths
+(none of them takes a body) or about 24 KB on the others, or sent with
+<code class="docutils literal notranslate"><span class="pre">Transfer-Encoding:</span> <span class="pre">chunked</span></code>. Refused before the body is read, and the connection is closed. Some
+endpoints also answer <code class="docutils literal notranslate"><span class="pre">413</span></code> for content they can’t store (a saved graph over 8 KB).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">503</span></code></dt><dd><p>Busy: the device is low on memory, or this caller sent data requests faster than it can serve
+them. Wait for the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> seconds and repeat. Each caller (IP address) may send 10 heavy
+requests (<code class="docutils literal notranslate"><span class="pre">/status</span></code>, <code class="docutils literal notranslate"><span class="pre">/query</span></code>, <code class="docutils literal notranslate"><span class="pre">/feed/*</span></code>, graph lists) back to back, then one more every
+0.4 seconds; other callers aren’t affected. Only a request whose login succeeded counts: a Digest
+challenge (<code class="docutils literal notranslate"><span class="pre">401</span></code>) is free.</p>
+</dd>
+</dl>
+</section>
+<section id="compatibility">
+<h2>Compatibility<a class="headerlink" href="#compatibility" title="Link to this heading"></a></h2>
+<p>The data plane stays compatible: fields are added, never renamed or removed, and these endpoints keep
+their parameters. The firmware’s host tests pin the requests Home Assistant makes (<code class="docutils literal notranslate"><span class="pre">/status?wifi</span></code>,
+<code class="docutils literal notranslate"><span class="pre">/status?inputs&amp;outputs</span></code>, and its <code class="docutils literal notranslate"><span class="pre">/query</span></code> forms). If an integration of yours depends on something
+not listed here, open an issue so it can be added and kept.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="query.html" class="btn btn-neutral float-left" title="Query API" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="HTTPSproxy.html" class="btn btn-neutral float-right" title="HTTPS Proxy Server" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

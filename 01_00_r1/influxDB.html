@@ -1,0 +1,409 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>influxDB &mdash; IoTaWatt Reimagined v1.0.0-rc1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7194e588"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Home Assistant" href="homeAssistant.html" />
+    <link rel="prev" title="Emoncms" href="Emoncms.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Configure influxDB</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#influxdb-versions-1-x-and-2-x">influxDB versions 1.x and 2.x</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#configure-influxdb-uploader">Configure influxDB uploader</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unique-version-1-parameters">Unique Version 1 Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unique-version-2-parameters">Unique Version 2 Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#tag-set">tag-set</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#measurements">measurements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#variables">Variables</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">influxDB</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/influxDB.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="influxdb">
+<h1>influxDB<a class="headerlink" href="#influxdb" title="Link to this heading"></a></h1>
+<p>influxDB is a fast open-source time-series database package.
+It can run on a variety of platforms and is also available
+as a managed, fully hosted service, from several vendors.
+As part of their “TICK” stack, InfluxData provides tools to
+facilitate collecting data from a variety of sources,
+as well as tools for infrastructure monitoring,
+alert management, data visualization, and database management.
+The popular grafana visualization tools also work well with influxDB.</p>
+<p>IoTaWatt fully supports the influxDB HTTP API for uploading data
+to influxDB at a specific interval of 5 seconds to one hour.
+Like other similar IoTaWatt services, continuity of updates is
+maintained despite outages that may interrupt the communications.</p>
+<p>This tutorial assumes you have established your own instance of influxDB
+or subscribed to a hosted service. It does not attempt to explain
+how to install or use influx or any of the related visualization tools.
+There’s a whole universe of enthusiastic users at the influxData forum,
+where you can get help with anything and everything.</p>
+<section id="influxdb-versions-1-x-and-2-x">
+<h2>influxDB versions 1.x and 2.x<a class="headerlink" href="#influxdb-versions-1-x-and-2-x" title="Link to this heading"></a></h2>
+<p>With the introduction of  InfluxDB 2.0
+the basic measurement scheme remains the same, but there are significant changes:</p>
+<ul class="simple">
+<li><p>Authentication is changed from the basic userID/password of 1.x to
+use of an 88 character base64 token.</p></li>
+<li><p>Where version 1.x organizes into a <cite>database</cite>, version 2
+introduces the concept of <cite>buckets</cite>.</p></li>
+<li><p>The native query in version 2 uses a new <cite>flux</cite> language as
+opposed to the <cite>influxQuery</cite> language in version 1.x.</p></li>
+</ul>
+<p>There are various compatibility options available for transition fromversion 1.x
+to version 2, depending on the implementation (cloud or OSS), but IoTaWatt
+now supports both versions natively.</p>
+<p>The two are similar enough that they will be covered together here with
+breakouts where needed to address the differences.</p>
+</section>
+<section id="configure-influxdb-uploader">
+<h2>Configure influxDB uploader<a class="headerlink" href="#configure-influxdb-uploader" title="Link to this heading"></a></h2>
+<p>To configure the influxDB upload service in IoTaWatt,
+Hover over Setup and click
+Data uploaders from the dropdown menu.</p>
+<p>Choose the appropriate version of influxDB…</p>
+<p>Depending on the version that you selected, you will get one of two
+similar setup menus.</p>
+<dl>
+<dt><strong>post interval</strong></dt><dd><p>Number of seconds that each data point will represent.
+The trade-off is between higher resolution (small interval) and
+minimizing the storage requirement of the data over time (larger interval).
+IoTaWatt accepts any value from 5 seconds to 3600 seconds (1 hour),
+in 5 second increments. Although not a strict requirement,
+it’s best to use a number that is an even factor or
+multiple of one minute: 5, 10, 15, 20, 30, 60, 120, etc.</p>
+</dd>
+<dt><strong>bulk send</strong></dt><dd><p>Number of interval postings to aggregate into a single HTTP request.
+Specifying 1 will send a data packet to influxDB at each interval.
+If your interval is 5 or 10, it will send a packet every 5 or 10 seconds.
+That’s fairly inefficient and can be problematic when there are internet
+connectivity issues. By specifying a larger bulk send,
+IoTaWatt will aggregate the posting data for the specified number
+of intervals and send the data in one packet.
+For instance if your interval is 10 seconds,
+specifying bulk send = 6 will cause data to be sent every 60 seconds.
+Large bulk send values will cause any real-time dashboards to update
+less frequently, so you should strike a balance.
+IoTaWatt keeps all of the data in the SD data log,
+so there is no risk of losing data by using this feature.
+Should there be any failure to deliver,
+IoTaWatt will pick up with the last successful posting when the problem is resolved.</p>
+</dd>
+<dt><strong>server URL</strong></dt><dd><p>URL of the influxDB server. If the URL begins with <a class="reference external" href="HTTPS://">HTTPS://</a> you must have
+specified a <a class="reference external" href="HTTPSproxy.html">HTTPSproxy</a> server.
+The url may contain a domain name or an IP address.
+The <em>:port number</em> is optional and defaults to the influxDB port 8086 for version 1.</p>
+</dd>
+<dt><strong>upload history from</strong></dt><dd><p>Specify the starting date that IoTaWatt will use to upload history
+to a new set of measurements. When the influxDBService starts,
+a query is made to determine the date/time of the last data written,
+qualified by the first tag-set. Data upload is initiated as follows:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Condition</p></th>
+<th class="head"><p>begin date specified</p></th>
+<th class="head"><p>begin date not specified</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>new measurement set</p></td>
+<td><p>begin date 00:00</p></td>
+<td><p>current date/time</p></td>
+</tr>
+<tr class="row-odd"><td><p>existing measurement set</p></td>
+<td><p>greater of last entry date/time or begin date</p></td>
+<td><p>last entry date/time</p></td>
+</tr>
+</tbody>
+</table>
+</dd>
+<dt><strong>measurement</strong></dt><dd><p>Name that you assign to the measurements that IoTaWatt will be posting.
+The specification can be a constant string, or can include variables
+as explained below under variables. Note that if not specified,
+the variable $name will be used.</p>
+</dd>
+</dl>
+</section>
+<section id="unique-version-1-parameters">
+<h2>Unique Version 1 Parameters<a class="headerlink" href="#unique-version-1-parameters" title="Link to this heading"></a></h2>
+<dl class="simple">
+<dt><strong>database</strong></dt><dd><p>Name of the influxDB database that you
+have created to be the repository for the IoTaWatt data.</p>
+</dd>
+<dt><strong>retention policy</strong></dt><dd><p>Optional name of the influxDB retention policy that you want to associate
+with the measurements that are written to influxDB.
+If not specified influx will use the default policy.
+If you specify a retention policy, it must be defined to influxDB before data can be written.</p>
+</dd>
+<dt><strong>username/password</strong></dt><dd><p>Optional security credentials. If specified, IoTaWatt will
+use standard authorization headers with these credentials.</p>
+</dd>
+</dl>
+</section>
+<section id="unique-version-2-parameters">
+<h2>Unique Version 2 Parameters<a class="headerlink" href="#unique-version-2-parameters" title="Link to this heading"></a></h2>
+<dl class="simple">
+<dt><strong>bucket</strong></dt><dd><p>The name of the influxDB <cite>bucket</cite> to contain the measurements.
+Roughly the equivalent of the <cite>database</cite> in v1.</p>
+</dd>
+<dt><strong>organization ID</strong></dt><dd><p>The 16 hex-digit organization identifier specific to the server instance.
+Organization Id is found from the InfluxDB Web GUI by clicking your user
+icon on the left navigation bar, then <cite>About</cite> and copy the 16 hex-digit value.</p>
+</dd>
+<dt><strong>Authorization token</strong></dt><dd><p>Authorization token produced by influx. (Data-&gt;Tokens-&gt;Generate Token-&gt; Read/Write Token for IotaWatt bucket)
+This is an 88 character base64 string that should be
+copied and pasted to avoid transcription errors.  The token is the shared secret that
+authorizes access to the bucket.</p>
+</dd>
+</dl>
+</section>
+<section id="tag-set">
+<h2>tag-set<a class="headerlink" href="#tag-set" title="Link to this heading"></a></h2>
+<dl>
+<dt><strong>tag-set</strong></dt><dd><p>A collection of optional user specified tag-key/tag-value pairs
+that will be included as part of each measurement.
+The influx documentation somewhat explains them here.
+Basically, these tags each produce a table index that can be helpful
+in increasing the performance of data retrieval.
+The first tag-set is a special case for IoTaWatt, and if specified,
+is used to uniquely identify the measurement subset from this device
+so that upload can resume seamlessly. If this is not the only device
+that will be posting to the database,
+a unique identifier for this device should be included as the
+first entry in a tag-set. tag-values can be a constant string
+or can include variables as explained below under variables</p>
+<p>edit an existing tag by clicking on it’s associated edit button,
+or add a new one with the add button. add tag-set</p>
+</dd>
+<dt><strong>field-key</strong></dt><dd><p>Each measurement contains a field key and field value.
+The field value is always the value specified in the “calculator” function.
+The field key to be used is specified here.
+It can be a constant string or can include variables as
+explained below under variables. If not specified,
+the default field key in each measurement is the string ‘value’.</p>
+</dd>
+</dl>
+</section>
+<section id="measurements">
+<h2>measurements<a class="headerlink" href="#measurements" title="Link to this heading"></a></h2>
+<dl>
+<dt><strong>measurements</strong></dt><dd><p>The set of <em>measurement</em>s that will be sent at each interval.
+The editor uses the “calculator” interface to
+create scripts to generate data using the various IoTaWatt inputs.
+Each entry will generate a measurement using the influx line protocol:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">measurement</span><span class="o">&gt;</span><span class="p">[,</span><span class="n">tag</span><span class="o">-</span><span class="n">key1</span><span class="o">=</span><span class="n">tag</span><span class="o">-</span><span class="n">value1</span><span class="p">[,</span><span class="n">tag</span><span class="o">-</span><span class="n">key2</span><span class="o">=</span><span class="n">tag</span><span class="o">-</span><span class="n">value2</span><span class="o">...</span><span class="p">]]</span> <span class="n">field</span><span class="o">-</span><span class="n">key</span><span class="o">=</span><span class="n">field</span><span class="o">-</span><span class="n">value</span> <span class="n">time</span>
+</pre></div>
+</div>
+</dd>
+</dl>
+<p>Note that <strong>measurement</strong>, <strong>tag-value</strong>, and <strong>field-key</strong> are specified
+above and can be fixed strings or can be or contain variables.
+Some examples of the various ways this can be used to create different
+types of measurement specifications are given below.</p>
+<p>As each measurement is written the <em>$name</em> and <em>$units</em> variables are
+assigned the value specified in the individual measurement specification.</p>
+<p>The units of the field set defaults to watts.
+While Watts is the typical unit reported, the following additional units are available.</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>watts</p></li>
+<li><p>volts</p></li>
+<li><p>VA</p></li>
+<li><p>pf</p></li>
+<li><p>Hz</p></li>
+<li><p>kW</p></li>
+<li><p>wH</p></li>
+<li><p>kWh</p></li>
+</ul>
+</div></blockquote>
+<p>Once configured, a new influx service will be created.
+The current state of the service and the date/time of last update
+will be displayed under the influxDB tab in the status display.</p>
+<p>influx status bar</p>
+<p>The service can be started and stopped using the start/stop button.
+When a running influx service is changed, the service is automatically stopped and restarted.</p>
+</section>
+<section id="variables">
+<h2>Variables<a class="headerlink" href="#variables" title="Link to this heading"></a></h2>
+<p>Variables provide a way to further customize the way data
+is organized in your influxDB database. This tutorial will not get
+into the implications of different conventions, except to say that future
+generic visualization templates may be based on using the default
+specifications for measurement and field key.</p>
+<p>There are three variables defined:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p><strong>$device</strong> - The name assigned to this IoTaWatt device
+in the device configuration section.</p></li>
+<li><p><strong>$name</strong> - The name specified for the current measurement</p></li>
+<li><p><strong>$units</strong> - The units specified for the current measurement</p></li>
+</ul>
+</div></blockquote>
+<p>When these variables appear as all or part of the string specified
+for measurement field key or a tag value,
+the instance of the variable name is replaced by it’s value.
+Evaluation proceeds left to right in a string.</p>
+<p>So as an example, when generating a measurement configured as:</p>
+<p>with a device name of IotaHome and the current value of the input
+solar of 2944.6,
+the following different measurements could be generated:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>measurement</p></th>
+<th class="head"><p>tag-value</p></th>
+<th class="head"><p>field-key</p></th>
+<th class="head"><p>measurement sent to influxDB</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>$name</p></td>
+<td></td>
+<td><p>value</p></td>
+<td><p>solar value=2944.6 1523810195 (This is the default)</p></td>
+</tr>
+<tr class="row-odd"><td><p>$units</p></td>
+<td><p>$device</p></td>
+<td><p>$name</p></td>
+<td><p>kWh,tag1=IotaHome solar=2944.6 1523810195</p></td>
+</tr>
+<tr class="row-even"><td><p>$device</p></td>
+<td><p>$name</p></td>
+<td><p>$units</p></td>
+<td><p>IotaHome,tag1=solar kWh=2944.6 1523810195</p></td>
+</tr>
+<tr class="row-odd"><td><p>$name.$units</p></td>
+<td></td>
+<td><p>value</p></td>
+<td><p>solar.kWh value=2944.6 1523810195</p></td>
+</tr>
+<tr class="row-even"><td><p>power</p></td>
+<td><p>$device.01</p></td>
+<td><p>$name</p></td>
+<td><p>power,tag1=IotaHome.01 solar=2944.6 1523810195</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="Emoncms.html" class="btn btn-neutral float-left" title="Emoncms" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="homeAssistant.html" class="btn btn-neutral float-right" title="Home Assistant" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

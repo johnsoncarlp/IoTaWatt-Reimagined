@@ -1,0 +1,249 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Message Log &mdash; IoTaWatt Reimagined v1.0.0-rc1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7194e588"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Troubleshooting" href="troubleshooting.html" />
+    <link rel="prev" title="HTTPS Proxy Server" href="HTTPSproxy.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Message Log</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/messageLog.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="message-log">
+<h1>Message Log<a class="headerlink" href="#message-log" title="Link to this heading"></a></h1>
+<p>The message log is the IoTaWatt’s Diary.
+It makes notes about various events that occur,
+both ordinary and unusual. These messages can be helpful in
+understanding what is happening with the device,
+or to provide insight into why something doesn’t
+appear to be working as it should.</p>
+<p>The primary method of accessed the message log is
+by hovering over the Tools main menu button and clicking
+the Message Log button.
+The config utility will cause your browser to download
+and display the most recent 10000 characters in the log.
+You can access the entire log by using the File Manager
+app to download the file /iotawatt/iotamsgs.txt and
+viewing with a text file editor.</p>
+<p>With the exception of the first messages after startup,
+all of the messages in the log will have a date and time stamp.
+Messages issued by one of the IoTaWatt Services will begin
+with the name of the service followed by a colon,
+as in this message issued from the datalog Service
+indicating it has successfully started.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">12</span><span class="o">/</span><span class="mi">23</span><span class="o">/</span><span class="mi">17</span> <span class="mi">21</span><span class="p">:</span><span class="mi">57</span><span class="p">:</span><span class="mi">06</span> <span class="n">dataLog</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span>
+</pre></div>
+</div>
+<p>While it would be impossible to maintain a list of all
+of the possible messages,
+the messages issued at startup are pretty straightforward
+and provide a lot of information.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">**</span> <span class="n">Restart</span> <span class="o">**</span>
+
+<span class="n">SD</span> <span class="n">initialized</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">Real</span> <span class="n">Time</span> <span class="n">Clock</span> <span class="ow">is</span> <span class="n">running</span><span class="o">.</span> <span class="n">Unix</span> <span class="n">time</span> <span class="mi">1546976383</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">Power</span> <span class="n">failure</span> <span class="n">detected</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">Reset</span> <span class="n">reason</span><span class="p">:</span> <span class="n">External</span> <span class="n">System</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">ESP8266</span> <span class="n">ChipID</span><span class="p">:</span> <span class="mi">427289</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">IoTaWatt</span> <span class="n">revision</span> <span class="mf">4.9</span><span class="p">,</span> <span class="n">firmware</span> <span class="n">version</span> <span class="mi">02_03_20</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">19</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">43</span><span class="n">z</span> <span class="n">SPIFFS</span> <span class="n">mounted</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">44</span> <span class="n">Local</span> <span class="n">time</span> <span class="n">zone</span><span class="p">:</span> <span class="o">-</span><span class="mi">5</span><span class="p">:</span><span class="mi">00</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">44</span> <span class="n">Using</span> <span class="n">Daylight</span> <span class="n">Saving</span> <span class="n">Time</span> <span class="p">(</span><span class="n">BST</span><span class="p">)</span> <span class="n">when</span> <span class="ow">in</span> <span class="n">effect</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">44</span> <span class="n">device</span> <span class="n">name</span><span class="p">:</span> <span class="n">IotaWatt</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">47</span> <span class="n">Connecting</span> <span class="k">with</span> <span class="n">WiFiManager</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">53</span> <span class="n">MDNS</span> <span class="n">responder</span> <span class="n">started</span> <span class="k">for</span> <span class="n">hostname</span> <span class="n">IotaWatt</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">53</span> <span class="n">LLMNR</span> <span class="n">responder</span> <span class="n">started</span> <span class="k">for</span> <span class="n">hostname</span> <span class="n">IotaWatt</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">53</span> <span class="n">HTTP</span> <span class="n">server</span> <span class="n">started</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">53</span> <span class="n">WiFi</span> <span class="n">connected</span><span class="o">.</span> <span class="n">SSID</span><span class="o">=</span><span class="n">flyaway</span><span class="p">,</span> <span class="n">IP</span><span class="o">=</span><span class="mf">192.168.1.102</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">RSSI</span> <span class="o">-</span><span class="mi">69</span><span class="n">db</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">53</span> <span class="n">timeSync</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">56</span> <span class="n">statService</span><span class="p">:</span> <span class="n">started</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">56</span> <span class="n">Updater</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span> <span class="n">Auto</span><span class="o">-</span><span class="n">update</span> <span class="k">class</span><span class="w"> </span><span class="nc">is</span> <span class="n">BETA</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">57</span> <span class="n">dataLog</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">57</span> <span class="n">dataLog</span><span class="p">:</span> <span class="n">Last</span> <span class="n">log</span> <span class="n">entry</span> <span class="mi">01</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">35</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">57</span> <span class="n">historyLog</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">57</span> <span class="n">historyLog</span><span class="p">:</span> <span class="n">Last</span> <span class="n">log</span> <span class="n">entry</span> <span class="mi">01</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">00</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">58</span> <span class="n">influxDB</span><span class="p">:</span> <span class="n">started</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="mf">192.168.1.101</span><span class="p">:</span><span class="mi">8086</span><span class="p">,</span> <span class="n">db</span><span class="o">=</span><span class="n">iotawatt</span><span class="p">,</span> <span class="n">interval</span><span class="o">=</span><span class="mi">10</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">58</span> <span class="n">Updater</span><span class="p">:</span> <span class="n">Auto</span><span class="o">-</span><span class="n">update</span> <span class="ow">is</span> <span class="n">current</span> <span class="k">for</span> <span class="k">class</span><span class="w"> </span><span class="nc">BETA</span><span class="o">.</span>
+<span class="mi">1</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">58</span> <span class="n">influxDB</span><span class="p">:</span> <span class="n">Start</span> <span class="n">posting</span> <span class="n">at</span> <span class="mi">01</span><span class="o">/</span><span class="mi">08</span><span class="o">/</span><span class="mi">19</span> <span class="mi">14</span><span class="p">:</span><span class="mi">39</span><span class="p">:</span><span class="mi">40</span>
+</pre></div>
+</div>
+<p>Some things to look for:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Real</span> <span class="n">Time</span> <span class="n">Clock</span> <span class="ow">is</span> <span class="n">running</span><span class="o">.</span> <span class="n">Unix</span> <span class="n">time</span> <span class="mi">1546976383</span>
+</pre></div>
+</div>
+<p>Except for initial setup, the RTC should always be running.
+If it is not, suspect the battery needs replacement.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Power</span> <span class="n">failure</span> <span class="n">detected</span><span class="o">.</span>
+</pre></div>
+</div>
+<p>This indicates that power interrupted prior to the restart.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Reset</span> <span class="n">reason</span><span class="p">:</span> <span class="n">External</span> <span class="n">System</span>
+</pre></div>
+</div>
+<p>This is the reason for the restart.
+External System is a normal cause. Reasons like WDT and
+Exception indicate program faults and, if frequent,
+should be posted to the support forum.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">IoTaWatt</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">IoTaWatt</span> <span class="n">Reimagined</span> <span class="n">firmware</span> <span class="n">version</span> <span class="mi">01_00</span><span class="n">_r1</span><span class="p">,</span> <span class="n">build</span> <span class="mi">2</span><span class="n">a144428</span>
+</pre></div>
+</div>
+<p>The hardware and firmware versions.  Good to know if things
+go wrong, and also useful to get the corresponding version
+of this documentation.  The build is the commit the firmware
+was built from (a <code class="docutils literal notranslate"><span class="pre">+</span></code> after it means the source had changes
+not yet committed); it tells two builds of the same version
+apart.  Firmware built without git says <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">unknown</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Local</span> <span class="n">time</span> <span class="n">zone</span><span class="p">:</span> <span class="o">-</span><span class="mi">5</span><span class="p">:</span><span class="mi">00</span>
+</pre></div>
+</div>
+<p>The local time zone specified in you config file.
+This message and all subsequent messages should
+be timestamped with local-time as opposed to UTC
+which was indicated in prior messages with by the suffix ‘z’.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">device</span> <span class="n">name</span><span class="p">:</span> <span class="n">IotaWatt</span>
+</pre></div>
+</div>
+<p>This is the external name of the unit.  It will
+be used as the hostname when connecting to
+WiFi and it is the name that you must use to
+access the device as in <a class="reference external" href="http://iotawatt.local">http://iotawatt.local</a>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">WiFi</span> <span class="n">connected</span><span class="o">.</span> <span class="n">SSID</span><span class="o">=</span><span class="n">flyaway</span><span class="p">,</span> <span class="n">IP</span><span class="o">=</span><span class="mf">192.168.1.102</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">RSSI</span> <span class="o">-</span><span class="mi">69</span><span class="n">db</span>
+</pre></div>
+</div>
+<p>Indicates connection to WiFi and the IP address
+assigned. The RSSI is an indication of WiFi signal strength.
+A good number would be between -50 and -78 or so.
+If you are having WiFi problems, this metric along with
+the channel number can be helpful in resolving.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">timeSync</span><span class="p">:</span> <span class="n">service</span> <span class="n">started</span><span class="o">.</span>
+</pre></div>
+</div>
+<p>All of the regular services will log their startup.
+Some will also provide additional information
+about their configuration or state. All messages
+from system services begin with the name of the service
+followed by a colon.</p>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="HTTPSproxy.html" class="btn btn-neutral float-left" title="HTTPS Proxy Server" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="troubleshooting.html" class="btn btn-neutral float-right" title="Troubleshooting" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

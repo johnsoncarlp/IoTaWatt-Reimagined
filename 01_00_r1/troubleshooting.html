@@ -1,0 +1,316 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Troubleshooting &mdash; IoTaWatt Reimagined v1.0.0-rc1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7194e588"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="iotawatt.local" href="dotlocal.html" />
+    <link rel="prev" title="Message Log" href="messageLog.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#led-indicator">Led Indicator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dull-green-glow">Dull Green Glow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dull-red-glow">Dull Red Glow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#not-illuminated">Not Illuminated</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#continuous-red-green-red-green">Continuous Red-Green-Red-Green…..</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#led-sequences">Led Sequences</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#red-green-green">red-green-green</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#red-green-red">red-green-red</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#red-red-green">red-red-green</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#green-red-red">green-red-red</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#red-red-red">red-red-red</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#green-red-red-red">green-red-red-red</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#green-red-red-green">green-red-red-green</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#web-pages-and-requests">Web pages and requests</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#the-web-pages-don-t-work-after-changing-files-on-the-sd-card">The web pages don’t work after changing files on the SD card</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#busy-try-again-shortly-503">“Busy, try again shortly” (503)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#a-firmware-upload-pauses-logging">A firmware upload pauses logging</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Troubleshooting</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/troubleshooting.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="troubleshooting">
+<h1>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading"></a></h1>
+<section id="led-indicator">
+<h2>Led Indicator<a class="headerlink" href="#led-indicator" title="Link to this heading"></a></h2>
+<p>The IotaWatt has a bi-color external LED indicator that is usefull in
+determining the current state and for explicitely indicating
+serious problems. Whenever there is a question about whether
+something may be wrong, it is important to look at the LED indicator.
+The LED can blink RED (R) or GREEN (G).
+When indicating a device state, it will repeat a sequence of
+colored blinks.</p>
+</section>
+<section id="dull-green-glow">
+<h2>Dull Green Glow<a class="headerlink" href="#dull-green-glow" title="Link to this heading"></a></h2>
+<p>This typically means that the device is connected and working properly.</p>
+</section>
+<section id="dull-red-glow">
+<h2>Dull Red Glow<a class="headerlink" href="#dull-red-glow" title="Link to this heading"></a></h2>
+<p>This indicates that the device is working properly,
+but either there is no WiFi connection or the real time clock
+is not initialized and the time cannot be established from
+time-servers on the internet via WiFi.
+As long as the real time clock is initialized,
+the IotaWatt can run indefinitely without WiFi.
+If you are logging to Emoncms or another server,
+that will be suspended, but IotaWatt will recognize
+when the WiFi connection is restored,
+change the led to dull green,
+and send all of the data that it was unable to send during the outage.</p>
+<p>To determine if IotaWatt is connected to the WiFi network,
+try to run the IotaWatt app from a browser on a device that
+is connected to the same WiFi network.
+If it works, the problem was probably the real time clock.</p>
+<p>If the app doesn’t start, there is a problem with the WiFi connection.
+To be sure, restart the IotaWatt by disconnecting the 5VDC power momentarily
+and then observe the led during startup.
+Follow the troubleshooting guide for led indications during startup.</p>
+</section>
+<section id="not-illuminated">
+<h2>Not Illuminated<a class="headerlink" href="#not-illuminated" title="Link to this heading"></a></h2>
+<p>Under virtually all circumstances, the led should be illuminated.
+If not, the most probable cause is that there is no 5VDC supply.
+The power supply may be faulty or the USB plug may not be inserted all the way.
+Check these things first. Try unplugging the 5VDC USB supply and reconnecting.
+Try a different 5VDC supply if available. If all else fails, a more serious
+problem with the device must be considered.
+Consult the supplier or someone who can troubleshoot electronic the hardware.</p>
+</section>
+<section id="continuous-red-green-red-green">
+<h2>Continuous Red-Green-Red-Green…..<a class="headerlink" href="#continuous-red-green-red-green" title="Link to this heading"></a></h2>
+<p>The original IoTaWatt firmware is downloading a new release (its automatic
+update): it does nothing else meanwhile, then installs the release and restarts,
+usually within a minute. IoTaWatt Reimagined never downloads releases, so it
+doesn’t show this sequence. If you see it, the device is running the original
+firmware.</p>
+</section>
+<section id="led-sequences">
+<h2>Led Sequences<a class="headerlink" href="#led-sequences" title="Link to this heading"></a></h2>
+<section id="red-green-green">
+<h3>red-green-green<a class="headerlink" href="#red-green-green" title="Link to this heading"></a></h3>
+<p>IoTaWatt is having trouble connecting to the WiFi network.
+If this is a new IoTaWatt, or the network has changed,
+you will need to specify a new network.
+Otherwise, wait several minutes and the LED pattern
+should change to a new code. Follow the advice for that code.</p>
+</section>
+<section id="red-green-red">
+<h3>red-green-red<a class="headerlink" href="#red-green-red" title="Link to this heading"></a></h3>
+<p>A corrupted datalog (current or history) has been discovered.
+The file is being scanned from beginning top end and a diagnostic
+file will be created. This can take an hour or more for large logs.
+Allow to run to completion, after which the damaged log will be
+deleted and a new log created.</p>
+</section>
+<section id="red-red-green">
+<h3>red-red-green<a class="headerlink" href="#red-red-green" title="Link to this heading"></a></h3>
+<p>The configured WiFi network is unavailable and the real-time-clock
+is not running. IoTaWatt can run without WiFi,
+but it cannot accumulate log data if it doesn’t know what time it is,
+and it sets the real-time-clock from the internet.
+Determine the problem with your WiFi network or connect to a new network.</p>
+</section>
+<section id="green-red-red">
+<h3>green-red-red<a class="headerlink" href="#green-red-red" title="Link to this heading"></a></h3>
+<p>IoTaWatt is having trouble accessing the SDcard inside the device.
+This typically happens during a restart of the device.
+You will need to power off the device and open it up by
+removing the four screws located under the rubber feet.
+Check that the SDcard is firmly seated in the socket and retry.</p>
+<p>If problem persists, your card may have failed.
+You can try to insert the card into a computer that accepts SD
+cards to see if it can be read. If so, the problem is probably
+the IoTaWatt SD card socket and the device will need to be replaced.
+The good news is that the card should work in a replacement device
+and pick up where you left off with all historical data intact.</p>
+<p>If your card cannot be read by another device, it is probably
+the card itself. Unfortunately, these things do fail from time-to-time.
+To be sure, insert any other available SDcard and try to restart.
+If the error indication changes to something else, it is probably
+a failure of the SDcard. Sadly, you will need to obtain a new
+one and initialize it with the files that are in the SD directory
+of the GitHub project. All historical data is lost and you will
+need to reconfigure the device as if were new.</p>
+</section>
+<section id="red-red-red">
+<h3>red-red-red<a class="headerlink" href="#red-red-red" title="Link to this heading"></a></h3>
+<p>This is a catch-all panic code, where the firmware has detected a
+situation that should not happen, or is impossible to deal with.
+Possibly there will be some diagnostic clues in the message log,
+or it may require connecting a serial terminal to the USB port
+to obtain further diagnostics. Problems in this category are beyond
+the scope of this document.</p>
+</section>
+<section id="green-red-red-red">
+<h3>green-red-red-red<a class="headerlink" href="#green-red-red-red" title="Link to this heading"></a></h3>
+<p>The config.txt file was not found on the SDcard.  Possibly
+the SDcard has been damaged, or the file was inadvertently
+deleted.  The card must be removed, examined in another
+computer, and a new config.txt file provided.</p>
+</section>
+<section id="green-red-red-green">
+<h3>green-red-red-green<a class="headerlink" href="#green-red-red-green" title="Link to this heading"></a></h3>
+<p>The config.txt file format is invalid (not valid Json)
+and could not be used.  This could be the result of
+editing the file improperly, or an error in saving the
+configuration.  It may be possible to repair the file
+by mounting the SDcard in another computer and using
+a Json linter to find the errors.  Otherwise, it may
+be necessary to replace the config.txt file.</p>
+</section>
+</section>
+<section id="web-pages-and-requests">
+<h2>Web pages and requests<a class="headerlink" href="#web-pages-and-requests" title="Link to this heading"></a></h2>
+<section id="the-web-pages-don-t-work-after-changing-files-on-the-sd-card">
+<h3>The web pages don’t work after changing files on the SD card<a class="headerlink" href="#the-web-pages-don-t-work-after-changing-files-on-the-sd-card" title="Link to this heading"></a></h3>
+<p>The pages are built into the firmware. If <code class="docutils literal notranslate"><span class="pre">Use</span> <span class="pre">web</span> <span class="pre">UI</span> <span class="pre">files</span> <span class="pre">from</span> <span class="pre">SD</span> <span class="pre">card</span></code> is on (Setup → Device) and
+a page on the card is broken or out of date, open <code class="docutils literal notranslate"><span class="pre">http://iotawatt.local/?ui=embedded</span></code> (or the
+device’s address) to get the built-in pages back, then turn the setting off.</p>
+</section>
+<section id="busy-try-again-shortly-503">
+<h3>“Busy, try again shortly” (503)<a class="headerlink" href="#busy-try-again-shortly-503" title="Link to this heading"></a></h3>
+<p>The IoTaWatt answers 503 instead of running out of memory: when its free memory is low, or when one
+caller sends data requests faster than it can serve them (10 back to back, then one every 0.4 seconds).
+Programs that retry (Home Assistant does) recover by themselves. If a script of yours gets it often,
+slow it down; see <a class="reference external" href="api.html">HTTP API for integrations</a>.</p>
+</section>
+<section id="a-firmware-upload-pauses-logging">
+<h3>A firmware upload pauses logging<a class="headerlink" href="#a-firmware-upload-pauses-logging" title="Link to this heading"></a></h3>
+<p>While a firmware file is being received, and again while it is installed, the IoTaWatt doesn’t measure or
+log. The data therefore has a gap for as long as the transfer takes: usually seconds, but a slow Wi-Fi
+link or a busy SD card can make it a few minutes. The gap is expected — it doesn’t mean anything else
+went wrong.</p>
+<p>A transfer and installation may take up to ten minutes. If one takes longer, the IoTaWatt restarts
+and keeps the firmware it had: nothing is half installed. The message log then shows
+“datalog WDT - restarting” and no “firmware … installed from upload” line. Upload the file again over
+a better connection.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="messageLog.html" class="btn btn-neutral float-left" title="Message Log" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="dotlocal.html" class="btn btn-neutral float-right" title="iotawatt.local" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

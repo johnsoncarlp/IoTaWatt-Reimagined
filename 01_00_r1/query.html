@@ -1,0 +1,660 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Query API &mdash; IoTaWatt Reimagined v1.0.0-rc1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7194e588"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="HTTP API for integrations" href="api.html" />
+    <link rel="prev" title="File Manager and Editor" href="fileManager.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Query API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#query-types">Query types</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#show">show</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#select">select</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#query-show">query?show</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#query-select">query?select</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#select-series1-series2">select=[<em>series1</em> [, <em>series2</em> …]]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#begin-time-specifier">&amp;begin=&lt;time specifier&gt;</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#end-time-specifier">&amp;end=&lt;time specifier&gt;</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#group-auto-all-n-s-m-h-d-w-m-y">&amp;group={ <strong>auto</strong> | all | &lt;n&gt; {s | m | h | d | w | M | y}}</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#format-json-csv">&amp;format={ <strong>json</strong> | csv}</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#header-no-yes">&amp;header={ <strong>no</strong> | yes }</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#missing-null-skip-zero">&amp;missing={ <strong>null</strong> | skip | zero}</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#resolution-low-high">&amp;resolution={ <strong>low</strong> | high }</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#limit-n-none">&amp;limit={<strong>n</strong> | none }</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#time-specifiers">time specifiers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#unix-time">Unix time</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#iso-time">ISO time</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#relative-time">Relative time</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#responses">Responses</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#invalid-query">400 invalid query.</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#success">200 Success</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Query API</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/query.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="query-api">
+<h1>Query API<a class="headerlink" href="#query-api" title="Link to this heading"></a></h1>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
+<p>The IoTaWatt Query API provides access to the historical data in the datalogs
+using a restful interface that produces a table of JSON or CSV data.
+The table columns can be time, IoTaWatt inputs and IoTaWatt outputs.
+The table rows are datalog values grouped by a fixed time period or relative time
+periods like days, weeks, months and years.</p>
+<p>Values can be requested for a variety of measurements such as Watts, Volts or Amps.</p>
+<p>The Query API provides data to the Graph+ utility.</p>
+</section>
+<section id="query-types">
+<h2>Query types<a class="headerlink" href="#query-types" title="Link to this heading"></a></h2>
+<p>There are two basic queries currently supported:</p>
+<section id="show">
+<h3>show<a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Used to obtain a list of all inputs and outputs available to the query.</p>
+</div></blockquote>
+</section>
+<section id="select">
+<h3>select<a class="headerlink" href="#select" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Used to select a set of series for a particular time period and return a
+table of values in JSON or CSV format.</p>
+</div></blockquote>
+</section>
+</section>
+<section id="query-show">
+<h2>query?show<a class="headerlink" href="#query-show" title="Link to this heading"></a></h2>
+<p>This is the only form of the show query:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>HTTP://iotawatt.local/query?show=series
+</pre></div>
+</div>
+<p>This query simply lists all of the available inputs and outputs along with their respective
+primary unit of measure. The format is always JSON.</p>
+<p>The response lists the series names that the select query will recognize.
+Here is a typical response from a simple configuration:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"series"</span><span class="p">:[{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"voltage"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Volts"</span><span class="p">},{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"mains1"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">},</span>
+<span class="p">{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"mains2"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">},{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"solar"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">},</span>
+<span class="p">{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"heat_pump"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">},{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"mains"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">},</span>
+<span class="p">{</span><span class="s2">"name"</span><span class="p">:</span><span class="s2">"used"</span><span class="p">,</span><span class="s2">"unit"</span><span class="p">:</span><span class="s2">"Watts"</span><span class="p">}]}</span>
+</pre></div>
+</div>
+</section>
+<section id="query-select">
+<h2>query?select<a class="headerlink" href="#query-select" title="Link to this heading"></a></h2>
+<section id="select-series1-series2">
+<h3>select=[<em>series1</em> [, <em>series2</em> …]]<a class="headerlink" href="#select-series1-series2" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Required parameter. Specifies the series to be returned in the columns of the response.
+There are three types of series that can be requested:</p>
+<dl>
+<dt>time [ <strong>.local</strong> | .utc] [ <strong>.iso</strong> | .unix]</dt><dd><p>Returns the time of the beginning of the reporting group.
+Modifiers can be used to specify local (default) or utc time,
+and iso date format(default) or unix seconds since 1/1/1970 format.</p>
+</dd>
+<dt>&lt;voltage input or output&gt; [ <strong>.volts</strong> | .hz] [.d&lt;n&gt;]</dt><dd><dl class="simple">
+<dt>A voltage input or output.  A unit modifier can be used to specify:</dt><dd><ul class="simple">
+<li><p>.volts (default)</p></li>
+<li><p>.hz (frequency).</p></li>
+</ul>
+</dd>
+</dl>
+<p>The .d&lt;n&gt; modifier overides the default number of decimal digits.</p>
+</dd>
+<dt>&lt;power input or output&gt; [ <strong>.watts</strong> | .amps | .wh | .va | .var | .varh | .pf] [.d&lt;n&gt;]</dt><dd><dl class="simple">
+<dt>A power input or output. A unit modifier can be used to specify:</dt><dd><ul class="simple">
+<li><p>.watts (default)</p></li>
+<li><p>.amps</p></li>
+<li><p>.wh (watt-hours)</p></li>
+<li><p>.va (volt-ampere)</p></li>
+<li><p>.var (volt-ampere-reactive)</p></li>
+<li><p>.varh (volt-ampere-reactive hours)</p></li>
+<li><p>.pf (power factor)</p></li>
+</ul>
+</dd>
+</dl>
+<p>The .d&lt;n&gt; modifier overides the default number of decimal digits.</p>
+</dd>
+<dt>An example might be:</dt><dd><p><cite>select=[time.local.unix,mains.watts.d0,solar.wh.d1]</cite></p>
+</dd>
+</dl>
+</div></blockquote>
+</section>
+<section id="begin-time-specifier">
+<h3>&amp;begin=&lt;time specifier&gt;<a class="headerlink" href="#begin-time-specifier" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Required parameter. Time can be specified in a variety of relative and absolute
+formats.  See <a class="reference internal" href="#time-specifiers">time specifiers</a></p>
+</div></blockquote>
+</section>
+<section id="end-time-specifier">
+<h3>&amp;end=&lt;time specifier&gt;<a class="headerlink" href="#end-time-specifier" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Required parameter. Time can be specified in a variety of relative and absolute
+formats.  See <a class="reference internal" href="#time-specifiers">time specifiers</a>. end must be greater than begin.</p>
+</div></blockquote>
+</section>
+<section id="group-auto-all-n-s-m-h-d-w-m-y">
+<h3>&amp;group={ <strong>auto</strong> | all | &lt;n&gt; {s | m | h | d | w | M | y}}<a class="headerlink" href="#group-auto-all-n-s-m-h-d-w-m-y" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter.  The datalog contains measurements at 5 second (current log)
+and 1 minute (history log) intervals.  This parameter specifies how to group
+those measurements into rows in the response table.  The simple way, useful for
+detailed examination of short time periods, is to use some fixed number of
+seconds or minutes.  When looking at longer time periods, it can be useful to
+group by hour, day, week etc.  IoTaWatt knows where these boundaries are
+and will return the correct grouping taking into account daylight time changes,
+days-in-month, and leap years.</p>
+<p>The default is <strong>auto</strong>, which selects a fixed time group to yield about 360 rows
+(resolution=low) or 720 rows (resolution=high).</p>
+<p><em>all</em> will cause all of the data in the time period to be treated as a single group.
+For most units, this will result in the average value over the entire period.
+For Wh, it will result in the total Wh for the entire period.</p>
+<p>To overide, specify a time unit preceeded by a multiplier, as in:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>10s (ten seconds)</p></li>
+<li><p>5m (five minutes)</p></li>
+<li><p>1h (one hour)</p></li>
+<li><p>1M (one month) <em>note case sensitive m=minutes, M=months</em></p></li>
+</ul>
+</div></blockquote>
+<p>The smallest group is 5 seconds, the resolution of the data log: <code class="docutils literal notranslate"><span class="pre">group=1s</span></code> to <code class="docutils literal notranslate"><span class="pre">group=4s</span></code>
+are refused with 400 (<code class="docutils literal notranslate"><span class="pre">Invalid</span> <span class="pre">group</span></code>).</p>
+</div></blockquote>
+</section>
+<section id="format-json-csv">
+<h3>&amp;format={ <strong>json</strong> | csv}<a class="headerlink" href="#format-json-csv" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter specifies the format of the query response.
+The default is <strong>json</strong>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">json<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Json format where the response is a Json object enclosed in brackets {}
+and the data table is a json array “data”:[[series1,series2,..],[series1…]]</p>
+</dd>
+<dt class="field-even">csv<span class="colon">:</span></dt>
+<dd class="field-even"><p>Comma Separated Values table.</p>
+</dd>
+</dl>
+</div></blockquote>
+</section>
+<section id="header-no-yes">
+<h3>&amp;header={ <strong>no</strong> | yes }<a class="headerlink" href="#header-no-yes" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter specifies if a header is to be included to describe the
+columns (series) included in the response. Default is <strong>no</strong>.</p>
+<p>For <em>&amp;format=csv</em>, a row is prepended to the data with a comma delimited
+list of the series names.</p>
+<p>For <em>&amp;format=json</em>, the array “labels”:[series1 [,series2 ….]] is added
+to the response.  Another array “range”:[begin, end] is added where begin
+and end are the 10 digit absolute unix begin and end times of the response.</p>
+</div></blockquote>
+</section>
+<section id="missing-null-skip-zero">
+<h3>&amp;missing={ <strong>null</strong> | skip | zero}<a class="headerlink" href="#missing-null-skip-zero" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter specifies what to do when a missing value is encountered
+when building a response row.</p>
+<dl class="field-list simple">
+<dt class="field-odd">null<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Use the value null.</p>
+</dd>
+<dt class="field-even">zero<span class="colon">:</span></dt>
+<dd class="field-even"><p>Use the value zero.</p>
+</dd>
+<dt class="field-odd">skip<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Suppress the entire response row.</p>
+</dd>
+</dl>
+</div></blockquote>
+</section>
+<section id="resolution-low-high">
+<h3>&amp;resolution={ <strong>low</strong> | high }<a class="headerlink" href="#resolution-low-high" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter specifies the relative resolution of the response table
+when <em>&amp;group=auto</em>. The default is <strong>low</strong>. For more information see
+<em>&amp;group=</em> above.</p>
+</div></blockquote>
+</section>
+<section id="limit-n-none">
+<h3>&amp;limit={<strong>n</strong> | none }<a class="headerlink" href="#limit-n-none" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>Optional parameter overides the default output limit.
+The default is 1,000 lines.</p>
+<dl class="field-list simple">
+<dt class="field-odd">n<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Maximum lines generated</p>
+</dd>
+<dt class="field-even">none<span class="colon">:</span></dt>
+<dd class="field-even"><p>No limit, query runs to completion</p>
+</dd>
+</dl>
+<p>Query is a blocking request.
+The IoTaWatt does not sample power while responding to a query.
+Short queries, as issued by Graph+, are of little consequence.
+They process in a second or less.
+To avoid unintended long lapses, a limit is placed on the  number
+of lines (groups) that are returned by the query.
+To understand the time required for longer queries,
+you can experiment with a subset and scale the time up.</p>
+<p>If the limit is reached, output will stop with a full line.
+If the format is json and header=yes,
+the response will include an object called “limit”
+with a value of the UTC timestamp of the next line that
+would have been produced.
+If the format is CSV, the following message will be appended with
+the UTC timestamp of the next line that would have been produced.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Limit</span> <span class="pre">exceeded</span> <span class="pre">at</span> <span class="pre">&lt;UTCtime&gt;</span></code></p>
+<p>Whatever the line limit (<code class="docutils literal notranslate"><span class="pre">limit=none</span></code> included), a query is also ended after 60 seconds, so it
+can’t keep the IoTaWatt from measuring for longer than that. The response then ends the same way,
+with <code class="docutils literal notranslate"><span class="pre">&quot;limit&quot;:&lt;UTCtime&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;timeout&quot;:true</span></code> (JSON with <code class="docutils literal notranslate"><span class="pre">header=yes</span></code>) or
+<code class="docutils literal notranslate"><span class="pre">Limit</span> <span class="pre">exceeded</span> <span class="pre">at</span> <span class="pre">&lt;UTCtime&gt;</span> <span class="pre">(time</span> <span class="pre">limit)</span></code> (CSV), and you continue from that time with another
+query. A JSON query without a header has nowhere to put that, so it is cut off instead and the
+client sees an incomplete response: use <code class="docutils literal notranslate"><span class="pre">header=yes</span></code> or CSV for long queries.</p>
+</div></blockquote>
+</section>
+</section>
+<section id="time-specifiers">
+<h2>time specifiers<a class="headerlink" href="#time-specifiers" title="Link to this heading"></a></h2>
+<p>A time specifier can define a date/time in absolute or relative terms.
+Three different formats are allowed:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#unix-time">Unix time</a></p></li>
+<li><p><a class="reference internal" href="#iso-time">ISO time</a></p></li>
+<li><p><a class="reference internal" href="#relative-time">Relative time</a></p></li>
+</ul>
+<section id="unix-time">
+<h3>Unix time<a class="headerlink" href="#unix-time" title="Link to this heading"></a></h3>
+<p>Unix time is the count of seconds or milliseconds since Jan 1, 1970.  a Unix time
+specifier is simply a 10 digit integer for seconds
+or a 13 digit integer for milliseconds.  IoTaWatt will always round the
+time to a multiple of 5 seconds.</p>
+</section>
+<section id="iso-time">
+<h3>ISO time<a class="headerlink" href="#iso-time" title="Link to this heading"></a></h3>
+<p>A subset of the ISO 8601 standard can be used to specify an absolute date and time.
+The supported format is:</p>
+<blockquote>
+<div><p><code class="docutils literal notranslate"><span class="pre">YYYY</span> <span class="pre">[-MM</span> <span class="pre">[-DD</span> <span class="pre">[Thh</span> <span class="pre">[:mm</span> <span class="pre">[</span> <span class="pre">:ss</span> <span class="pre">[Z]]]]]]</span></code></p>
+</div></blockquote>
+<p>As you can see, the only thing required is the year, which must be four digits.
+That is optionally followed by:</p>
+<blockquote>
+<div><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-MM</span></code></dt><dd><p>a two digit month 01-12</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-DD</span></code></dt><dd><p>a two digit day in month 01-31</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Thh</span></code></dt><dd><p>two digit hours 00-23</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">:mm</span></code></dt><dd><p>two digit minutes 00-59</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">:ss</span></code></dt><dd><p>two digit seconds 00-59</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Z</span></code></dt><dd><p>indicates the time is UTC rather than local time</p>
+</dd>
+</dl>
+</div></blockquote>
+<p>Some examples are:</p>
+<blockquote>
+<div><dl class="simple">
+<dt>2018-01-01</dt><dd><p>Start of the year 2018, equal to 2018-01-01T00:00:00 or just 2018</p>
+</dd>
+<dt>2019-04-15T11:42:15</dt><dd><p>April 15, 2019 11:42:15</p>
+</dd>
+</dl>
+</div></blockquote>
+</section>
+<section id="relative-time">
+<h3>Relative time<a class="headerlink" href="#relative-time" title="Link to this heading"></a></h3>
+<p>Specifies a point in time relative to the current time.
+Makes it possible to specify “today”, “yesterday”, “last week” etc.
+All relative time specifiers begin with a base date or time as follows:</p>
+<p>Relative dates all begin at 00:00:00 local IoTaWatt time.</p>
+<ul class="simple">
+<li><p>y - Jan 1, of the current year</p></li>
+<li><p>M - The first day of the current month</p></li>
+<li><p>w - The first day of the current week (weeks start on Sunday)</p></li>
+<li><p>d - The current day</p></li>
+</ul>
+<p>Relative time.</p>
+<ul class="simple">
+<li><p>h - first minute and second of the current hour.</p></li>
+<li><p>m - First second of the current minute.</p></li>
+<li><p>s - The current second (rounded down to 5 second multiple).</p></li>
+</ul>
+<p>So if “today” is 2019-04-15T16:11:42:</p>
+<blockquote>
+<div><table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Base</p></th>
+<th class="head"><p>ISO time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>y</p></td>
+<td><p>2019-01-01T00:00:00</p></td>
+</tr>
+<tr class="row-odd"><td><p>M</p></td>
+<td><p>2019-04-01T00:00:00</p></td>
+</tr>
+<tr class="row-even"><td><p>w</p></td>
+<td><p>2019-04-14T00:00:00</p></td>
+</tr>
+<tr class="row-odd"><td><p>d</p></td>
+<td><p>2019-04-15T00:00:00</p></td>
+</tr>
+<tr class="row-even"><td><p>h</p></td>
+<td><p>2019-04-15T16:00:00</p></td>
+</tr>
+<tr class="row-odd"><td><p>m</p></td>
+<td><p>2019-04-15T16:11:00</p></td>
+</tr>
+<tr class="row-even"><td><p>s</p></td>
+<td><p>2019-04-15T16:11:40</p></td>
+</tr>
+</tbody>
+</table>
+</div></blockquote>
+<p>Base time may be followed by one or more offset modifiers to add or subtract from the
+base time.  The format is:</p>
+<blockquote>
+<div><p><code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">+</span> <span class="pre">|</span> <span class="pre">-}</span> <span class="pre">[n]</span> <span class="pre">{</span> <span class="pre">y</span> <span class="pre">|</span> <span class="pre">M</span> <span class="pre">|</span> <span class="pre">w</span> <span class="pre">|</span> <span class="pre">d</span> <span class="pre">|</span> <span class="pre">h</span> <span class="pre">|</span> <span class="pre">m</span> <span class="pre">|</span> <span class="pre">s</span> <span class="pre">}</span></code></p>
+</div></blockquote>
+<p>Examples:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Base with modifiers</p></th>
+<th class="head"><p>Effective time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>d-1d</p></td>
+<td><p>00:00:00 yesterday</p></td>
+</tr>
+<tr class="row-odd"><td><p>d-18h</p></td>
+<td><p>06:00:00 yesterday</p></td>
+</tr>
+<tr class="row-even"><td><p>s-3h</p></td>
+<td><p>Three hours ago</p></td>
+</tr>
+<tr class="row-odd"><td><p>y-1M</p></td>
+<td><p>Last December</p></td>
+</tr>
+<tr class="row-even"><td><p>w-1w+3d+12h</p></td>
+<td><p>Noon on Wednesday of last week</p></td>
+</tr>
+<tr class="row-odd"><td><p>s</p></td>
+<td><p>Now</p></td>
+</tr>
+</tbody>
+</table>
+<p>By using relative time for both <strong>begin</strong> and <strong>end</strong>, relative time periods can
+be specified:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>begin</p></th>
+<th class="head"><p>end</p></th>
+<th class="head"><p>period</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>d-1d</p></td>
+<td><p>d</p></td>
+<td><p>yesterday</p></td>
+</tr>
+<tr class="row-odd"><td><p>M-1M</p></td>
+<td><p>M</p></td>
+<td><p>Last month</p></td>
+</tr>
+<tr class="row-even"><td><p>d</p></td>
+<td><p>s</p></td>
+<td><p>Today to date</p></td>
+</tr>
+<tr class="row-odd"><td><p>s-12h</p></td>
+<td><p>s</p></td>
+<td><p>Last 12 hours</p></td>
+</tr>
+<tr class="row-even"><td><p>w-1w+2d</p></td>
+<td><p>w-1w+3d</p></td>
+<td><p>Tuesday of last week</p></td>
+</tr>
+<tr class="row-odd"><td><p>y</p></td>
+<td><p>s</p></td>
+<td><p>Year to date</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="responses">
+<h2>Responses<a class="headerlink" href="#responses" title="Link to this heading"></a></h2>
+<section id="invalid-query">
+<h3>400 invalid query.<a class="headerlink" href="#invalid-query" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>The query has a missing or invalid specification.  The response is
+a json object “error”:”<em>&lt;error details&gt;</em>”.</p>
+<p>query:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>HTTP:// ... /query?select=[time.iso,heap_pump,misc]&amp;begin=d-1d&amp;end=d&amp;group=h
+</pre></div>
+</div>
+<p>response:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"error"</span><span class="p">:</span><span class="s2">"invalid query. Invalid series: heap_pump"</span><span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+</section>
+<section id="success">
+<h3>200 Success<a class="headerlink" href="#success" title="Link to this heading"></a></h3>
+<blockquote>
+<div><p>The query succeeded and the response is sent.</p>
+<dl class="field-list simple">
+<dt class="field-odd">csv<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Response is the table of csv formatted lines.</p>
+</dd>
+</dl>
+<p>query:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>/query?select=[time.iso,Heat_Pump,misc]&amp;begin=d-1d&amp;end=d&amp;group=h&amp;format=csv&amp;header=yes
+</pre></div>
+</div>
+<p>response:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Time, Heat_Pump, misc
+2019-10-16T00:00:00, 333, 125.5
+2019-10-16T01:00:00, 332.2, 121.4
+2019-10-16T02:00:00, 446.8, 116.8
+2019-10-16T03:00:00, 416.8, 114.3
+2019-10-16T04:00:00, 415.4, 109.9
+2019-10-16T05:00:00, 582.9, 111.4
+2019-10-16T06:00:00, 711.8, 113.3
+2019-10-16T07:00:00, 783.5, 117.1
+2019-10-16T08:00:00, 619.6, 117.5
+2019-10-16T09:00:00, 333, 116.4
+2019-10-16T10:00:00, 339.8, 164.5
+2019-10-16T11:00:00, 345.1, 180.6
+2019-10-16T12:00:00, 345.6, 114.5
+2019-10-16T13:00:00, 345.3, 111.8
+2019-10-16T14:00:00, 344.3, 130.9
+2019-10-16T15:00:00, 343.4, 302.5
+2019-10-16T16:00:00, 343.1, 271.6
+2019-10-16T17:00:00, 342, 264.5
+2019-10-16T18:00:00, 342.3, 114.1
+2019-10-16T19:00:00, 343, 117
+2019-10-16T20:00:00, 342.7, 118
+2019-10-16T21:00:00, 343.9, 136
+2019-10-16T22:00:00, 344.9, 120.2
+2019-10-16T23:00:00, 345.7, 124.2``
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">json<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Response is a json object.</p>
+</dd>
+</dl>
+<p>query:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>HTTP:// ... /query?select=[time.iso,Heat_Pump,misc]&amp;begin=d-1d&amp;end=d&amp;group=h&amp;format=json&amp;header=yes
+</pre></div>
+</div>
+<p>response:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"range"</span><span class="p">:[</span><span class="mi">1571198400</span><span class="p">,</span><span class="mi">1571284800</span><span class="p">],</span>
+<span class="s2">"labels"</span><span class="p">:[</span><span class="s2">"Time"</span><span class="p">,</span><span class="s2">"Heat_Pump"</span><span class="p">,</span><span class="s2">"misc"</span><span class="p">],</span>
+<span class="s2">"data"</span><span class="p">:[[</span><span class="s2">"2019-10-16T00:00:00"</span><span class="p">,</span><span class="mi">333</span><span class="p">,</span><span class="mf">125.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T01:00:00"</span><span class="p">,</span><span class="mf">332.2</span><span class="p">,</span><span class="mf">121.4</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T02:00:00"</span><span class="p">,</span><span class="mf">446.8</span><span class="p">,</span><span class="mf">116.8</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T03:00:00"</span><span class="p">,</span><span class="mf">416.8</span><span class="p">,</span><span class="mf">114.3</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T04:00:00"</span><span class="p">,</span><span class="mf">415.4</span><span class="p">,</span><span class="mf">109.9</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T05:00:00"</span><span class="p">,</span><span class="mf">582.9</span><span class="p">,</span><span class="mf">111.4</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T06:00:00"</span><span class="p">,</span><span class="mf">711.8</span><span class="p">,</span><span class="mf">113.3</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T07:00:00"</span><span class="p">,</span><span class="mf">783.5</span><span class="p">,</span><span class="mf">117.1</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T08:00:00"</span><span class="p">,</span><span class="mf">619.6</span><span class="p">,</span><span class="mf">117.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T09:00:00"</span><span class="p">,</span><span class="mi">333</span><span class="p">,</span><span class="mf">116.4</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T10:00:00"</span><span class="p">,</span><span class="mf">339.8</span><span class="p">,</span><span class="mf">164.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T11:00:00"</span><span class="p">,</span><span class="mf">345.1</span><span class="p">,</span><span class="mf">180.6</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T12:00:00"</span><span class="p">,</span><span class="mf">345.6</span><span class="p">,</span><span class="mf">114.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T13:00:00"</span><span class="p">,</span><span class="mf">345.3</span><span class="p">,</span><span class="mf">111.8</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T14:00:00"</span><span class="p">,</span><span class="mf">344.3</span><span class="p">,</span><span class="mf">130.9</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T15:00:00"</span><span class="p">,</span><span class="mf">343.4</span><span class="p">,</span><span class="mf">302.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T16:00:00"</span><span class="p">,</span><span class="mf">343.1</span><span class="p">,</span><span class="mf">271.6</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T17:00:00"</span><span class="p">,</span><span class="mi">342</span><span class="p">,</span><span class="mf">264.5</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T18:00:00"</span><span class="p">,</span><span class="mf">342.3</span><span class="p">,</span><span class="mf">114.1</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T19:00:00"</span><span class="p">,</span><span class="mi">343</span><span class="p">,</span><span class="mi">117</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T20:00:00"</span><span class="p">,</span><span class="mf">342.7</span><span class="p">,</span><span class="mi">118</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T21:00:00"</span><span class="p">,</span><span class="mf">343.9</span><span class="p">,</span><span class="mi">136</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T22:00:00"</span><span class="p">,</span><span class="mf">344.9</span><span class="p">,</span><span class="mf">120.2</span><span class="p">],</span>
+<span class="p">[</span><span class="s2">"2019-10-16T23:00:00"</span><span class="p">,</span><span class="mf">345.7</span><span class="p">,</span><span class="mf">124.2</span><span class="p">]]}</span>
+</pre></div>
+</div>
+</div></blockquote>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="fileManager.html" class="btn btn-neutral float-left" title="File Manager and Editor" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api.html" class="btn btn-neutral float-right" title="HTTP API for integrations" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
