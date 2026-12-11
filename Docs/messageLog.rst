@@ -85,7 +85,7 @@ Exception indicate program faults and, if frequent,
 should be posted to the support forum.
 ::
 
-    IoTaWatt 5.0, IoTaWatt Reimagined firmware version 03_00_r3, build 2a144428
+    IoTaWatt 5.0, IoTaWatt Reimagined firmware version 01_00_r1, build 2a144428
 
 The hardware and firmware versions.  Good to know if things
 go wrong, and also useful to get the corresponding version

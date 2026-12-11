@@ -42,7 +42,7 @@ Current state. Each section is included when its parameter is present (any value
 ``/status?inputs&outputs`` or ``/status?wifi=yes``):
 
 ``stats``
-    ``version`` (firmware, e.g. ``03_00_00``), ``product`` (``IoTaWatt Reimagined``), ``starttime``,
+    ``version`` (firmware, e.g. ``01_00_00``), ``product`` (``IoTaWatt Reimagined``), ``starttime``,
     ``currenttime``, ``runseconds``, ``stack`` (free memory, bytes), ``frequency`` (Hz),
     ``cyclerate``, ``chanrate``, ``lowbat`` (RTC battery low).
 ``inputs``

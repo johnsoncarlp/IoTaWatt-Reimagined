@@ -1,7 +1,9 @@
 # IoTaWatt Reimagined
 
-Firmware for the [IoTaWatt](https://iotawatt.com) energy monitor, version 3.0.0. It is a fork of the
+Firmware for the [IoTaWatt](https://iotawatt.com) energy monitor, version 1.0.0. It is a fork of the
 original IoTaWatt firmware by Bob Lemaire ([boblemaire/IoTaWatt](https://github.com/boblemaire/IoTaWatt)).
+Its version numbers count its own releases, starting at 1.0.0; they are not comparable with the
+original firmware's (02_08_xx).
 The fork goes well beyond the original. It modernizes the build, fixes a long list of bugs, adds a test
 suite, redesigns the web interface and adds new features. The full list is under
 [What's different](#whats-different).
@@ -63,7 +65,7 @@ Your configuration and data logs live on the SD card and are kept. Before you ch
 
 Flash the firmware image over USB:
 
-    esptool --port /dev/ttyUSB0 write-flash 0x0 iotawatt-reimagined-3.0.0.bin
+    esptool --port /dev/ttyUSB0 write-flash 0x0 iotawatt-reimagined-1.0.0.bin
 
 To go back to the original firmware, write your backup (or an official image) the same way.
 

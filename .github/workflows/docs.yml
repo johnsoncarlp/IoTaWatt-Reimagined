@@ -2,7 +2,7 @@ name: docs
 
 # Builds Docs/ with Sphinx and publishes it on GitHub Pages, one folder per version:
 #   push to reimagined     -> <site>/latest/
-#   tag v3.0.0-rc3 etc.    -> <site>/v3.0.0-rc3/  (kept: each release's docs stay as they were)
+#   tag v1.0.0-rc1 etc.    -> <site>/v1.0.0-rc1/  (kept: each release's docs stay as they were)
 # The device's Help menu opens <site>/<the tag of its version>/; a version without docs (a local build,
 # or one not published yet) lands on 404.html, which sends it to the same page under latest/.
 # Published with git to the gh-pages branch: no third-party action.
@@ -34,8 +34,8 @@ jobs:
       - name: Build (warnings are errors)
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            VERSION="$GITHUB_REF_NAME"                       # v3.0.0-rc3
-            # Also the firmware version it builds (03_00_r3): the device's Help menu links by that name.
+            VERSION="$GITHUB_REF_NAME"                       # v1.0.0-rc1
+            # Also the firmware version it builds (01_00_r1): the device's Help menu links by that name.
             VERSDIR=$(python3 -c "import re,sys; m=re.match(r'^v(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?$', sys.argv[1]); print(('%02d_%02d_' % (int(m[1]), int(m[2]))) + (('r'+m[4]) if m[4] else '%02d' % int(m[3])) if m else '')" "$GITHUB_REF_NAME")
           else
             VERSION=latest
