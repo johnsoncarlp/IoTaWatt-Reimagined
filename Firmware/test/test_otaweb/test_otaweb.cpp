@@ -203,12 +203,14 @@ static void test_versions(void){
 
 // B104: a letter in the last field marks a pre-release of NN_NN_00, older than any release of it. With a
 // plain strcmp, 03_00_00 sorted before 03_00_r1 (3.0.0 refused on a release candidate) and 02_08_d1 after
-// 02_08_04.
+// 02_08_04. Since 1.0 (F30) the fork's numbers restart below the original's: an official 02_08_xx counts
+// as newer (refused by its signature, not as older), and 03_00_r3 to 01_00_r1 needs "Allow an older version".
 static void test_version_order(void){
   struct { const char *a, *b; int want; } c[] = {
     {"03_00_00", "03_00_r1", 1}, {"03_00_r1", "03_00_00", -1}, {"03_00_r2", "03_00_r1", 1},
     {"03_00_f2", "03_00_r1", -1}, {"03_00_e9", "03_00_f1", -1}, {"03_00_01", "03_00_00", 1},
     {"03_01_d1", "03_00_05", 1}, {"02_09_d6", "02_08_03", 1}, {"03_00_r1", "03_00_r1", 0},
+    {"01_00_00", "01_00_r1", 1}, {"02_08_03", "01_00_r1", 1}, {"01_00_r1", "03_00_r3", -1},
   };
   for(auto& k : c){
     int got = releaseVersionCompare(k.a, k.b);

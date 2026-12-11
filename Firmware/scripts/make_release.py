@@ -14,8 +14,8 @@ authenticating the SHA-256 of everything before it:
                           updates not signed with the release key" is on. For your own builds.
 
   make_release.py --gen-key FILE        create a private seed (mode 600) and print its public key
-  make_release.py --version 03_00_01 --firmware .pio/build/core3/firmware.bin \
-                  --sd ../SD --out 03_00_01.bin --update-key-file ~/.iotawatt-update-key
+  make_release.py --version 01_00_01 --firmware .pio/build/core3/firmware.bin \
+                  --sd ../SD --out 01_00_01.bin --update-key-file ~/.iotawatt-update-key
 """
 import argparse, hashlib, hmac, os, re, struct, sys
 

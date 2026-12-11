@@ -17,7 +17,7 @@ Before you start
   "Unrestricted LAN access" doesn't count here.
 * **Download the release file**: the ``-release.bin`` file of a release on
   `GitHub <https://github.com/johnsoncarlp/IoTaWatt-Reimagined/releases>`__, for example
-  ``03_00_00-release.bin``. The other file there (``iotawatt-reimagined-….bin``) is the image for USB
+  ``01_00_00-release.bin``. The other file there (``iotawatt-reimagined-….bin``) is the image for USB
   and is not accepted here.
 * The SD card needs about 4 MB free; a release file is at most 2 MB.
 * A backup of the configuration (Tools → Backup and restore) is a good idea before any update.
@@ -53,11 +53,12 @@ What is accepted
 
 Not accepted:
 
-* **Official IoTaWatt releases**: they are signed with another key. Their versions (``02_…``) are older,
-  so the page first says the release is older; ticking ``Allow an older version`` only gets you to
-  "Release not accepted". To go back to the original firmware, write it over USB (see the README).
+* **Official IoTaWatt releases**: they are signed with another key, so the page answers "Release not
+  accepted". (Their version numbers, ``02_…``, count the original firmware's releases and are higher
+  than IoTaWatt Reimagined's, so the page doesn't call them older.) To go back to the original
+  firmware, write it over USB (see the README).
 * **An older version than the one running**, unless ``Allow an older version`` is ticked. A release
-  candidate counts as older than its release: ``03_00_r3`` is older than ``03_00_00``.
+  candidate counts as older than its release: ``01_00_r1`` is older than ``01_00_00``.
 
 The uploaded file is stored on the SD card, then checked whole before anything is unpacked or
 installed: its structure, the length and name of every file in it, and its signature. A file that fails
@@ -76,14 +77,14 @@ release key but with this IoTaWatt's own **update key**:
 2. Click ``Set key``. ``Remove key`` removes it again.
 3. Tick ``Allow updates not signed with the release key``.
 4. Build the firmware with your version number (eight characters, newer than the one running), for
-   example ``03_00_01``: add ``-D IOTAWATT_VERSION='"03_00_01"'`` to the build flags of the ``core3``
+   example ``01_00_01``: add ``-D IOTAWATT_VERSION='"01_00_01"'`` to the build flags of the ``core3``
    environment, then ``pio run -e core3`` in ``Firmware``. ``make_release.py`` refuses firmware that
    doesn't contain the version it is given.
 5. From the repository's top folder, build the release with the key file::
 
-       python3 Firmware/scripts/make_release.py --version 03_00_01 \
+       python3 Firmware/scripts/make_release.py --version 01_00_01 \
            --firmware Firmware/.pio/build/core3/firmware.bin --sd SD \
-           --out 03_00_01-release.bin --update-key-file ~/my-iotawatt-update-key
+           --out 01_00_01-release.bin --update-key-file ~/my-iotawatt-update-key
 
 6. Upload it as above.
 
@@ -100,8 +101,7 @@ Messages
 The page shows why an upload was refused; the message log has the details. The most common:
 
 ``This release is older than the installed firmware. Allow an older version to install it.``
-    Tick ``Allow an older version`` if you mean to go back. An official IoTaWatt release also gets this
-    message: it can't be installed here (see above).
+    Tick ``Allow an older version`` if you mean to go back.
 ``Not an IoTaWatt release file.``
     Probably the USB image, not the ``-release.bin`` file.
 ``Upload not stored: the SD card is too full (an update needs 4 MB free).``

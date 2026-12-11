@@ -70,7 +70,7 @@ Flash the firmware image over USB:
 
 To go back to the original firmware, write your backup (or an official image) the same way.
 
-**Updating** from 3.0 on works without the cable: Tools → Firmware update takes a release's
+**Updating** from 1.0 on works without the cable: Tools → Firmware update takes a release's
 `-release.bin` file (see [Firmware update](Docs/firmwareUpdate.rst)).
 
 The commands are for [esptool](https://github.com/espressif/esptool) v5; esptool v4 and earlier spell them
