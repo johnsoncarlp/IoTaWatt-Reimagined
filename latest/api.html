@@ -60,6 +60,7 @@
 <li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
 <li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
 <li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
 <li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
 <li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
@@ -141,7 +142,7 @@ password out of them.</p>
 <p>Current state. Each section is included when its parameter is present (any value, e.g.
 <code class="docutils literal notranslate"><span class="pre">/status?inputs&amp;outputs</span></code> or <code class="docutils literal notranslate"><span class="pre">/status?wifi=yes</span></code>):</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">stats</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">version</span></code> (firmware, e.g. <code class="docutils literal notranslate"><span class="pre">03_00_00</span></code>), <code class="docutils literal notranslate"><span class="pre">product</span></code> (<code class="docutils literal notranslate"><span class="pre">IoTaWatt</span> <span class="pre">Reimagined</span></code>), <code class="docutils literal notranslate"><span class="pre">starttime</span></code>,
+<dt><code class="docutils literal notranslate"><span class="pre">stats</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">version</span></code> (firmware, e.g. <code class="docutils literal notranslate"><span class="pre">01_00_00</span></code>), <code class="docutils literal notranslate"><span class="pre">product</span></code> (<code class="docutils literal notranslate"><span class="pre">IoTaWatt</span> <span class="pre">Reimagined</span></code>), <code class="docutils literal notranslate"><span class="pre">starttime</span></code>,
 <code class="docutils literal notranslate"><span class="pre">currenttime</span></code>, <code class="docutils literal notranslate"><span class="pre">runseconds</span></code>, <code class="docutils literal notranslate"><span class="pre">stack</span></code> (free memory, bytes), <code class="docutils literal notranslate"><span class="pre">frequency</span></code> (Hz),
 <code class="docutils literal notranslate"><span class="pre">cyclerate</span></code>, <code class="docutils literal notranslate"><span class="pre">chanrate</span></code>, <code class="docutils literal notranslate"><span class="pre">lowbat</span></code> (RTC battery low).</p>
 </dd>
@@ -173,7 +174,8 @@ a query is ended after 60 seconds, so it can’t stall the device: the response 
 <code class="docutils literal notranslate"><span class="pre">&quot;limit&quot;:&lt;time&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;timeout&quot;:true</span></code> (JSON with <code class="docutils literal notranslate"><span class="pre">header=yes</span></code>) or with
 <code class="docutils literal notranslate"><span class="pre">Limit</span> <span class="pre">exceeded</span> <span class="pre">at</span> <span class="pre">&lt;time&gt;</span> <span class="pre">(time</span> <span class="pre">limit)</span></code> (CSV), and the client continues from that time. A JSON
 query without a header can’t carry that marker, so it is cut off instead (the client sees an error).
-<code class="docutils literal notranslate"><span class="pre">group</span></code> is at least 5 seconds (<code class="docutils literal notranslate"><span class="pre">10s</span></code>, <code class="docutils literal notranslate"><span class="pre">1m</span></code>, …): <code class="docutils literal notranslate"><span class="pre">group=1s</span></code> … <code class="docutils literal notranslate"><span class="pre">group=4s</span></code> are refused with
+A query selects at most 64 series (<code class="docutils literal notranslate"><span class="pre">select</span></code>, time included); more are refused with <code class="docutils literal notranslate"><span class="pre">400</span></code>
+(<code class="docutils literal notranslate"><span class="pre">Too</span> <span class="pre">many</span> <span class="pre">columns</span> <span class="pre">selected</span></code>). <code class="docutils literal notranslate"><span class="pre">group</span></code> is at least 5 seconds (<code class="docutils literal notranslate"><span class="pre">10s</span></code>, <code class="docutils literal notranslate"><span class="pre">1m</span></code>, …): <code class="docutils literal notranslate"><span class="pre">group=1s</span></code> … <code class="docutils literal notranslate"><span class="pre">group=4s</span></code> are refused with
 <code class="docutils literal notranslate"><span class="pre">400</span></code>, as <code class="docutils literal notranslate"><span class="pre">group=3</span></code> always was. They used to answer <code class="docutils literal notranslate"><span class="pre">200</span></code> with one row and an unterminated
 array.</p>
 </section>
@@ -191,7 +193,8 @@ recognised <code class="docutils literal notranslate"><span class="pre">mode</sp
 </section>
 <section id="graph-getallplus">
 <h3>/graph/getallplus<a class="headerlink" href="#graph-getallplus" title="Link to this heading"></a></h3>
-<p>The graphs saved with Graph+: names and ids (<code class="docutils literal notranslate"><span class="pre">/graphs/&lt;id&gt;</span></code> returns one).</p>
+<p>The graphs saved with Graph+: names and ids (<code class="docutils literal notranslate"><span class="pre">/graphs/&lt;id&gt;</span></code> returns one). A graph file larger than
+8 KB (which Graph+ never saves) is left out of the list.</p>
 </section>
 </section>
 <section id="errors-and-limits">
@@ -199,7 +202,15 @@ recognised <code class="docutils literal notranslate"><span class="pre">mode</sp
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">400</span></code></dt><dd><p>A bad request; <code class="docutils literal notranslate"><span class="pre">/query</span></code> answers <code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:&quot;...&quot;}</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">401</span></code></dt><dd><p>A login is needed (Digest challenge in <code class="docutils literal notranslate"><span class="pre">WWW-Authenticate</span></code>).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">401</span></code></dt><dd><p>A login is needed (Digest challenge in <code class="docutils literal notranslate"><span class="pre">WWW-Authenticate</span></code>). The login is normally checked as
+soon as the request’s headers arrive, before its body is read: a request that carries a body and has
+no valid login gets its <code class="docutils literal notranslate"><span class="pre">401</span></code> at once, and the connection is closed. (If a client’s headers arrive
+in more than one packet, the check happens after the body, as in the original firmware.)</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">413</span></code></dt><dd><p>A request body too large to hold in memory (file uploads aside): over 1 KB on data plane paths
+(none of them takes a body) or about 24 KB on the others, or sent with
+<code class="docutils literal notranslate"><span class="pre">Transfer-Encoding:</span> <span class="pre">chunked</span></code>. Refused before the body is read, and the connection is closed. Some
+endpoints also answer <code class="docutils literal notranslate"><span class="pre">413</span></code> for content they can’t store (a saved graph over 8 KB).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">503</span></code></dt><dd><p>Busy: the device is low on memory, or this caller sent data requests faster than it can serve
 them. Wait for the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> seconds and repeat. Each caller (IP address) may send 10 heavy

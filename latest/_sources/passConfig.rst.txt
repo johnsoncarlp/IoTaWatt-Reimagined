@@ -29,11 +29,21 @@ out of them.
 
 Unrestricted LAN access
 -----------------------
-Checking this option allows access without a password for requests from the IoTaWatt's own subnet
-(the network part of the requesting address matches the IoTaWatt's, by its subnet mask). Requests
-from anywhere else, including through port forwarding from the internet, still need the login.
-Anyone who can join that network, or another device on the same subnet, then has full access, so
-use it only on a network you trust.
+Checking this option lets devices on the IoTaWatt's own subnet (the network part of the requesting
+address matches the IoTaWatt's, by its subnet mask) **read** without a password: everything the
+**user** login reaches (the data plane, see above). Changing anything (the configuration, the
+passwords, files, commands, firmware updates) still needs the **admin** login. Requests from anywhere
+else, including another VLAN of the same LAN or port forwarding from the internet, still need a login.
+Anyone who can join that network can then read your data, so use it only on a network you trust.
+
+How a request is checked
+------------------------
+Every request is checked the same way, before the IoTaWatt does any work for it. If no admin password is
+set, everything is open. Otherwise a request needs a login for its level (user for the data plane,
+admin for the rest): one with no login, or a wrong one, is answered ``401`` at once. An upload or other
+request with a body is refused before the body is read, and its connection is closed. A request body
+the IoTaWatt would hold in memory (anything but a file upload) may be at most about 24 KB; a larger one
+is refused with ``413``.
 
 Setting and changing passwords
 ------------------------------

@@ -60,6 +60,7 @@
 <li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
 <li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
 <li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmwareUpdate.html">Firmware update</a></li>
 <li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
 <li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
@@ -171,18 +172,11 @@ Consult the supplier or someone who can troubleshoot electronic the hardware.</p
 </section>
 <section id="continuous-red-green-red-green">
 <h2>Continuous Red-Green-Red-Green…..<a class="headerlink" href="#continuous-red-green-red-green" title="Link to this heading"></a></h2>
-<p>Downloading new firmware release.
-Updates are published from time to time and most IotaWatt subscribe
-to an auto-update class for which the current release may change.
-When a new release becomes available,
-the device initiates a download of a large file that contains
-all of the elements of the new release.
-The download usually takes about 5-6 seconds, but can take longer.
-While the download is in progress, the IoTaWatt does nothing else
-and will blink the led RED-GREEN continuously.
-At the completion of the download,
-the release will be installed and your IoTaWatt will restart.
-The entire process should never take more than a minute.</p>
+<p>The original IoTaWatt firmware is downloading a new release (its automatic
+update): it does nothing else meanwhile, then installs the release and restarts,
+usually within a minute. IoTaWatt Reimagined never downloads releases, so it
+doesn’t show this sequence. If you see it, the device is running the original
+firmware.</p>
 </section>
 <section id="led-sequences">
 <h2>Led Sequences<a class="headerlink" href="#led-sequences" title="Link to this heading"></a></h2>
@@ -280,6 +274,10 @@ slow it down; see <a class="reference external" href="api.html">HTTP API for int
 log. The data therefore has a gap for as long as the transfer takes: usually seconds, but a slow Wi-Fi
 link or a busy SD card can make it a few minutes. The gap is expected — it doesn’t mean anything else
 went wrong.</p>
+<p>A transfer and installation may take up to ten minutes. If one takes longer, the IoTaWatt restarts
+and keeps the firmware it had: nothing is half installed. The message log then shows
+“datalog WDT - restarting” and no “firmware … installed from upload” line. Upload the file again over
+a better connection.</p>
 </section>
 </section>
 </section>

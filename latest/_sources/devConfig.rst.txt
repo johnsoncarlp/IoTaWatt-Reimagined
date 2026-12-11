@@ -68,8 +68,9 @@ Firmware updates
 ----------------
 
 IoTaWatt Reimagined never installs official IoTaWatt releases by itself: automatic updates are off,
-and the ``update`` setting of older configurations is ignored. Install new firmware over USB as
-described in the README.
+and the ``update`` setting of older configurations is ignored. Install a new version from Tools →
+Firmware update (see `Firmware update <firmwareUpdate.html>`_), or over USB as described in the
+README.
 
 Save
 ~~~~

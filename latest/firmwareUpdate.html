@@ -1,0 +1,251 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firmware update &mdash; IoTaWatt Reimagined latest documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Three-phase Power" href="threePhase.html" />
+    <link rel="prev" title="Backup and restore" href="backupRestore.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            IoTaWatt Reimagined
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="connectWiFi.html">Connecting to WiFi</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devConfig.html">Device Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VTconfig.html">VT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTconfig.html">CT Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="status.html">Status Display</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outputs.html">Outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="integrators.html">Integrators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uploaders.html">Uploaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PVoutput.html">Configure PVoutput</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Emoncms.html">Configure Emoncms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influxDB.html">Configure influxDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="homeAssistant.html">Home Assistant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="passConfig.html">Setting up Passwords</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backupRestore.html">Backup and restore</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Firmware update</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#before-you-start">Before you start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#installing-a-release">Installing a release</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-is-accepted">What is accepted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#your-own-builds">Your own builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#messages">Messages</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="threePhase.html">Three-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CTbasics.html">CT Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="split-phase.html">Split-phase power</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataVisualization.html">Data Visualization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphPlus.html">Graph+</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fileManager.html">File Manager and Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="query.html">Query API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">HTTP API for integrations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HTTPSproxy.html">HTTPS Proxy Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="messageLog.html">Message Log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dotlocal.html">Accessing iotawatt.local</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">IoTaWatt Reimagined</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Firmware update</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/firmwareUpdate.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="firmware-update">
+<h1>Firmware update<a class="headerlink" href="#firmware-update" title="Link to this heading"></a></h1>
+<p>Tools → Firmware update installs a new version of IoTaWatt Reimagined over the network, without a USB
+cable. You upload a release file from your computer; the IoTaWatt checks it, installs the firmware and
+its web pages, and restarts. Your configuration and data logs are kept.</p>
+<p>The IoTaWatt never fetches anything from the internet for this, and never updates itself: a new version
+is installed only when you upload it.</p>
+<section id="before-you-start">
+<h2>Before you start<a class="headerlink" href="#before-you-start" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>An admin password must be set</strong> (Setup → Passwords): without one, uploads are refused. You are
+asked for the admin login when you upload.
+“Unrestricted LAN access” doesn’t count here.</p></li>
+<li><p><strong>Download the release file</strong>: the <code class="docutils literal notranslate"><span class="pre">-release.bin</span></code> file of a release on
+<a class="reference external" href="https://github.com/johnsoncarlp/IoTaWatt-Reimagined/releases">GitHub</a>, for example
+<code class="docutils literal notranslate"><span class="pre">01_00_00-release.bin</span></code>. The other file there (<code class="docutils literal notranslate"><span class="pre">iotawatt-reimagined-….bin</span></code>) is the image for USB
+and is not accepted here.</p></li>
+<li><p>The SD card needs about 4 MB free; a release file is at most 2 MB.</p></li>
+<li><p>A backup of the configuration (Tools → Backup and restore) is a good idea before any update.</p></li>
+</ul>
+</section>
+<section id="installing-a-release">
+<h2>Installing a release<a class="headerlink" href="#installing-a-release" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>Open Tools → Firmware update. The page shows the firmware installed now.</p></li>
+<li><p>Choose the release file, then click <code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">and</span> <span class="pre">install</span></code>.</p></li>
+<li><p>Keep the page open until it says the update is done. It shows four steps:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">1/4</span> <span class="pre">Uploading</span></code>, with a progress bar;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">2/4</span> <span class="pre">Checking</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">and</span> <span class="pre">installing</span> <span class="pre">it</span></code>, about a minute;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">3/4</span> <span class="pre">Restarting</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">4/4</span> <span class="pre">Done:</span> <span class="pre">now</span> <span class="pre">running</span> <span class="pre">…</span></code>. Log in again if the browser asks (the restart ends the login).</p></li>
+</ul>
+</li>
+<li><p>Reload the page to use the new version’s web pages.</p></li>
+</ol>
+<p>If the version that comes back isn’t the one you uploaded, step 4 says so (“Installed …, but the device
+reports …”): check the <a class="reference external" href="messageLog.html">message log</a>.</p>
+<p><strong>Logging pauses during the update.</strong> While the file is received and installed the IoTaWatt doesn’t
+measure or log, so the data has a gap for the transfer, the installation (about a minute) and the
+restart: usually a minute or two, longer over a slow Wi-Fi link. The message log records when the upload
+started and how long it took. See <a class="reference external" href="troubleshooting.html">Troubleshooting</a>.</p>
+</section>
+<section id="what-is-accepted">
+<h2>What is accepted<a class="headerlink" href="#what-is-accepted" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>IoTaWatt Reimagined releases</strong>, signed with the release key built into the firmware.</p></li>
+<li><p><strong>A fork’s own releases</strong>, if the firmware was built with that fork’s release key.</p></li>
+<li><p><strong>Your own builds</strong>, only when <code class="docutils literal notranslate"><span class="pre">Allow</span> <span class="pre">updates</span> <span class="pre">not</span> <span class="pre">signed</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">key</span></code> is on (see below).</p></li>
+</ul>
+<p>Not accepted:</p>
+<ul class="simple">
+<li><p><strong>Official IoTaWatt releases</strong>: they are signed with another key, so the page answers “Release not
+accepted”. (Their version numbers, <code class="docutils literal notranslate"><span class="pre">02_…</span></code>, count the original firmware’s releases and are higher
+than IoTaWatt Reimagined’s, so the page doesn’t call them older.) To go back to the original
+firmware, write it over USB (see the README).</p></li>
+<li><p><strong>An older version than the one running</strong>, unless <code class="docutils literal notranslate"><span class="pre">Allow</span> <span class="pre">an</span> <span class="pre">older</span> <span class="pre">version</span></code> is ticked. A release
+candidate counts as older than its release: <code class="docutils literal notranslate"><span class="pre">01_00_r1</span></code> is older than <code class="docutils literal notranslate"><span class="pre">01_00_00</span></code>.</p></li>
+</ul>
+<p>The uploaded file is stored on the SD card, then checked whole before anything is unpacked or
+installed: its structure, the length and name of every file in it, and its signature. A file that fails
+any check changes nothing (“Release not accepted (signature, update key, or format). See the message
+log.”). If the firmware can’t be written completely (a restart or power cut in the middle), the IoTaWatt
+keeps running the previous version and installs none of the release’s web pages.</p>
+</section>
+<section id="your-own-builds">
+<h2>Your own builds<a class="headerlink" href="#your-own-builds" title="Link to this heading"></a></h2>
+<p>For firmware you build yourself (see Building in the README). Such a release isn’t signed with the
+release key but with this IoTaWatt’s own <strong>update key</strong>:</p>
+<ol class="arabic">
+<li><p>Under <code class="docutils literal notranslate"><span class="pre">Your</span> <span class="pre">own</span> <span class="pre">builds</span></code>, click <code class="docutils literal notranslate"><span class="pre">Generate</span></code>. The key (64 hexadecimal digits) is shown once: save it
+in a file on your computer.</p></li>
+<li><p>Click <code class="docutils literal notranslate"><span class="pre">Set</span> <span class="pre">key</span></code>. <code class="docutils literal notranslate"><span class="pre">Remove</span> <span class="pre">key</span></code> removes it again.</p></li>
+<li><p>Tick <code class="docutils literal notranslate"><span class="pre">Allow</span> <span class="pre">updates</span> <span class="pre">not</span> <span class="pre">signed</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">key</span></code>.</p></li>
+<li><p>Build the firmware with your version number (eight characters, newer than the one running), for
+example <code class="docutils literal notranslate"><span class="pre">01_00_01</span></code>: add <code class="docutils literal notranslate"><span class="pre">-D</span> <span class="pre">IOTAWATT_VERSION='&quot;01_00_01&quot;'</span></code> to the build flags of the <code class="docutils literal notranslate"><span class="pre">core3</span></code>
+environment, then <code class="docutils literal notranslate"><span class="pre">pio</span> <span class="pre">run</span> <span class="pre">-e</span> <span class="pre">core3</span></code> in <code class="docutils literal notranslate"><span class="pre">Firmware</span></code>. <code class="docutils literal notranslate"><span class="pre">make_release.py</span></code> refuses firmware that
+doesn’t contain the version it is given.</p></li>
+<li><p>From the repository’s top folder, build the release with the key file:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python3</span> <span class="n">Firmware</span><span class="o">/</span><span class="n">scripts</span><span class="o">/</span><span class="n">make_release</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">version</span> <span class="mi">01_00_01</span> \
+    <span class="o">--</span><span class="n">firmware</span> <span class="n">Firmware</span><span class="o">/.</span><span class="n">pio</span><span class="o">/</span><span class="n">build</span><span class="o">/</span><span class="n">core3</span><span class="o">/</span><span class="n">firmware</span><span class="o">.</span><span class="n">bin</span> <span class="o">--</span><span class="n">sd</span> <span class="n">SD</span> \
+    <span class="o">--</span><span class="n">out</span> <span class="mi">01_00_01</span><span class="o">-</span><span class="n">release</span><span class="o">.</span><span class="n">bin</span> <span class="o">--</span><span class="n">update</span><span class="o">-</span><span class="n">key</span><span class="o">-</span><span class="n">file</span> <span class="o">~/</span><span class="n">my</span><span class="o">-</span><span class="n">iotawatt</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">key</span>
+</pre></div>
+</div>
+</li>
+<li><p>Upload it as above.</p></li>
+</ol>
+<p>Anyone with the update key can install firmware on this IoTaWatt (with its admin login), so keep the key
+file private, and turn the option off when you don’t need it.</p>
+<p>A fork that publishes releases makes its own release key instead (<code class="docutils literal notranslate"><span class="pre">make_release.py</span> <span class="pre">--gen-key</span> <span class="pre">FILE</span></code>
+saves the private key in FILE and prints the build flag with its public half) and builds its firmware with
+that flag (see <code class="docutils literal notranslate"><span class="pre">Firmware/IotaWatt/releaseKey.h</span></code>).</p>
+</section>
+<section id="messages">
+<h2>Messages<a class="headerlink" href="#messages" title="Link to this heading"></a></h2>
+<p>The page shows why an upload was refused; the message log has the details. The most common:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">This</span> <span class="pre">release</span> <span class="pre">is</span> <span class="pre">older</span> <span class="pre">than</span> <span class="pre">the</span> <span class="pre">installed</span> <span class="pre">firmware.</span> <span class="pre">Allow</span> <span class="pre">an</span> <span class="pre">older</span> <span class="pre">version</span> <span class="pre">to</span> <span class="pre">install</span> <span class="pre">it.</span></code></dt><dd><p>Tick <code class="docutils literal notranslate"><span class="pre">Allow</span> <span class="pre">an</span> <span class="pre">older</span> <span class="pre">version</span></code> if you mean to go back.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Not</span> <span class="pre">an</span> <span class="pre">IoTaWatt</span> <span class="pre">release</span> <span class="pre">file.</span></code></dt><dd><p>Probably the USB image, not the <code class="docutils literal notranslate"><span class="pre">-release.bin</span></code> file.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">not</span> <span class="pre">stored:</span> <span class="pre">the</span> <span class="pre">SD</span> <span class="pre">card</span> <span class="pre">is</span> <span class="pre">too</span> <span class="pre">full</span> <span class="pre">(an</span> <span class="pre">update</span> <span class="pre">needs</span> <span class="pre">4</span> <span class="pre">MB</span> <span class="pre">free).</span></code></dt><dd><p>Free some room on the SD card (the data logs are on it: don’t delete those).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Release</span> <span class="pre">not</span> <span class="pre">accepted</span> <span class="pre">(signature,</span> <span class="pre">update</span> <span class="pre">key,</span> <span class="pre">or</span> <span class="pre">format).</span> <span class="pre">See</span> <span class="pre">the</span> <span class="pre">message</span> <span class="pre">log.</span></code></dt><dd><p>A damaged download, an official IoTaWatt release, or your own build without the update key allowed.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Use</span> <span class="pre">the</span> <span class="pre">Firmware</span> <span class="pre">Update</span> <span class="pre">page.</span></code></dt><dd><p>The upload came from somewhere other than this page (a script); use the page.</p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="backupRestore.html" class="btn btn-neutral float-left" title="Backup and restore" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="threePhase.html" class="btn btn-neutral float-right" title="Three-phase Power" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2017-2026, Bob Lemaire (IoTaWatt); IoTaWatt Reimagined contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

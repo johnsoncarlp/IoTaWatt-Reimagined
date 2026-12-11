@@ -11,8 +11,9 @@ design based on the ESP8266. Typical IoTaWatt installations
 use a commercially manufactured unit that is certified to 
 UL and CE safety standards and complies with FCC requirements.
 
-The IoTaWatt firmware is factory installed and 
-can be automatically and securely updated over WiFi.
+The IoTaWatt firmware is factory installed. IoTaWatt Reimagined replaces it
+over USB (see the README) and never updates itself: a new version is installed
+only when you install it.
 This section of the documentation deals with the physical 
 installation of the commercial IoTaWatt unit with factory 
 installed firmware.

@@ -26,6 +26,7 @@ of the menu; the device's Help menu opens the documentation of the firmware it r
     Home Assistant <homeAssistant>
     Setting up Passwords <passConfig>
     Backup and restore <backupRestore>
+    Firmware update <firmwareUpdate>
     Three-phase power <threePhase>
     CT Basics <CTbasics>
     Split-phase power <split-phase.rst>
