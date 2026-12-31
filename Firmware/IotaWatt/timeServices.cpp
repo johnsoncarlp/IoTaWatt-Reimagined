@@ -41,7 +41,7 @@
 /********************************************************************************************
  * timeSync is a SERVICE that periodically (timeSynchInterval seconds) attempts to get
  * the NTP time from the internet, synchronize to that time and update the RTC.
- * The NTP request is blocking.
+ * Waiting for the UDP reply is non-blocking (polled by the service scheduler).
  * Failed attempts are just retried.... forever. 
  * Service logs when no reality check after 24 hours.
  *******************************************************************************************/
@@ -59,7 +59,9 @@ static uint32_t ntpFailed(uint8_t& fromSource, uint8_t source, uint8_t& failures
 }
 
 uint32_t timeSync(struct serviceBlock* _serviceBlock) {
-  WiFiUDP udp;
+  enum ntpWaitState : uint8_t { ntpIdle, ntpWaiting };
+  static ntpWaitState state = ntpIdle;
+  static WiFiUDP udp;
   static uint32_t lastNTPupdate = 0;
   static bool started = false;
   static uint32_t prevDiff = 0;
@@ -69,10 +71,10 @@ uint32_t timeSync(struct serviceBlock* _serviceBlock) {
   static uint8_t  failures = 0;
   static uint32_t lastSync = 0;                 // last successful sync (ntpSyncDue)
   static uint8_t  source = 0;
-  uint32_t sendMillis = 0;
-  uint32_t origin_sec = 0;
-  uint32_t origin_frac = 0;
-  IPAddress timeServerIP;
+  static uint32_t sendMillis = 0;
+  static uint32_t origin_sec = 0;
+  static uint32_t origin_frac = 0;
+  static IPAddress timeServerIP;
 
   trace(T_timeSync, 0);
   if( ! started){
@@ -90,63 +92,84 @@ uint32_t timeSync(struct serviceBlock* _serviceBlock) {
     ESP.restart();
   }
 
+  if(state == ntpWaiting){
+    if( ! WiFi.isConnected()){
+      udp.stop();
+      state = ntpIdle;
+      trace(T_timeSync, 3);
+      return UTCtime() + (RTCrunning ? 5 : 1);
+    }
+    if( ! udp.parsePacket()){
+      if(ntpWaitTimedOut(millis(), sendMillis, RTCrunning)){
+        trace(T_timeSync, 42);
+        udp.stop();
+        state = ntpIdle;
+        return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
+      }
+      return NTP_POLL_MS;
+    }
+    state = ntpIdle;
+  }
+  else {
           // Log if no time update for 24 hours.
 
-  trace(T_timeSync, 2);
-  if(UTCtime() - lastNTPupdate > 86400UL){ 
-    log("timeSync: No time update in last 24 hours.");
-    lastNTPupdate = UTCtime();
-  }
+    trace(T_timeSync, 2);
+    if(UTCtime() - lastNTPupdate > 86400UL){ 
+      log("timeSync: No time update in last 24 hours.");
+      lastNTPupdate = UTCtime();
+    }
 
-  if( ! ntpSyncDue(UTCtime(), lastSync, timeSynchInterval)){
-    return UTCtime() + 60;                      // a changed interval applies within a minute (B73)
-  }
+    if( ! ntpSyncDue(UTCtime(), lastSync, timeSynchInterval)){
+      return UTCtime() + 60;                      // a changed interval applies within a minute (B73)
+    }
 
-  if( ! WiFi.isConnected()){ 
-    trace(T_timeSync, 3);
-    return UTCtime() + (RTCrunning ? 5 : 1);
-  }
+    if( ! WiFi.isConnected()){ 
+      trace(T_timeSync, 3);
+      return UTCtime() + (RTCrunning ? 5 : 1);
+    }
 
         // Send an SNTP request.
 
-  trace(T_timeSync, 31);
-  uint32_t dhcpServers[SNTP_MAX_SERVERS];
-  for(int i=0; i<SNTP_MAX_SERVERS; i++){
-    const ip_addr_t* addr = sntp_getserver(i);
-    dhcpServers[i] = (addr && IP_IS_V4(addr)) ? ip4_addr_get_u32(ip_2_ip4(addr)) : 0;
-  }
-  char serverName[80];
-  source = ntpServerName(++serverIndex, ntpServers, dhcpServers, SNTP_MAX_SERVERS, serverName, sizeof(serverName), fromSource);
-  if(source != lastSource){
-    log("timeSync: using %s time server %s", source == ntpConfigured ? "configured" : source == ntpDHCP ? "DHCP" : "default", serverName);
-    lastSource = source;
-  }
-  if(WiFi.hostByName(serverName, timeServerIP) == 1){             // name or dotted IP from the rotation
-    trace(T_timeSync, 32);
-    ntpPacket packet;
-    sendMillis = millis();
-    packet.trans_ts_sec = origin_sec = sendMillis / 1000;
-    packet.trans_ts_frac = origin_frac = sendMillis % 1000;
-    udp.begin(ntpPort);
-    udp.beginPacket(timeServerIP, 123);
-    udp.write((uint8_t*)&packet, sizeof(ntpPacket));        // send an NTP packet to a time server
-    udp.endPacket();
-  } 
-  else {
-    trace(T_timeSync, 33);
-    return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
-  }
-  
-        // Poll for completion
-        // This is a blocking event, so limit to three seconds.
-
-  trace(T_timeSync, 4);
-  while( ! udp.parsePacket()){
-    if(millis() - sendMillis > (RTCrunning ? 3000 : 10000)){
-      trace(T_timeSync, 42);
-      udp.stop();
+    trace(T_timeSync, 31);
+    uint32_t dhcpServers[SNTP_MAX_SERVERS];
+    for(int i=0; i<SNTP_MAX_SERVERS; i++){
+      const ip_addr_t* addr = sntp_getserver(i);
+      dhcpServers[i] = (addr && IP_IS_V4(addr)) ? ip4_addr_get_u32(ip_2_ip4(addr)) : 0;
+    }
+    char serverName[80];
+    source = ntpServerName(++serverIndex, ntpServers, dhcpServers, SNTP_MAX_SERVERS, serverName, sizeof(serverName), fromSource);
+    if(source != lastSource){
+      log("timeSync: using %s time server %s", source == ntpConfigured ? "configured" : source == ntpDHCP ? "DHCP" : "default", serverName);
+      lastSource = source;
+    }
+    if(WiFi.hostByName(serverName, timeServerIP) == 1){             // name or dotted IP from the rotation
+      trace(T_timeSync, 32);
+      if( ! udp.begin(ntpPort)){
+        trace(T_timeSync, 33);
+        return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
+      }
+      ntpPacket packet;
+      sendMillis = millis();
+      packet.trans_ts_sec = origin_sec = sendMillis / 1000;
+      packet.trans_ts_frac = origin_frac = sendMillis % 1000;
+      udp.beginPacket(timeServerIP, 123);
+      udp.write((uint8_t*)&packet, sizeof(ntpPacket));        // send an NTP packet to a time server
+      if( ! udp.endPacket()){
+        udp.stop();
+        trace(T_timeSync, 33);
+        return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
+      }
+    } 
+    else {
+      trace(T_timeSync, 33);
       return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
     }
+  
+        // Poll for completion without blocking loop().
+
+    trace(T_timeSync, 4);
+    state = ntpWaiting;
+    return NTP_POLL_MS;
   }
 
         // Have a packet,
@@ -165,7 +188,7 @@ uint32_t timeSync(struct serviceBlock* _serviceBlock) {
         // Validate packet.
 
   trace(T_timeSync, 6);
-  if(packetSize < sizeof(ntpPacket) || recvMillis - sendMillis > (RTCrunning ? 3000 : 10000)){
+  if(packetSize < sizeof(ntpPacket) || ntpWaitTimedOut(recvMillis, sendMillis, RTCrunning)){
     return ntpFailed(fromSource, source, failures, UTCtime() + (RTCrunning ? 60 : 5));
   }
 
