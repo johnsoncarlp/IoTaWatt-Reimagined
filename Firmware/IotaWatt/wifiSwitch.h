@@ -53,6 +53,22 @@ inline wifiBootAction wifiBootCheck(bool connected, bool hasStoredSsid, uint32_t
   return wifiBootWait;
 }
 
+// Stalled DHCP / unusable IP recovery (B151): associated with 0.0.0.0 or 169.254.x.x is unusable.
+#define WIFI_NO_IP_RETRY_S 120U
+
+inline bool wifiIpUsable(uint8_t a, uint8_t b, uint8_t c, uint8_t d){
+  if((a | b | c | d) == 0) return false;
+  if(a == 169 && b == 254) return false;
+  return true;
+}
+
+inline bool wifiNoIpShouldRetry(uint32_t now, uint32_t noIpSince, uint32_t lastRetry){
+  if( ! noIpSince) return false;
+  if((uint32_t)(now - noIpSince) < WIFI_NO_IP_RETRY_S) return false;
+  if(lastRetry && (uint32_t)(now - lastRetry) < WIFI_NO_IP_RETRY_S) return false;
+  return true;
+}
+
 #ifndef IOTAWATT_HOST_TEST
 #include <Arduino.h>
 bool   wifiSwitchStart(const String& ssid, const String& psk);   // false if a switch is under way
