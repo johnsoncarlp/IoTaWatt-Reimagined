@@ -91,6 +91,20 @@ static void test_wifi_switch(void){
   TEST_ASSERT_EQUAL_INT(wifiSwitchDone, wifiSwitchCheck(t + 600, t, true));                  // connected wins
 }
 
+static void test_wifi_boot_check(void){
+  const uint32_t start = 10000;
+  TEST_ASSERT_EQUAL_INT(wifiBootConnected, wifiBootCheck(true, false, start, start));
+  TEST_ASSERT_EQUAL_INT(wifiBootConnected, wifiBootCheck(true, true, start + WIFI_BOOT_CONNECT_MS + 5000, start));
+  TEST_ASSERT_EQUAL_INT(wifiBootPortal, wifiBootCheck(false, false, start, start));
+  TEST_ASSERT_EQUAL_INT(wifiBootWait, wifiBootCheck(false, true, start, start));
+  TEST_ASSERT_EQUAL_INT(wifiBootWait, wifiBootCheck(false, true, start + WIFI_BOOT_CONNECT_MS - 1, start));
+  TEST_ASSERT_EQUAL_INT(wifiBootPortal, wifiBootCheck(false, true, start + WIFI_BOOT_CONNECT_MS, start));
+  // across uint32 millis() rollover
+  const uint32_t wrapStart = 0xFFFFF000u;
+  TEST_ASSERT_EQUAL_INT(wifiBootWait, wifiBootCheck(false, true, wrapStart + WIFI_BOOT_CONNECT_MS - 1, wrapStart));
+  TEST_ASSERT_EQUAL_INT(wifiBootPortal, wifiBootCheck(false, true, wrapStart + WIFI_BOOT_CONNECT_MS, wrapStart));
+}
+
 int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_choose_needs_clear_gain);
@@ -101,5 +115,6 @@ int main(int, char**){
   RUN_TEST(test_choose_skips_avoided);
   RUN_TEST(test_avoid_and_scan_timeouts);
   RUN_TEST(test_wifi_switch);
+  RUN_TEST(test_wifi_boot_check);
   return UNITY_END();
 }

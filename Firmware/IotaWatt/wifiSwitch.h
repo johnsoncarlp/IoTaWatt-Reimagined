@@ -40,6 +40,19 @@ inline wifiSwitchStep wifiSwitchCheck(uint32_t now, uint32_t started, bool conne
   return wifiSwitchWaiting;
 }
 
+// Wait this long for a stored Wi-Fi network at boot (after power fail / no RTC) before opening
+// the WiFiManager portal, giving routers time to come back up.
+#define WIFI_BOOT_CONNECT_MS 30000UL
+
+enum wifiBootAction { wifiBootWait, wifiBootConnected, wifiBootPortal };
+
+inline wifiBootAction wifiBootCheck(bool connected, bool hasStoredSsid, uint32_t nowMs, uint32_t startMs){
+  if(connected) return wifiBootConnected;
+  if( ! hasStoredSsid) return wifiBootPortal;
+  if((uint32_t)(nowMs - startMs) >= WIFI_BOOT_CONNECT_MS) return wifiBootPortal;
+  return wifiBootWait;
+}
+
 #ifndef IOTAWATT_HOST_TEST
 #include <Arduino.h>
 bool   wifiSwitchStart(const String& ssid, const String& psk);   // false if a switch is under way
