@@ -1261,14 +1261,18 @@ void handleGetFeedData(){
 
 void sendMsgFile(File &dataFile, int32_t relPos){
     trace(T_WEB,20);
-    int32_t absPos = relPos;
-    if(relPos < 0) absPos = dataFile.size() + relPos;
+    int32_t fileSize = (int32_t)dataFile.size();
+    int32_t absPos = (relPos < 0) ? (fileSize + relPos) : relPos;
+    if(absPos < 0) absPos = 0;
+    else if(absPos > fileSize) absPos = fileSize;
     dataFile.seek(absPos);
-    while(dataFile.available()){
-      if(dataFile.read() == '\n') break;
+    if(absPos > 0){
+      while(dataFile.available()){
+        if(dataFile.read() == '\n') break;
+      }
     }
-    absPos = dataFile.position();
-    server.setContentLength(dataFile.size() - absPos);
+    absPos = (int32_t)dataFile.position();
+    server.setContentLength((size_t)(fileSize - absPos));
     server.send(200, txtPlain_P, "");
     WiFiClient _client = server.client();
 #ifdef CORE_3_0

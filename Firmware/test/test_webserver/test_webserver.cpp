@@ -846,6 +846,44 @@ static void test_password_not_string(void){
   }
 }
 
+static void test_send_msg_file_bounds(void){
+  SD.reset();
+  SD.mkdir("/iotawatt");
+  const char* body = "line1\nline2\nline3\n";
+  auto f = SD.create("/iotawatt/iotamsgs.txt");
+  f->writeAt(0, (const uint8_t*)body, strlen(body));
+  f->size = strlen(body);
+
+  // textpos smaller than -fileSize clamps to 0 and keeps the first line.
+  // Note: HostClient stores `written` by value, and sendMsgFile copies `server.client()`,
+  // so verify HTTP status, Content-Length, and that the file was read to EOF.
+  request({{"textpos", "-10000"}});
+  File in1 = SD.open("/iotawatt/iotamsgs.txt");
+  sendMsgFile(in1, -10000);
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_UINT(18, server.contentLength);
+  TEST_ASSERT_EQUAL_UINT(18, in1.position());
+  in1.close();
+
+  // mid-file negative textpos skips the partial line
+  request({{"textpos", "-10"}});
+  File in2 = SD.open("/iotawatt/iotamsgs.txt");
+  sendMsgFile(in2, -10);
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_UINT(6, server.contentLength);
+  TEST_ASSERT_EQUAL_UINT(18, in2.position());
+  in2.close();
+
+  // textpos past EOF clamps to EOF
+  request({{"textpos", "99999"}});
+  File in3 = SD.open("/iotawatt/iotamsgs.txt");
+  sendMsgFile(in3, 99999);
+  TEST_ASSERT_EQUAL_INT(200, server.responses.back().code);
+  TEST_ASSERT_EQUAL_UINT(0, server.contentLength);
+  TEST_ASSERT_EQUAL_UINT(18, in3.position());
+  in3.close();
+}
+
 int main(int, char**){
   setenv("TZ", "UTC", 1); tzset();
   struct tm t{}; t.tm_year = 2026 - 1900; t.tm_mon = 10; t.tm_mday = 23; T0 = (uint32_t)timegm(&t);
@@ -901,5 +939,6 @@ int main(int, char**){
   RUN_TEST(test_webui_sd_override);
   RUN_TEST(test_webui_leaves_other_files_alone);
   RUN_TEST(test_webui_retired_graph_redirects);
+  RUN_TEST(test_send_msg_file_bounds);
   return UNITY_END();
 }
