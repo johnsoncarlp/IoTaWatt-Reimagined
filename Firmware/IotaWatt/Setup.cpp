@@ -4,6 +4,7 @@
 #include "splitstr.h"
 #include "uploaders/Uploader_Registry.h"
 #include "auth.h"
+#include "wifiSwitch.h"
 #if __has_include("buildId.h")
 #include "buildId.h"                    // IOTAWATT_BUILD: the commit built (scripts/build_id.py)
 #endif
@@ -198,46 +199,51 @@ declare_uploaders();
 #endif 
 
 //*************************************** Start the WiFi  connection *****************************
+  WiFi.mode(WIFI_STA);
   WiFi.hostname(deviceName);
   WiFi.setAutoConnect(true);
   WiFi.setAutoReconnect(true);
   sntp_servermode_dhcp(1);              // accept time servers from DHCP option 42 (read by timeSync)
   WiFi.begin();
-  if(WiFi.status() != WL_CONNECTED){
-    WiFi.reconnect();
-  }
 
         // If the RTC is not running or power fail restart
-        // Use the WiFi Manager.
+        // Wait for a stored network to come up, otherwise use the WiFi Manager.
 
   if( (! RTCrunning) || powerFailRestart){
-    uint32_t autoConnectTimeout = millis() + 3000UL;
-    while(WiFi.status() != WL_CONNECTED){
-      if(millis() > autoConnectTimeout){
-        setLedCycle(LED_CONNECT_WIFI);
-        WiFiManager wifiManager;
-        wifiManager.setDebugOutput(false);
-        wifiManager.setConfigPortalTimeout(120);
-        String ssid = "iota" + String(ESP.getChipId());
-        String pwd = deviceName;
-        log("Connecting with WiFiManager.");
-        wifiManager.autoConnect(ssid.c_str(), deviceName);
-        endLedCycle();
-        while(WiFi.status() != WL_CONNECTED && RTCrunning == false){
-          log("RTC not running, waiting for WiFi.");
-          setLedCycle(LED_CONNECT_WIFI_NO_RTC);
-          wifiManager.setConfigPortalTimeout(3600);
-          wifiManager.autoConnect(ssid.c_str(), pwd.c_str());
-          endLedCycle();
-        }
-        if(! WiFi.isConnected()){
-          log("Did not connect after power-fail. Restarting to reset WiFi.");
-          delay(500);
-          ESP.restart();
-        }
+    bool hasStoredSsid = WiFi.SSID().length() > 0;
+    uint32_t connectStart = millis();
+    while(true){
+      wifiBootAction action = wifiBootCheck(WiFi.status() == WL_CONNECTED, hasStoredSsid, millis(), connectStart);
+      if(action == wifiBootConnected){
         break;
       }
-      yield();
+      if(action == wifiBootWait){
+        ESP.wdtFeed();
+        yield();
+        continue;
+      }
+      setLedCycle(LED_CONNECT_WIFI);
+      WiFiManager wifiManager;
+      wifiManager.setDebugOutput(false);
+      wifiManager.setConfigPortalTimeout(120);
+      String ssid = "iota" + String(ESP.getChipId());
+      String pwd = deviceName;
+      log("Connecting with WiFiManager.");
+      wifiManager.autoConnect(ssid.c_str(), deviceName);
+      endLedCycle();
+      while(WiFi.status() != WL_CONNECTED && RTCrunning == false){
+        log("RTC not running, waiting for WiFi.");
+        setLedCycle(LED_CONNECT_WIFI_NO_RTC);
+        wifiManager.setConfigPortalTimeout(3600);
+        wifiManager.autoConnect(ssid.c_str(), pwd.c_str());
+        endLedCycle();
+      }
+      if(! WiFi.isConnected()){
+        log("WiFi not connected after power-fail; continuing in station mode.");
+        WiFi.mode(WIFI_STA);
+        WiFi.begin();
+      }
+      break;
     }
   }
 

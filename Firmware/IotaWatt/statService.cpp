@@ -28,6 +28,7 @@ uint32_t statService(struct serviceBlock* _serviceBlock) {
     return (uint32_t)UTCtime() + 1;
   }
   
+  if(timeNow == timeThen) return UTCtime() + statServiceInterval;
   double elapsedHrs = double((uint32_t)(timeNow - timeThen)) / MS_PER_HOUR;
 
   for(int i=0; i<maxInputs; i++){
@@ -35,7 +36,9 @@ uint32_t statService(struct serviceBlock* _serviceBlock) {
     inputChannel[i]->ageBuckets(timeNow);
     double newValue = (inputChannel[i]->dataBucket.accum1 - accum1Then[i]) / elapsedHrs;
     float damping = .75;
-    if((newValue / statRecord.accum1[i]) < .98 || (newValue / statRecord.accum1[i]) > 1.02){
+    if(statRecord.accum1[i] == 0.0 ||
+       (newValue / statRecord.accum1[i]) < .98 ||
+       (newValue / statRecord.accum1[i]) > 1.02){
       damping = 0.0;
     }
     statRecord.accum1[i] = damping * statRecord.accum1[i] + (1.0 - damping) * newValue;

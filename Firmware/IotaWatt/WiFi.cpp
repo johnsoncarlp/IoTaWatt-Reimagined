@@ -35,7 +35,8 @@ bool wifiSwitchStart(const String& ssid, const String& psk){
 }
 
 static void wifiSwitchPoll(){
-  bool onNew = WiFi.status() == WL_CONNECTED && WiFi.SSID() == switchSsid;
+  IPAddress ip = WiFi.localIP();
+  bool onNew = WiFi.status() == WL_CONNECTED && WiFi.SSID() == switchSsid && wifiIpUsable(ip[0], ip[1], ip[2], ip[3]);
   switch(wifiSwitchCheck(UTCtime(), switchStarted, onNew)){
     case wifiSwitchWaiting: return;
     case wifiSwitchDone:
@@ -86,21 +87,28 @@ String wifiScanJson(){
 
 uint32_t WiFiService(struct serviceBlock* _serviceBlock) {
   static uint32_t lastDisconnect = UTCtime();       // Time of last disconnect
+  static uint32_t noIpSince = 0;                    // First tick associated without usable IP (B151)
+  static uint32_t lastDhcpRetry = 0;                // Last reconnect to restart DHCP
   const uint32_t restartInterval = 60*60;           // Restart if disconnected this many seconds
   static bool mDNSstarted = false;
   static bool LLMNRstarted = false;
 
   trace(T_WiFi,0);
-  if(WiFi.status() == WL_CONNECTED){
+  IPAddress ip = WiFi.localIP();
+  bool associated = (WiFi.status() == WL_CONNECTED);
+  bool ipUsable = associated && wifiIpUsable(ip[0], ip[1], ip[2], ip[3]);
+  if(associated && ipUsable){
     trace(T_WiFi,1);
+    noIpSince = 0;
+    lastDhcpRetry = 0;
     if(!wifiConnectTime){
       trace(T_WiFi,1);
       wifiConnectTime = UTCtime();
-      localIP = WiFi.localIP();
+      localIP = ip;
       gatewayIP = WiFi.gatewayIP();
       subnetMask = WiFi.subnetMask();
       WiFi.hostname(deviceName);
-      log("WiFi connected. SSID=%s, IP=%s, channel=%d, RSSI %ddb", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), WiFi.channel(), WiFi.RSSI());
+      log("WiFi connected. SSID=%s, IP=%s, channel=%d, RSSI %ddb", WiFi.SSID().c_str(), ip.toString().c_str(), WiFi.channel(), WiFi.RSSI());
     }
     if(switching) wifiSwitchPoll();     // a network change from the Wi-Fi page (wifiSwitch.h)
     else wifiRoamConnected();           // move to a clearly stronger access point (wifiRoam.h)
@@ -121,16 +129,35 @@ uint32_t WiFiService(struct serviceBlock* _serviceBlock) {
   }
   else {
     trace(T_WiFi,2);
+    uint32_t now = UTCtime();
     if(wifiConnectTime){
       trace(T_WiFi,2);
       wifiConnectTime = 0;
-      lastDisconnect = UTCtime();
-      log("WiFi disconnected.");
+      lastDisconnect = now;
+      if(associated){
+        log("WiFi lost usable IP (%s).", ip.toString().c_str());
+      }
+      else {
+        log("WiFi disconnected.");
+      }
     }
     else {
-      if(switching) wifiSwitchPoll();
-      else wifiRoamDisconnected(UTCtime() - lastDisconnect);   // unlock a roam's access point (wifiRoam.h)
-      if((UTCtime() - lastDisconnect) >= restartInterval){
+      if(associated){
+        if( ! noIpSince) noIpSince = now;
+        if(switching) wifiSwitchPoll();
+        else if(wifiNoIpShouldRetry(now, noIpSince, lastDhcpRetry)){
+          lastDhcpRetry = now;
+          log("WiFi connected without usable IP (%s) for %u s, reconnecting to retry DHCP.",
+              ip.toString().c_str(), (unsigned)(now - noIpSince));
+          WiFi.reconnect();
+        }
+      }
+      else {
+        noIpSince = 0;
+        if(switching) wifiSwitchPoll();
+        else wifiRoamDisconnected(now - lastDisconnect);   // unlock a roam's access point (wifiRoam.h)
+      }
+      if((now - lastDisconnect) >= restartInterval){
         log("WiFi disconnected more than %d minutes, restarting.", restartInterval / 60);
         delay(500);
         ESP.restart();

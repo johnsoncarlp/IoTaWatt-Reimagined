@@ -102,4 +102,19 @@ inline bool ntpSyncDue(uint32_t now, uint32_t lastSync, uint32_t interval){
   return lastSync == 0 || now - lastSync >= interval;
 }
 
+/*******************************************************************************************************
+ * ntpTimeoutMs / ntpWaitTimedOut - wrap-safe timeout check for the non-blocking NTP UDP wait.
+ ******************************************************************************************************/
+#define NTP_TIMEOUT_MS         3000UL
+#define NTP_TIMEOUT_NO_RTC_MS 10000UL
+#define NTP_POLL_MS              10UL
+
+inline uint32_t ntpTimeoutMs(bool rtcRunning){
+  return rtcRunning ? NTP_TIMEOUT_MS : NTP_TIMEOUT_NO_RTC_MS;
+}
+
+inline bool ntpWaitTimedOut(uint32_t nowMs, uint32_t sendMs, bool rtcRunning){
+  return (uint32_t)(nowMs - sendMs) > ntpTimeoutMs(rtcRunning);
+}
+
 #endif

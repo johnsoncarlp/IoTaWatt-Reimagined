@@ -150,6 +150,22 @@ static void test_sync_due(void){
   TEST_ASSERT_TRUE(ntpSyncDue(5, 0xFFFFFF00u, 3600) == false);   // across the uint32 wrap: 261 s
 }
 
+static void test_wait_timeout(void){
+  TEST_ASSERT_EQUAL_UINT32(NTP_TIMEOUT_MS, ntpTimeoutMs(true));
+  TEST_ASSERT_EQUAL_UINT32(NTP_TIMEOUT_NO_RTC_MS, ntpTimeoutMs(false));
+  const uint32_t start = 50000;
+  TEST_ASSERT_FALSE(ntpWaitTimedOut(start + NTP_TIMEOUT_MS, start, true));
+  TEST_ASSERT_TRUE(ntpWaitTimedOut(start + NTP_TIMEOUT_MS + 1, start, true));
+  TEST_ASSERT_FALSE(ntpWaitTimedOut(start + NTP_TIMEOUT_NO_RTC_MS, start, false));
+  TEST_ASSERT_TRUE(ntpWaitTimedOut(start + NTP_TIMEOUT_NO_RTC_MS + 1, start, false));
+  // across uint32 millis() rollover
+  const uint32_t wrapStart = 0xFFFFFF00u;
+  TEST_ASSERT_FALSE(ntpWaitTimedOut(wrapStart + NTP_TIMEOUT_MS, wrapStart, true));
+  TEST_ASSERT_TRUE(ntpWaitTimedOut(wrapStart + NTP_TIMEOUT_MS + 1, wrapStart, true));
+  TEST_ASSERT_FALSE(ntpWaitTimedOut(wrapStart + NTP_TIMEOUT_NO_RTC_MS, wrapStart, false));
+  TEST_ASSERT_TRUE(ntpWaitTimedOut(wrapStart + NTP_TIMEOUT_NO_RTC_MS + 1, wrapStart, false));
+}
+
 int main(int, char**){
   UNITY_BEGIN();
   RUN_TEST(test_accepts_2018_through_2106);
@@ -164,5 +180,6 @@ int main(int, char**){
   RUN_TEST(test_fallback_when_a_source_never_answers);
   RUN_TEST(test_fallback_skips_empty_sources);
   RUN_TEST(test_sync_due);
+  RUN_TEST(test_wait_timeout);
   return UNITY_END();
 }
